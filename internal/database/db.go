@@ -33,7 +33,7 @@ func buildSQLiteReadDSN(dbPath string) string {
 	if strings.Contains(dsn, "?") {
 		sep = "&"
 	}
-	return dsn + sep + "_pragma=query_only(1)&_pragma=busy_timeout(5000)&_pragma=cache_size(-32000)&_pragma=temp_store(MEMORY)&_pragma=mmap_size(268435456)&_pragma=foreign_keys(1)"
+	return dsn + sep + "_pragma=query_only(1)&_pragma=cache_size(-32000)&_pragma=mmap_size(268435456)"
 }
 
 // OpenReadDB 为文件型 WAL SQLite 库打开独立的只读并发连接池（一写多读互不阻塞）；
