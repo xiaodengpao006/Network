@@ -106,7 +106,9 @@ const app = createApp({
         speakFullName: !!isSpeakFullName.value,
         examTrack: activeExamTrack.value === 'security' ? 'security' : 'network',
         trackStrict: !!isTrackStrict.value,
-        kbCollapse: !!isKbCollapseMode.value
+        kbCollapse: !!isKbCollapseMode.value,
+        kbRecite: !!isKbReciteMode.value,
+        kbFocus: !!isKbFocusMode.value
       };
     }
 
@@ -203,6 +205,14 @@ const app = createApp({
           nextTick(() => enhanceKbProseDom());
         }
       }
+      if (typeof prefs.kbRecite === 'boolean') {
+        isKbReciteMode.value = prefs.kbRecite;
+        try { localStorage.setItem('rk_kb_recite', prefs.kbRecite ? 'true' : 'false'); } catch (_) {}
+      }
+      if (typeof prefs.kbFocus === 'boolean') {
+        isKbFocusMode.value = prefs.kbFocus;
+        try { localStorage.setItem('rk_kb_focus', prefs.kbFocus ? 'true' : 'false'); } catch (_) {}
+      }
     }
 
     function pushUiPrefsToCloud() {
@@ -213,6 +223,7 @@ const app = createApp({
 
     function hydrateUserScopedStateAfterLogin() {
       migrateLegacyLocalKeys();
+      kbLastArticleState = normalizeKbLastArticleState(readScopedJson('rk_kb_last_article_v1', null));
       const ma = readScopedJson('rk_mastered_articles', []);
       masteredArticleIds.value = Array.isArray(ma) ? ma : [];
       const mf = readScopedJson('rk_mastered_formulas', []);
@@ -560,6 +571,25 @@ const app = createApp({
             const pCloud = JSON.parse(remote.paper_exam_draft);
             if (pCloud && pCloud.year && Number(pCloud.remainingSeconds || 0) > 0) {
               cloudPaperExamDraftCache = pCloud;
+            }
+          } catch (_) {}
+        }
+        if (remote.kb_last_article) {
+          try {
+            const rKb = JSON.parse(remote.kb_last_article);
+            if (rKb && typeof rKb === 'object') {
+              const rTs = Number(rKb.updatedAt || 0);
+              const lKb = readScopedJson('rk_kb_last_article_v1', null);
+              const lTs = Number(lKb?.updatedAt || getLocalKVTimestamp('kb_last_article') || 0);
+              if (rTs > lTs || (lTs === 0 && !lKb)) {
+                kbLastArticleState = normalizeKbLastArticleState(rKb);
+                writeScopedJson('rk_kb_last_article_v1', kbLastArticleState);
+                if (rTs > 0) setLocalKVTimestamp('kb_last_article', rTs);
+                if (knowledgeArticles.value.length > 0) {
+                  const preferred = getPreferredKbArticleId(filteredKnowledgeArticles.value);
+                  if (preferred) activeArticleID.value = preferred;
+                }
+              }
             }
           } catch (_) {}
         }
@@ -3266,10 +3296,94 @@ const app = createApp({
     const knowledgeSearchQuery = ref('');
     const activeArticleID = ref('');
     // 知识库专属背诵挖空遮罩模式 (与练习模式 isReciteMode 独立解耦)
-    const isKbReciteMode = ref(false);
-    const isKbFocusMode = ref(false);
+    const isKbReciteMode = ref(localStorage.getItem('rk_kb_recite') === 'true');
+    const isKbFocusMode = ref(localStorage.getItem('rk_kb_focus') === 'true');
     const isKbCollapseMode = ref(localStorage.getItem('rk_kb_collapse') !== 'false');
     const kbProseRef = ref(null);
+    let skipNextKbScrollRestore = false;
+
+    function normalizeKbLastArticleState(raw) {
+      const base = { net: '', sec: '', scroll: {}, updatedAt: 0 };
+      if (!raw || typeof raw !== 'object') return base;
+      if (typeof raw.net === 'string') base.net = raw.net;
+      if (typeof raw.sec === 'string') base.sec = raw.sec;
+      if (raw.scroll && typeof raw.scroll === 'object' && !Array.isArray(raw.scroll)) {
+        const entries = Object.entries(raw.scroll).filter(([k, v]) => k && typeof v === 'number' && v >= 0 && v <= 1).slice(-30);
+        base.scroll = Object.fromEntries(entries);
+      }
+      if (typeof raw.updatedAt === 'number') base.updatedAt = raw.updatedAt;
+      return base;
+    }
+    let kbLastArticleState = normalizeKbLastArticleState(readScopedJson('rk_kb_last_article_v1', null));
+    function saveKbLastArticleState(delayMs = 800) {
+      const now = Date.now();
+      kbLastArticleState.updatedAt = now;
+      writeScopedJson('rk_kb_last_article_v1', kbLastArticleState);
+      setLocalKVTimestamp('kb_last_article', now);
+      pushUserKVState('kb_last_article', kbLastArticleState, delayMs);
+    }
+    function getPreferredKbArticleId(list) {
+      const candidates = Array.isArray(list) ? list : [];
+      if (candidates.length === 0) return '';
+      const trackKey = activeExamTrack.value === 'security' ? 'sec' : 'net';
+      const preferredId = kbLastArticleState[trackKey] || '';
+      if (preferredId && candidates.some(a => a && a.id === preferredId)) {
+        return preferredId;
+      }
+      return candidates[0].id;
+    }
+    function restoreKbScrollIfNeeded(aid) {
+      if (!aid || currentTab.value !== 'knowledge' || knowledgeSubTab.value !== 'articles') return;
+      if (skipNextKbScrollRestore) {
+        skipNextKbScrollRestore = false;
+        return;
+      }
+      const ratio = Number(kbLastArticleState.scroll && kbLastArticleState.scroll[aid] || 0);
+      if (!(ratio > 0.03)) return;
+      nextTick(() => {
+        setTimeout(() => {
+          if (currentTab.value !== 'knowledge' || activeArticleID.value !== aid) return;
+          const el = kbProseRef.value || document.querySelector('.kb-prose');
+          if (!el) return;
+          const top = el.getBoundingClientRect().top + window.scrollY;
+          const scrollable = Math.max(0, el.scrollHeight - window.innerHeight * 0.6);
+          if (scrollable > 80) {
+            window.scrollTo({ top: Math.round(top + ratio * scrollable), behavior: 'auto' });
+          }
+        }, 120);
+      });
+    }
+    let kbScrollTimer = null;
+    const onKbScrollSave = () => {
+      if (currentTab.value !== 'knowledge' || knowledgeSubTab.value !== 'articles' || !activeArticleID.value) return;
+      if (kbScrollTimer) clearTimeout(kbScrollTimer);
+      kbScrollTimer = setTimeout(() => {
+        kbScrollTimer = null;
+        const aid = activeArticleID.value;
+        const el = kbProseRef.value || document.querySelector('.kb-prose');
+        if (!aid || !el || currentTab.value !== 'knowledge') return;
+        const top = el.getBoundingClientRect().top + window.scrollY;
+        const scrollable = Math.max(0, el.scrollHeight - window.innerHeight * 0.6);
+        if (scrollable <= 80) return;
+        const rawRatio = (window.scrollY - top) / scrollable;
+        const ratio = Math.max(0, Math.min(1, Math.round(rawRatio * 1000) / 1000));
+        if (!kbLastArticleState.scroll) kbLastArticleState.scroll = {};
+        if (Math.abs((kbLastArticleState.scroll[aid] || 0) - ratio) >= 0.02) {
+          kbLastArticleState.scroll[aid] = ratio;
+          saveKbLastArticleState(1200);
+        }
+      }, 400);
+    };
+
+    watch([isKbReciteMode, isKbFocusMode], ([rec, foc]) => {
+      try {
+        localStorage.setItem('rk_kb_recite', rec ? 'true' : 'false');
+        localStorage.setItem('rk_kb_focus', foc ? 'true' : 'false');
+      } catch (_) {}
+      if (!suppressKVSync) {
+        pushUiPrefsToCloud();
+      }
+    });
     const kbPlainAnalogies = [
       { re: /进制|二进制|十六进制|8421/i, txt: '进制转换就是“给同一份数据换三套衣服”：路由器底层只认 0/1（二进制），人眼喜欢 10 进制，MAC 和 IPv6 为了不写太长，把每 4 位二进制捆成 1 个十六进制字符。' },
       { re: /BGP/i, txt: 'BGP 就是“跨省快递总调度”：负责不同运营商/大公司（自治系统 AS）之间挑最佳路线，靠「首·本·自·路·起·美·外」7 关 PK 选路。' },
@@ -3828,7 +3942,7 @@ const app = createApp({
     });
     watch(filteredKnowledgeArticles, (list) => {
       if (list.length > 0 && (!activeArticle.value || !list.some(a => a.id === activeArticle.value.id))) {
-        activeArticleID.value = list[0].id;
+        activeArticleID.value = getPreferredKbArticleId(list);
       }
     });
     const hasPrevArticle = computed(() => currentArticleIndex.value > 0);
@@ -3840,6 +3954,7 @@ const app = createApp({
       const list = filteredKnowledgeArticles.value;
       const nextIdx = currentArticleIndex.value + delta;
       if (nextIdx >= 0 && nextIdx < list.length) {
+        skipNextKbScrollRestore = true;
         activeArticleID.value = list[nextIdx].id;
         nextTick(() => {
           const el = document.querySelector('.kb-prose');
@@ -4425,6 +4540,10 @@ const app = createApp({
       paperExamState.cases = [];
       activeCaseId.value = '';
       selectedCaseYear.value = '';
+      activeArticleID.value = '';
+      kbLastArticleState = { net: '', sec: '', scroll: {}, updatedAt: 0 };
+      isKbReciteMode.value = false;
+      isKbFocusMode.value = false;
       aiResult.value = '';
       aiChatHistory.value = [];
       caseAIResult.value = '';
@@ -4531,9 +4650,9 @@ const app = createApp({
           } else {
             knowledgeArticles.value = [];
           }
-          // 默认自动选中第一篇文章，确保右侧精读区不留空白
+          // 默认恢复上次阅读文章（按网工/信安各自记忆），无记录时选中首篇
           if (!activeArticleID.value && knowledgeArticles.value.length > 0) {
-            activeArticleID.value = knowledgeArticles.value[0].id;
+            activeArticleID.value = getPreferredKbArticleId(filteredKnowledgeArticles.value.length > 0 ? filteredKnowledgeArticles.value : knowledgeArticles.value);
           }
         } catch(e) {
           console.error('load knowledge base error:', e);
@@ -4590,6 +4709,7 @@ const app = createApp({
       if (!knowledgeArticles.value || knowledgeArticles.value.length === 0) {
         await loadKnowledgeBase();
       }
+      skipNextKbScrollRestore = true;
       activeArticleID.value = articleId;
       nextTick(() => {
         window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -8625,6 +8745,16 @@ const app = createApp({
       if (aid && token.value) {
         restoreAIConversation('knowledge', aid, kbAIResult, kbAIChatHistory, () => activeArticleID.value === aid);
       }
+      if (aid && !suppressKVSync) {
+        const trackKey = activeExamTrack.value === 'security' ? 'sec' : 'net';
+        if (kbLastArticleState[trackKey] !== aid) {
+          kbLastArticleState[trackKey] = aid;
+          saveKbLastArticleState(800);
+        }
+      }
+      if (aid && currentTab.value === 'knowledge') {
+        restoreKbScrollIfNeeded(aid);
+      }
       if (currentTab.value === 'knowledge' && activeArticle.value && activeArticle.value.title) {
         recordLastStudy({ type: 'knowledge', icon: 'graduation-cap', badge: '知识精讲', title: activeArticle.value.title, articleId: activeArticle.value.id });
       }
@@ -8686,6 +8816,7 @@ const app = createApp({
       viewportWidth.value = window.innerWidth;
       window.addEventListener('resize', onViewportResize);
       window.addEventListener('pagehide', flushPendingKVStates);
+      window.addEventListener('scroll', onKbScrollSave, { passive: true });
       document.addEventListener('visibilitychange', onDocVisibilityChangeFlush);
       loadHeroLayoutMemory();
       loadScratchpadBtnPos();
@@ -8836,7 +8967,12 @@ const app = createApp({
     onUnmounted(() => {
       window.removeEventListener('resize', onViewportResize);
       window.removeEventListener('pagehide', flushPendingKVStates);
+      window.removeEventListener('scroll', onKbScrollSave);
       document.removeEventListener('visibilitychange', onDocVisibilityChangeFlush);
+      if (kbScrollTimer) {
+        clearTimeout(kbScrollTimer);
+        kbScrollTimer = null;
+      }
       if (viewportResizeTimer) {
         clearTimeout(viewportResizeTimer);
         viewportResizeTimer = null;
