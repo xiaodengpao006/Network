@@ -224,6 +224,8 @@ const app = createApp({
     function hydrateUserScopedStateAfterLogin() {
       migrateLegacyLocalKeys();
       kbLastArticleState = normalizeKbLastArticleState(readScopedJson('rk_kb_last_article_v1', null));
+      modulePositionsState = normalizeModulePositions(readScopedJson('rk_module_positions_v1', null));
+      applyModulePositionsToUI(modulePositionsState);
       const ma = readScopedJson('rk_mastered_articles', []);
       masteredArticleIds.value = Array.isArray(ma) ? ma : [];
       const mf = readScopedJson('rk_mastered_formulas', []);
@@ -324,7 +326,6 @@ const app = createApp({
       const authTok = token.value;
       if (!authTok) return;
       const keys = Object.keys(kvPendingPayloads);
-      if (keys.length === 0) return;
       keys.forEach((key) => {
         if (kvSyncTimers[key]) {
           clearTimeout(kvSyncTimers[key]);
@@ -342,10 +343,32 @@ const app = createApp({
               'Authorization': 'Bearer ' + authTok
             },
             body,
-            keepalive: body.length < 60000
+            keepalive: new Blob([body]).size < 60000
           }).catch(() => {});
         } catch (_) {}
       });
+      if (typeof examState !== 'undefined' && examState.isStarted && !examState.isSubmitted && examState.paperId) {
+        const examBody = JSON.stringify({
+          answers: examUserAnswers,
+          flagged_map: examFlaggedMap,
+          current_index: examCurrentIndex.value,
+          remaining_seconds: examState.remainingSeconds,
+          elapsed_seconds: examState.elapsedSeconds,
+          is_linked_mode: !!examState.isLinkedMode
+        });
+        lastCloudExamSyncAt = Date.now();
+        try {
+          fetch(API_BASE + '/exam/session/' + encodeURIComponent(examState.paperId) + '/draft', {
+            method: 'PUT',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer ' + authTok
+            },
+            body: examBody,
+            keepalive: new Blob([examBody]).size < 60000
+          }).catch(() => {});
+        } catch (_) {}
+      }
     }
     function deleteCloudKVState(key) {
       if (!token.value || !key) return;
@@ -589,6 +612,22 @@ const app = createApp({
                   const preferred = getPreferredKbArticleId(filteredKnowledgeArticles.value);
                   if (preferred) activeArticleID.value = preferred;
                 }
+              }
+            }
+          } catch (_) {}
+        }
+        if (remote.module_positions) {
+          try {
+            const rPos = JSON.parse(remote.module_positions);
+            if (rPos && typeof rPos === 'object') {
+              const rTs = Number(rPos.updatedAt || 0);
+              const lPos = readScopedJson('rk_module_positions_v1', null);
+              const lTs = Number(lPos?.updatedAt || getLocalKVTimestamp('module_positions') || 0);
+              if (rTs > lTs || (lTs === 0 && !lPos)) {
+                modulePositionsState = normalizeModulePositions(rPos);
+                writeScopedJson('rk_module_positions_v1', modulePositionsState);
+                if (rTs > 0) setLocalKVTimestamp('module_positions', rTs);
+                applyModulePositionsToUI(modulePositionsState);
               }
             }
           } catch (_) {}
@@ -3322,6 +3361,75 @@ const app = createApp({
       setLocalKVTimestamp('kb_last_article', now);
       pushUserKVState('kb_last_article', kbLastArticleState, delayMs);
     }
+
+    function normalizeModulePositions(raw) {
+      const base = { kb_net: '', kb_sec: '', case_id: '', lab_id: '', sec_lab_idx: -1, practice_domain: '', updatedAt: 0 };
+      if (!raw || typeof raw !== 'object') return base;
+      if (typeof raw.kb_net === 'string') base.kb_net = raw.kb_net;
+      if (typeof raw.kb_sec === 'string') base.kb_sec = raw.kb_sec;
+      if (typeof raw.case_id === 'string') base.case_id = raw.case_id;
+      if (typeof raw.lab_id === 'string') base.lab_id = raw.lab_id;
+      if (typeof raw.sec_lab_idx === 'number' && Number.isInteger(raw.sec_lab_idx) && raw.sec_lab_idx >= 0) {
+        base.sec_lab_idx = raw.sec_lab_idx;
+      }
+      if (typeof raw.practice_domain === 'string') base.practice_domain = raw.practice_domain;
+      if (typeof raw.updatedAt === 'number') base.updatedAt = raw.updatedAt;
+      return base;
+    }
+    let modulePositionsState = normalizeModulePositions(readScopedJson('rk_module_positions_v1', null));
+    function saveModulePosition(patch, delayMs = 800) {
+      if (suppressKVSync || !token.value || !patch || typeof patch !== 'object') return;
+      let changed = false;
+      Object.keys(patch).forEach((k) => {
+        if (k !== 'updatedAt' && Object.prototype.hasOwnProperty.call(modulePositionsState, k) && modulePositionsState[k] !== patch[k]) {
+          modulePositionsState[k] = patch[k];
+          changed = true;
+        }
+      });
+      if (!changed) return;
+      const now = Date.now();
+      modulePositionsState.updatedAt = now;
+      writeScopedJson('rk_module_positions_v1', modulePositionsState);
+      setLocalKVTimestamp('module_positions', now);
+      pushUserKVState('module_positions', modulePositionsState, delayMs);
+    }
+    function applyModulePositionsToUI(pos) {
+      if (!pos || typeof pos !== 'object') return;
+      if (pos.case_id && (!activeCaseId.value || (cases.value.length > 0 && cases.value.some(c => c.id === pos.case_id)))) {
+        if (activeCaseId.value !== pos.case_id) {
+          activeCaseId.value = pos.case_id;
+          if (cases.value.length > 0) restoreCaseDraft(pos.case_id);
+        }
+      }
+      if (pos.lab_id && activeLabId.value !== pos.lab_id) {
+        if (labs.value.length > 0) {
+          if (labs.value.some(l => l.id === pos.lab_id || l.ID === pos.lab_id)) {
+            switchLab(pos.lab_id);
+          }
+        } else {
+          activeLabId.value = pos.lab_id;
+        }
+      }
+      if (typeof pos.sec_lab_idx === 'number' && pos.sec_lab_idx >= 0 && pos.sec_lab_idx < secLabScenarios.length) {
+        activeSecLabIdx.value = pos.sec_lab_idx;
+      }
+      if (typeof pos.practice_domain === 'string' && pos.practice_domain && !hasTriggeredInitialQuestions) {
+        selectedDomain.value = pos.practice_domain;
+      }
+      let kbSynced = false;
+      if (pos.kb_net && (!kbLastArticleState.net || pos.updatedAt > kbLastArticleState.updatedAt)) {
+        kbLastArticleState.net = pos.kb_net;
+        kbSynced = true;
+      }
+      if (pos.kb_sec && (!kbLastArticleState.sec || pos.updatedAt > kbLastArticleState.updatedAt)) {
+        kbLastArticleState.sec = pos.kb_sec;
+        kbSynced = true;
+      }
+      if (kbSynced && knowledgeArticles.value.length > 0) {
+        const preferred = getPreferredKbArticleId(filteredKnowledgeArticles.value);
+        if (preferred) activeArticleID.value = preferred;
+      }
+    }
     function getPreferredKbArticleId(list) {
       const candidates = Array.isArray(list) ? list : [];
       if (candidates.length === 0) return '';
@@ -5063,9 +5171,12 @@ const app = createApp({
           const res = await api('/cases');
           if (Array.isArray(res) && res.length > 0) {
             cases.value = res;
-            if (!activeCaseId.value) {
-              activeCaseId.value = res[0].id;
-              restoreCaseDraft(res[0].id);
+            const savedCid = modulePositionsState.case_id;
+            const matchedCase = savedCid ? res.find(c => c.id === savedCid) : null;
+            if (!activeCaseId.value || (matchedCase && activeCaseId.value !== matchedCase.id)) {
+              const targetCid = matchedCase ? matchedCase.id : res[0].id;
+              activeCaseId.value = targetCid;
+              restoreCaseDraft(targetCid);
             }
           }
         } catch (e) {
@@ -8731,6 +8842,7 @@ const app = createApp({
       caseAIChatHistory.value = [];
       if (cid && token.value) {
         restoreAIConversation('case', cid, caseAIResult, caseAIChatHistory, () => activeCaseId.value === cid);
+        saveModulePosition({ case_id: cid }, 800);
       }
       if (currentTab.value === 'case' && activeCase.value && activeCase.value.title) {
         recordLastStudy({ type: 'case', icon: 'briefcase', badge: '下午案例', title: activeCase.value.title, caseId: activeCase.value.id });
@@ -8751,6 +8863,7 @@ const app = createApp({
           kbLastArticleState[trackKey] = aid;
           saveKbLastArticleState(800);
         }
+        saveModulePosition({ [trackKey === 'sec' ? 'kb_sec' : 'kb_net']: aid }, 800);
       }
       if (aid && currentTab.value === 'knowledge') {
         restoreKbScrollIfNeeded(aid);
@@ -8768,6 +8881,7 @@ const app = createApp({
       labLeftTab.value = 'checklist';
       if (lid && token.value) {
         restoreAIConversation('lab', lid, labAIResult, labAIChatHistory, () => activeLabId.value === lid);
+        saveModulePosition({ lab_id: lid }, 800);
       }
       if (currentTab.value === 'lab' && activeLab.value && activeLab.value.title) {
         recordLastStudy({ type: 'lab', icon: 'terminal', badge: 'VRP 实操', title: activeLab.value.title, labId: activeLab.value.id });
@@ -8775,10 +8889,17 @@ const app = createApp({
     });
 
     watch(activeSecLabIdx, (idx) => {
+      if (typeof idx === 'number' && idx >= 0) {
+        saveModulePosition({ sec_lab_idx: idx }, 800);
+      }
       const sc = secLabScenarios[idx];
       if (currentTab.value === 'sec-lab' && sc) {
         recordLastStudy({ type: 'sec-lab', icon: 'shield', badge: '信安靶场', title: sc.title, idx });
       }
+    });
+
+    watch(selectedDomain, (dom) => {
+      saveModulePosition({ practice_domain: dom || '' }, 800);
     });
 
     let scratchCanvasResizeObs = null;

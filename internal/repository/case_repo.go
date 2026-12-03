@@ -364,8 +364,13 @@ func (r *InMemCaseRepository) EvaluateCase(ctx context.Context, userID int64, re
 		OverallAnalysis: analysis,
 	}
 
-	// 核心修复：持久化至 case_records 表，记录下午案例得分趋势
+	// 核心修复：持久化至 case_records 表，记录下午案例得分趋势，并同步错题本
 	if r.db != nil && userID > 0 {
+		// 先同步错题本（内部使用独立事务，失败时自动回滚，避免留下残缺状态）
+		if err := r.syncWrongBlanksToMistakeBook(ctx, userID, c, blankDetails); err != nil {
+			return nil, err
+		}
+
 		detailsBytes, _ := json.Marshal(blankDetails)
 		_, err := r.db.ExecContext(ctx, `
 			INSERT INTO case_records (user_id, case_id, earned_score, total_score, pass_rate, details_json, created_at)
@@ -374,9 +379,6 @@ func (r *InMemCaseRepository) EvaluateCase(ctx context.Context, userID int64, re
 		if err != nil {
 			log.Printf("[CASE DB WARNING] Failed to persist case_record: %v", err)
 		}
-
-		// 核心修复：将做错的空位同步写入系统题库与用户的 user_question_states（收入错题本）
-		r.syncWrongBlanksToMistakeBook(ctx, userID, c, blankDetails)
 	}
 
 	return resp, nil
@@ -464,14 +466,14 @@ func (r *InMemCaseRepository) matchCaseAnswer(user string, standards []string) b
 // 案例题是一个包含多个小问的大文本，直接收录整个大题会导致错题本无法单项复习。
 // 我们在用户答错某个空时，将该空的具体考点动态投影为一个标准的 case_fill 题目存入 questions 表，
 // 并将其关联至 user_question_states (is_in_wrong_book = 1)，让学员在“错题本”和“艾宾浩斯复习”中能针对性重练该空！
-func (r *InMemCaseRepository) syncWrongBlanksToMistakeBook(ctx context.Context, userID int64, c *models.AfternoonCase, details []models.BlankScoreDetail) {
+func (r *InMemCaseRepository) syncWrongBlanksToMistakeBook(ctx context.Context, userID int64, c *models.AfternoonCase, details []models.BlankScoreDetail) error {
 	defer utils.LockUser(userID)()
 
 	// 整个提交放进同一事务：避免中途失败造成错题本只更新一半（单连接模式下事务内必须全部使用 tx）
 	tx, txErr := r.db.BeginTx(ctx, nil)
 	if txErr != nil {
 		log.Printf("[CASE] 开启错题同步事务失败: %v", txErr)
-		return
+		return fmt.Errorf("begin mistake sync tx: %w", txErr)
 	}
 	defer tx.Rollback()
 
@@ -524,15 +526,18 @@ func (r *InMemCaseRepository) syncWrongBlanksToMistakeBook(ctx context.Context, 
 					subject, domain, type, title, options, answer, explanation, difficulty, is_projected, created_at, updated_at
 				) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, datetime('now', 'localtime'), datetime('now', 'localtime'))
 			`, "软考网络工程师", "下午案例实战与命令填空", "case_fill", qTitle, string(optsJSON), stdAnsStr, d.Explanation, 3)
-			if insertErr == nil {
-				questionID, _ = res.LastInsertId()
+			if insertErr != nil {
+				return fmt.Errorf("insert projected case question: %w", insertErr)
 			}
+			questionID, _ = res.LastInsertId()
 		} else {
 			// 同步刷新空位提示/答案/解析，确保历史空 options 也能被修复且保留投影标记
-			_, _ = tx.ExecContext(ctx, `
+			if _, updQErr := tx.ExecContext(ctx, `
 				UPDATE questions SET title = ?, options = ?, answer = ?, explanation = ?, is_projected = 1, updated_at = datetime('now', 'localtime')
 				WHERE id = ?
-			`, qTitle, string(optsJSON), stdAnsStr, d.Explanation, questionID)
+			`, qTitle, string(optsJSON), stdAnsStr, d.Explanation, questionID); updQErr != nil {
+				return fmt.Errorf("update projected case question: %w", updQErr)
+			}
 		}
 
 		if questionID == 0 {
@@ -562,7 +567,7 @@ func (r *InMemCaseRepository) syncWrongBlanksToMistakeBook(ctx context.Context, 
 			nextRevStr := srsRes.NextReviewAt.In(time.Local).Format("2006-01-02 15:04:05")
 			nowStr := time.Now().In(time.Local).Format("2006-01-02 15:04:05")
 
-			_, _ = tx.ExecContext(ctx, `
+			if _, upsertErr := tx.ExecContext(ctx, `
 				INSERT INTO user_question_states (
 					user_id, question_id, wrong_count, consecutive_correct, is_in_wrong_book,
 					mastery_level, ease_factor, interval_days, next_review_at, last_answered_at, last_result, last_answer
@@ -579,12 +584,16 @@ func (r *InMemCaseRepository) syncWrongBlanksToMistakeBook(ctx context.Context, 
 					last_result = 0,
 					last_answer = CASE WHEN excluded.last_answer != '' THEN excluded.last_answer ELSE user_question_states.last_answer END
 			`, userID, questionID, wrongCount, srsRes.ConsecutiveCorrect, inWrongVal,
-				srsRes.MasteryLevel, srsRes.EaseFactor, srsRes.IntervalDays, nextRevStr, nowStr, d.UserAnswer)
+				srsRes.MasteryLevel, srsRes.EaseFactor, srsRes.IntervalDays, nextRevStr, nowStr, d.UserAnswer); upsertErr != nil {
+				return fmt.Errorf("upsert user_question_states: %w", upsertErr)
+			}
 
-			_, _ = tx.ExecContext(ctx, `
+			if _, logErr := tx.ExecContext(ctx, `
 				INSERT INTO answer_logs (user_id, question_id, user_answer, is_correct, mode, created_at)
 				VALUES (?, ?, ?, 0, 'case', datetime('now', 'localtime'))
-			`, userID, questionID, d.UserAnswer)
+			`, userID, questionID, d.UserAnswer); logErr != nil {
+				return fmt.Errorf("insert wrong answer_log: %w", logErr)
+			}
 		} else if hasState {
 			// 答对且该空已有错题投影：严格经由 CalculateSRS 推进复习间隔与移出状态，避免一直停留在到期列表
 			srsRes := utils.CalculateSRS(true, 2, easeFactor, intervalDays, consecCorrect, isInWrongInt == 1)
@@ -595,7 +604,7 @@ func (r *InMemCaseRepository) syncWrongBlanksToMistakeBook(ctx context.Context, 
 			nextRevStr := srsRes.NextReviewAt.In(time.Local).Format("2006-01-02 15:04:05")
 			nowStr := time.Now().In(time.Local).Format("2006-01-02 15:04:05")
 
-			_, updErr := tx.ExecContext(ctx, `
+			if _, updErr := tx.ExecContext(ctx, `
 				UPDATE user_question_states SET
 					consecutive_correct = ?,
 					is_in_wrong_book = ?,
@@ -608,23 +617,26 @@ func (r *InMemCaseRepository) syncWrongBlanksToMistakeBook(ctx context.Context, 
 					last_answer = CASE WHEN ? != '' THEN ? ELSE last_answer END
 				WHERE id = ?
 			`, srsRes.ConsecutiveCorrect, inWrongVal, srsRes.MasteryLevel,
-				srsRes.EaseFactor, srsRes.IntervalDays, nextRevStr, nowStr, d.UserAnswer, d.UserAnswer, stateID)
-			if updErr == nil {
-				_, _ = tx.ExecContext(ctx, `
-					INSERT INTO answer_logs (user_id, question_id, user_answer, is_correct, mode, created_at)
-					VALUES (?, ?, ?, 1, 'case', datetime('now', 'localtime'))
-				`, userID, questionID, d.UserAnswer)
+				srsRes.EaseFactor, srsRes.IntervalDays, nextRevStr, nowStr, d.UserAnswer, d.UserAnswer, stateID); updErr != nil {
+				return fmt.Errorf("update user_question_states: %w", updErr)
+			}
+			if _, logErr := tx.ExecContext(ctx, `
+				INSERT INTO answer_logs (user_id, question_id, user_answer, is_correct, mode, created_at)
+				VALUES (?, ?, ?, 1, 'case', datetime('now', 'localtime'))
+			`, userID, questionID, d.UserAnswer); logErr != nil {
+				return fmt.Errorf("insert right answer_log: %w", logErr)
 			}
 		}
 	}
 
 	if err := tx.Commit(); err != nil {
 		log.Printf("[CASE] 提交错题同步事务失败: %v", err)
-		return
+		return fmt.Errorf("commit mistake sync tx: %w", err)
 	}
 	if r.onScoreChanged != nil {
 		r.onScoreChanged()
 	}
+	return nil
 }
 
 // likeEscape 转义 LIKE 通配符（% _ \），并包上前后 %，配合 ESCAPE '\' 做字面量包含匹配。
@@ -838,7 +850,9 @@ func (r *InMemCaseRepository) EvaluateCasePaper(ctx context.Context, userID int6
 
 		if r.db != nil && userID > 0 {
 			cCopy := c
-			r.syncWrongBlanksToMistakeBook(ctx, userID, &cCopy, blankDetails)
+			if err := r.syncWrongBlanksToMistakeBook(ctx, userID, &cCopy, blankDetails); err != nil {
+				return nil, err
+			}
 		}
 	}
 

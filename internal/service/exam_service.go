@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"math"
 	"sort"
 	"strings"
 	"time"
@@ -76,12 +77,17 @@ func (s *DefaultExamService) GenerateExam(ctx context.Context, subject string) (
 		safeQuestions[i] = safeQ
 	}
 
+	passLine := 45
+	if len(safeQuestions) > 0 && len(safeQuestions) < 75 {
+		passLine = int(math.Ceil(float64(len(safeQuestions)) * 0.6))
+	}
+
 	return map[string]interface{}{
 		"subject":              subject,
 		"exam_title":           fmt.Sprintf("%s · %d 全国软考官方机考连考全景仿真卷", subject, time.Now().Year()),
 		"total_questions":      len(safeQuestions),
 		"standard_total":       75,
-		"pass_line":            45,
+		"pass_line":            passLine,
 		"duration_minutes":     120, // 上午综合知识机考 120 分钟倒计时上限
 		"total_linked_minutes": 240, // 机考连考总时长 240 分钟
 		"min_advance_minutes":  90,  // 官方机考锁定：开考满 90 分钟方允许交卷进入下午案例
