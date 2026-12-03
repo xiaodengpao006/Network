@@ -35,7 +35,7 @@ var globalTracker = &LoginAttemptTracker{
 
 // cleanupExpiredFailures 清理已过期的失败记录，防止公网扫描场景下内存无限增长（调用方需持有写锁）
 func (t *LoginAttemptTracker) cleanupExpiredFailures(now time.Time) {
-	if now.Sub(t.lastCleanup) < 5*time.Minute && len(t.failures) <= 1024 {
+	if now.Sub(t.lastCleanup) < 30*time.Second || (now.Sub(t.lastCleanup) < 5*time.Minute && len(t.failures) <= 1024) {
 		return
 	}
 	for ip, rec := range t.failures {
@@ -105,8 +105,7 @@ func RecordLoginSuccess(ip string) {
 	delete(globalTracker.failures, ip)
 }
 
-// AIRateLimitMiddleware 为 AI 接口提供基于用户 ID（兜底 IP）的真滑动窗口限流并自动淘汰过期记录，防止公网内存泄漏
-func AIRateLimitMiddleware(maxRequests int, window time.Duration) gin.HandlerFunc {
+func newSlidingWindowRateLimiter(maxRequests int, window time.Duration, useUserID bool, buildMsg func(waitSec int) string) gin.HandlerFunc {
 	var mu sync.Mutex
 	records := make(map[string][]time.Time)
 	lastCleanup := time.Now()
@@ -124,15 +123,17 @@ func AIRateLimitMiddleware(maxRequests int, window time.Duration) gin.HandlerFun
 
 	return func(c *gin.Context) {
 		key := fmt.Sprintf("ip:%s", c.ClientIP())
-		if uid := GetCurrentUserID(c); uid > 0 {
-			key = fmt.Sprintf("uid:%d", uid)
+		if useUserID {
+			if uid := GetCurrentUserID(c); uid > 0 {
+				key = fmt.Sprintf("uid:%d", uid)
+			}
 		}
 
 		now := time.Now()
 		cutoff := now.Add(-window)
 
 		mu.Lock()
-		if now.Sub(lastCleanup) >= window || len(records) > 1024 {
+		if now.Sub(lastCleanup) >= window || (len(records) > 1024 && now.Sub(lastCleanup) >= 30*time.Second) {
 			for k, hits := range records {
 				kept := prune(hits, cutoff)
 				if len(kept) == 0 {
@@ -153,7 +154,7 @@ func AIRateLimitMiddleware(maxRequests int, window time.Duration) gin.HandlerFun
 			records[key] = hits
 			mu.Unlock()
 			c.AbortWithStatusJSON(http.StatusTooManyRequests, gin.H{
-				"error": fmt.Sprintf("⚠️ AI 请求过于频繁（每 %d 秒限 %d 次），请 %d 秒后再试。", int(window.Seconds()), maxRequests, waitSec),
+				"error": buildMsg(waitSec),
 			})
 			return
 		}
@@ -162,4 +163,18 @@ func AIRateLimitMiddleware(maxRequests int, window time.Duration) gin.HandlerFun
 		mu.Unlock()
 		c.Next()
 	}
+}
+
+// AIRateLimitMiddleware 为 AI 接口提供基于用户 ID（兜底 IP）的真滑动窗口限流并自动淘汰过期记录，防止公网内存泄漏
+func AIRateLimitMiddleware(maxRequests int, window time.Duration) gin.HandlerFunc {
+	return newSlidingWindowRateLimiter(maxRequests, window, true, func(waitSec int) string {
+		return fmt.Sprintf("⚠️ AI 请求过于频繁（每 %d 秒限 %d 次），请 %d 秒后再试。", int(window.Seconds()), maxRequests, waitSec)
+	})
+}
+
+// RegisterRateLimitMiddleware 为公开注册接口提供基于 IP 的滑动窗口限流，防止恶意刷号与 bcrypt CPU 耗尽
+func RegisterRateLimitMiddleware(maxRequests int, window time.Duration) gin.HandlerFunc {
+	return newSlidingWindowRateLimiter(maxRequests, window, false, func(waitSec int) string {
+		return fmt.Sprintf("注册请求过于频繁，请 %d 秒后再试。", waitSec)
+	})
 }

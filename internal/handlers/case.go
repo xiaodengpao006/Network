@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -177,12 +178,29 @@ func (h *CaseHandler) GetAfternoonReadiness(c *gin.Context) {
 
 // BatchImport 批量导入下午案例大题（管理员专属权限，支持直接 JSON 数组或包装对象导入）
 func (h *CaseHandler) BatchImport(c *gin.Context) {
+	if !middleware.IsCurrentUserAdmin(c) {
+		c.JSON(http.StatusForbidden, gin.H{"error": "权限不足：仅管理员允许执行案例批量导入"})
+		return
+	}
+
+	const maxBatchImportBytes = 20 << 20 // 20 MB 请求体上限保护，防止 OOM
+	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, maxBatchImportBytes)
+
 	var rawBody []byte
 	var err error
 	if c.Request.Body != nil {
 		rawBody, err = io.ReadAll(c.Request.Body)
 	}
-	if err != nil || len(rawBody) == 0 {
+	if err != nil {
+		var maxErr *http.MaxBytesError
+		if errors.As(err, &maxErr) {
+			c.JSON(http.StatusRequestEntityTooLarge, gin.H{"error": "导入内容过大，单次导入上限为 20MB"})
+			return
+		}
+		c.JSON(http.StatusBadRequest, gin.H{"error": "读取请求体失败: " + err.Error()})
+		return
+	}
+	if len(rawBody) == 0 {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "请求体内容不能为空"})
 		return
 	}

@@ -1,5 +1,5 @@
 /* 峰的练习系统 - Vue 3 主应用逻辑模块 (Composition API) */
-const { createApp, ref, shallowRef, triggerRef, reactive, computed, onMounted, nextTick, watch } = Vue;
+const { createApp, ref, shallowRef, triggerRef, reactive, computed, onMounted, onUnmounted, nextTick, watch } = Vue;
 
 const app = createApp({
   setup() {
@@ -634,13 +634,14 @@ const app = createApp({
     const bottomSplitRatio = ref(0.417); // 默认 5/12 列 (41.7%)
     const isDraggingBottomSplit = ref(false);
 
+    const viewportWidth = ref(typeof window !== 'undefined' ? window.innerWidth : 1280);
     const isHeroCustomSized = computed(() => {
       return Math.abs(heroWidthRatio.value - 0.667) > 0.02 || heroHeight.value !== null;
     });
 
     const heroCardStyle = computed(() => {
       const style = {};
-      const isDesktop = typeof window !== 'undefined' && window.innerWidth >= 1024;
+      const isDesktop = viewportWidth.value >= 1024;
       if (isDesktop) {
         const pct = Math.max(0.40, Math.min(0.85, heroWidthRatio.value));
         style.width = `calc(${pct * 100}% - 8px)`;
@@ -656,7 +657,7 @@ const app = createApp({
 
     const bottomLeftCardStyle = computed(() => {
       const style = {};
-      if (typeof window !== 'undefined' && window.innerWidth >= 1024) {
+      if (viewportWidth.value >= 1024) {
         const pct = Math.max(0.28, Math.min(0.70, bottomSplitRatio.value));
         style.width = `calc(${pct * 100}% - 8px)`;
         style.flexShrink = '0';
@@ -8463,7 +8464,18 @@ const app = createApp({
       }
     });
 
+    let viewportResizeTimer = null;
+    const onViewportResize = () => {
+      if (viewportResizeTimer) clearTimeout(viewportResizeTimer);
+      viewportResizeTimer = setTimeout(() => {
+        viewportResizeTimer = null;
+        viewportWidth.value = window.innerWidth;
+      }, 60);
+    };
+
     onMounted(() => {
+      viewportWidth.value = window.innerWidth;
+      window.addEventListener('resize', onViewportResize);
       loadHeroLayoutMemory();
       loadScratchpadBtnPos();
       window.addEventListener('resize', loadScratchpadBtnPos);
@@ -8607,6 +8619,14 @@ const app = createApp({
         window.addEventListener('load', () => {
           navigator.serviceWorker.register('/sw.js').catch(() => {});
         });
+      }
+    });
+
+    onUnmounted(() => {
+      window.removeEventListener('resize', onViewportResize);
+      if (viewportResizeTimer) {
+        clearTimeout(viewportResizeTimer);
+        viewportResizeTimer = null;
       }
     });
 

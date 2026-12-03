@@ -228,10 +228,18 @@ func (h *QuestionHandler) BatchImport(c *gin.Context) {
 		return
 	}
 
+	const maxBatchImportBytes = 20 << 20 // 20 MB 请求体上限保护，防止 OOM
+	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, maxBatchImportBytes)
+
 	var req struct {
 		JSONContent string `json:"json_content" binding:"required"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
+		var maxErr *http.MaxBytesError
+		if errors.As(err, &maxErr) {
+			c.JSON(http.StatusRequestEntityTooLarge, gin.H{"error": "导入内容过大，单次导入上限为 20MB"})
+			return
+		}
 		c.JSON(http.StatusBadRequest, gin.H{"error": "请提供 JSON 内容"})
 		return
 	}

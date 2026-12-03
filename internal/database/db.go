@@ -24,7 +24,7 @@ func buildSQLiteDSN(dbPath string) string {
 	if strings.Contains(dbPath, "?") {
 		sep = "&"
 	}
-	return dbPath + sep + "_timezone=Local&_time_format=datetime"
+	return dbPath + sep + "_timezone=Local&_time_format=datetime&_pragma=busy_timeout(5000)&_pragma=foreign_keys(1)&_pragma=synchronous(NORMAL)&_pragma=temp_store(MEMORY)"
 }
 
 func buildSQLiteReadDSN(dbPath string) string {

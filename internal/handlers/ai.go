@@ -8,8 +8,10 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"log"
 	"math"
 	"mime"
+	"net"
 	"net/http"
 	"net/url"
 	"os"
@@ -46,6 +48,21 @@ type AIHandler struct {
 
 	memWorkerOnce sync.Once
 	memWorkers    chan struct{}
+	memWG         sync.WaitGroup
+}
+
+// WaitMemoryWorkers 在服务优雅停机阶段等待在途 AI 长期记忆后台协程退出（带超时上限）
+func (h *AIHandler) WaitMemoryWorkers(timeout time.Duration) {
+	done := make(chan struct{})
+	go func() {
+		h.memWG.Wait()
+		close(done)
+	}()
+	select {
+	case <-done:
+	case <-time.After(timeout):
+		log.Printf("[SHUTDOWN] 等待 AI 记忆提炼后台协程退出超时 (%s)", timeout)
+	}
 }
 
 func NewAIHandler(
@@ -171,6 +188,15 @@ func validateAIBaseURL(raw string) error {
 	u, err := url.Parse(strings.TrimSpace(raw))
 	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || strings.TrimSpace(u.Host) == "" {
 		return fmt.Errorf("AI Base URL 无效，必须为合法的 http/https 地址")
+	}
+	host := strings.ToLower(strings.TrimSpace(u.Hostname()))
+	if host == "metadata.google.internal" || strings.HasSuffix(host, ".internal") {
+		return fmt.Errorf("禁止访问内网云元数据地址")
+	}
+	if ip := net.ParseIP(host); ip != nil {
+		if ip.IsLinkLocalUnicast() || ip.IsLinkLocalMulticast() || ip.IsMulticast() || ip.IsUnspecified() {
+			return fmt.Errorf("禁止访问链路本地/云元数据地址 (%s)", ip.String())
+		}
 	}
 	return nil
 }
@@ -2335,8 +2361,15 @@ func (h *AIHandler) saveInteractionMemory(
 	if !h.acquireMemWorker() {
 		return
 	}
+	h.memWG.Add(1)
 	go func() {
+		defer h.memWG.Done()
 		defer h.releaseMemWorker()
+		defer func() {
+			if rec := recover(); rec != nil {
+				log.Printf("[AI MEMORY PANIC] %v", rec)
+			}
+		}()
 		bgCtx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 		defer cancel()
 		h.extractAndSaveMemory(bgCtx, userID, scope, targetID, title, domain, promptType, customPrompt, assistantText, baseURL, model, apiKey)

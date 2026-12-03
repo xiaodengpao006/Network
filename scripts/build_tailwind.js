@@ -41,7 +41,7 @@ function addToken(tok) {
   // 去掉末尾误粘连的标点（常见于 JS 表达式分隔），保留合法任意值后缀 ] / )
   const cleaned = tok.trim().replace(/^[,;{(]+|[,;{}]+$/g, '');
   if (!cleaned || cleaned.length > 96) return;
-  if (!/^[!@a-zA-Z0-9_:\-\/\[\]\.#%,\(\)]+$/.test(cleaned)) return;
+  if (!/^[!@a-zA-Z0-9_:\-\/\[\]\.#%,\(\)\+]+$/.test(cleaned)) return;
   if (
     cleaned.includes('-') ||
     cleaned.includes(':') ||
@@ -54,26 +54,52 @@ function addToken(tok) {
   }
 }
 
+function splitTokensOutsideBrackets(str) {
+  const parts = [];
+  let cur = '';
+  let bracketDepth = 0;
+  let parenDepth = 0;
+  for (let i = 0; i < str.length; i++) {
+    const ch = str[i];
+    if (ch === '[') bracketDepth++;
+    else if (ch === ']' && bracketDepth > 0) bracketDepth--;
+    else if (ch === '(') parenDepth++;
+    else if (ch === ')' && parenDepth > 0) parenDepth--;
+
+    const isSep = /\s/.test(ch) || (ch === ',' && bracketDepth === 0 && parenDepth === 0);
+    if (isSep) {
+      if (cur) {
+        parts.push(cur);
+        cur = '';
+      }
+    } else {
+      cur += ch;
+    }
+  }
+  if (cur) parts.push(cur);
+  return parts;
+}
+
 for (const rel of inputs) {
   const full = path.join(rootDir, rel);
   if (!fs.existsSync(full)) continue;
   const text = fs.readFileSync(full, 'utf8');
 
   const isHTML = rel.endsWith('.html');
-  // 1. HTML 原生 class="..." 属性：严格按空白切分，完整保留 arbitrary values 如 max-h-[80dvh]、w-[calc(100vw-2rem)] 及 print:/dark: 修饰符
-  const reClassAttr = /\bclass\s*=\s*"([^"]+)"/g;
+  // 1. HTML 原生 class="..." 及样式属性 prop（如 max-width="max-w-sm"）：严格按空白切分，完整保留 arbitrary values 如 bottom-[calc(4.5rem+env(safe-area-inset-bottom,0px))]
+  const reClassAttr = /\b(?:class|max-width)\s*=\s*"([^"]+)"/g;
   let m;
   while ((m = reClassAttr.exec(text)) !== null) {
     for (const part of m[1].split(/\s+/)) addToken(part);
   }
 
-  // 2. 单引号、反引号（以及 JS 中的双引号）字面量中的工具类（按空白与逗号切分，绝不破坏 : / [ ] ( )）
+  // 2. 单引号、反引号（以及 JS 中的双引号）字面量中的工具类（仅在 [] 和 () 外按空白与逗号切分，避免破坏 env(...,0px)）
   const reQuoted = isHTML
     ? /(['`])((?:\\.|(?!\1)[^\\\r\n]){1,1000})\1/g
     : /(['"`])((?:\\.|(?!\1)[^\\\r\n]){1,1000})\1/g;
   while ((m = reQuoted.exec(text)) !== null) {
     const inner = m[2].replace(/\$\{[^}]*\}/g, ' ');
-    for (const part of inner.split(/[\s,]+/)) addToken(part);
+    for (const part of splitTokensOutsideBrackets(inner)) addToken(part);
   }
 }
 

@@ -22,8 +22,10 @@ func AuthMiddleware(cfg *config.Config) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		authHeader := c.GetHeader("Authorization")
 		if authHeader == "" {
-			// 也支持从 Query 参数获取（例如某些 SSE 或图片请求）
-			authHeader = c.Query("token")
+			// 仅在 GET 类型的 AI 流式/导出接口允许通过 Query ?token= 兜底鉴权，避免普通 API 将 JWT 泄露到访问日志
+			if c.Request.Method == http.MethodGet && (strings.HasPrefix(c.Request.URL.Path, "/api/ai/") || strings.HasPrefix(c.Request.URL.Path, "/api/export")) {
+				authHeader = c.Query("token")
+			}
 		} else {
 			authHeader = strings.TrimPrefix(authHeader, "Bearer ")
 		}

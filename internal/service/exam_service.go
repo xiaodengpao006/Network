@@ -78,7 +78,7 @@ func (s *DefaultExamService) GenerateExam(ctx context.Context, subject string) (
 
 	return map[string]interface{}{
 		"subject":              subject,
-		"exam_title":           subject + " · 2026 全国软考官方机考连考全景仿真卷",
+		"exam_title":           fmt.Sprintf("%s · %d 全国软考官方机考连考全景仿真卷", subject, time.Now().Year()),
 		"total_questions":      len(safeQuestions),
 		"standard_total":       75,
 		"pass_line":            45,

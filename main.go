@@ -179,7 +179,7 @@ func main() {
 		if err != nil || u == nil {
 			return false
 		}
-		return claims.PV == "" || claims.PV == utils.PasswordVersion(u.PasswordHash)
+		return claims.PV != "" && claims.PV == utils.PasswordVersion(u.PasswordHash)
 	})
 	labRepo := repository.NewInMemLabRepository()
 	caseRepo := repository.NewInMemCaseRepository(db, caseFillEvaluator)
@@ -241,9 +241,9 @@ func main() {
 			})
 		})
 
-		// 公开认证接口（受 CheckLoginRateLimit 防爆破限流保护）
+		// 公开认证接口（登录防爆破锁定 + 注册独立 IP 滑动窗口限流）
 		api.POST("/auth/login", middleware.CheckLoginRateLimit(), authH.Login)
-		api.POST("/auth/register", middleware.CheckLoginRateLimit(), authH.Register)
+		api.POST("/auth/register", middleware.RegisterRateLimitMiddleware(10, time.Hour), authH.Register)
 
 		// 受保护接口（需携带 JWT Token）
 		protected := api.Group("")
@@ -496,6 +496,7 @@ func main() {
 	if err := srv.Shutdown(shutdownCtx); err != nil {
 		log.Printf("[SHUTDOWN] HTTP 服务平滑关闭超时: %v", err)
 	}
+	aiH.WaitMemoryWorkers(5 * time.Second)
 	if _, err := db.Exec("PRAGMA wal_checkpoint(TRUNCATE);"); err != nil {
 		log.Printf("[SHUTDOWN] SQLite WAL Checkpoint 警告: %v", err)
 	} else {
