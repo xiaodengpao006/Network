@@ -105,7 +105,8 @@ const app = createApp({
         speechRate: Number(speechRate.value) || 0.9,
         speakFullName: !!isSpeakFullName.value,
         examTrack: activeExamTrack.value === 'security' ? 'security' : 'network',
-        trackStrict: !!isTrackStrict.value
+        trackStrict: !!isTrackStrict.value,
+        kbCollapse: !!isKbCollapseMode.value
       };
     }
 
@@ -195,6 +196,13 @@ const app = createApp({
         isTrackStrict.value = prefs.trackStrict;
         try { localStorage.setItem('rk_track_strict', prefs.trackStrict ? 'true' : 'false'); } catch (_) {}
       }
+      if (typeof prefs.kbCollapse === 'boolean') {
+        isKbCollapseMode.value = prefs.kbCollapse;
+        try { localStorage.setItem('rk_kb_collapse', prefs.kbCollapse ? 'true' : 'false'); } catch (_) {}
+        if (currentTab.value === 'knowledge') {
+          nextTick(() => enhanceKbProseDom());
+        }
+      }
     }
 
     function pushUiPrefsToCloud() {
@@ -254,21 +262,79 @@ const app = createApp({
       } catch (_) {}
     }
 
-    // 跨端学习记忆云端 KV 同步（节流防抖 + 本地缓存兜底）
+    // 跨端学习记忆云端 KV 同步（节流防抖 + pagehide/hidden keepalive 刷盘 + 本地缓存兜底）
     const kvSyncTimers = {};
+    const kvPendingPayloads = {};
     let suppressKVSync = false;
+    let cloudPaperExamDraftCache = null;
+
+    function getLocalKVTimestamp(kvKey) {
+      const map = readScopedJson('rk_kv_timestamps_v1', {});
+      return (map && typeof map === 'object' && typeof map[kvKey] === 'number') ? map[kvKey] : 0;
+    }
+    function setLocalKVTimestamp(kvKey, ts) {
+      const map = readScopedJson('rk_kv_timestamps_v1', {}) || {};
+      map[kvKey] = Number(ts) || Date.now();
+      writeScopedJson('rk_kv_timestamps_v1', map);
+    }
+    function wrapTimedKV(data, ts = Date.now()) {
+      return { data, updatedAt: Number(ts) || Date.now() };
+    }
+    function unwrapTimedKV(rawVal, fallbackVal) {
+      if (rawVal && typeof rawVal === 'object' && !Array.isArray(rawVal) &&
+          Object.prototype.hasOwnProperty.call(rawVal, 'data') &&
+          typeof rawVal.updatedAt === 'number') {
+        return { data: rawVal.data, updatedAt: rawVal.updatedAt, isWrapped: true };
+      }
+      return { data: (rawVal !== undefined ? rawVal : fallbackVal), updatedAt: 0, isWrapped: false };
+    }
+    function parseJsonSafe(rawStr) {
+      if (typeof rawStr !== 'string') return rawStr;
+      try { return JSON.parse(rawStr); } catch (_) { return rawStr; }
+    }
+
     function pushUserKVState(key, val, delayMs = 600) {
       if (suppressKVSync || !token.value || !key) return;
       if (kvSyncTimers[key]) clearTimeout(kvSyncTimers[key]);
+      const serialized = typeof val === 'string' ? val : JSON.stringify(val);
+      kvPendingPayloads[key] = serialized;
       kvSyncTimers[key] = setTimeout(() => {
         delete kvSyncTimers[key];
-        if (!token.value) return;
-        const serialized = typeof val === 'string' ? val : JSON.stringify(val);
+        const pendingVal = kvPendingPayloads[key];
+        delete kvPendingPayloads[key];
+        if (!token.value || pendingVal === undefined) return;
         api('/user/states/' + encodeURIComponent(key), {
           method: 'PUT',
-          body: JSON.stringify({ value: serialized })
+          body: JSON.stringify({ value: pendingVal })
         }).catch(() => {});
       }, delayMs);
+    }
+    function flushPendingKVStates() {
+      const authTok = token.value;
+      if (!authTok) return;
+      const keys = Object.keys(kvPendingPayloads);
+      if (keys.length === 0) return;
+      keys.forEach((key) => {
+        if (kvSyncTimers[key]) {
+          clearTimeout(kvSyncTimers[key]);
+          delete kvSyncTimers[key];
+        }
+        const serialized = kvPendingPayloads[key];
+        delete kvPendingPayloads[key];
+        if (serialized === undefined) return;
+        const body = JSON.stringify({ value: serialized });
+        try {
+          fetch(API_BASE + '/user/states/' + encodeURIComponent(key), {
+            method: 'PUT',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer ' + authTok
+            },
+            body,
+            keepalive: body.length < 60000
+          }).catch(() => {});
+        } catch (_) {}
+      });
     }
     function deleteCloudKVState(key) {
       if (!token.value || !key) return;
@@ -276,6 +342,7 @@ const app = createApp({
         clearTimeout(kvSyncTimers[key]);
         delete kvSyncTimers[key];
       }
+      delete kvPendingPayloads[key];
       api('/user/states/' + encodeURIComponent(key), { method: 'DELETE' }).catch(() => {});
     }
     function applyKVStatesObject(remote) {
@@ -284,13 +351,13 @@ const app = createApp({
       let shouldSyncPanels = false;
       let shouldSyncFocus = false;
       try {
+        // 1. 集合/进度类状态：一旦云端存在该 Key，严格以云端快照为准，避免旧设备缓存导致已删除/取消项“复活”
         if (remote.mastered_articles) {
           try {
             const rArr = JSON.parse(remote.mastered_articles);
             if (Array.isArray(rArr)) {
-              const merged = Array.from(new Set([...(masteredArticleIds.value || []), ...rArr]));
-              masteredArticleIds.value = merged;
-              writeScopedJson('rk_mastered_articles', merged);
+              masteredArticleIds.value = rArr;
+              writeScopedJson('rk_mastered_articles', rArr);
             }
           } catch (_) {}
         }
@@ -298,28 +365,26 @@ const app = createApp({
           try {
             const rArr = JSON.parse(remote.mastered_formulas);
             if (Array.isArray(rArr)) {
-              const merged = Array.from(new Set([...(masteredFormulaIds.value || []), ...rArr]));
-              masteredFormulaIds.value = merged;
-              writeScopedJson('rk_mastered_formulas', merged);
+              masteredFormulaIds.value = rArr;
+              writeScopedJson('rk_mastered_formulas', rArr);
             }
           } catch (_) {}
         }
         if (remote.sec_lab_passed) {
           try {
             const rObj = JSON.parse(remote.sec_lab_passed);
-            if (rObj && typeof rObj === 'object') {
-              secLabPassed.value = { ...(secLabPassed.value || {}), ...rObj };
-              localStorage.setItem(scopedKey('rk_sec_lab_passed_v1'), JSON.stringify(secLabPassed.value));
+            if (rObj && typeof rObj === 'object' && !Array.isArray(rObj)) {
+              secLabPassed.value = rObj;
+              localStorage.setItem(scopedKey('rk_sec_lab_passed_v1'), JSON.stringify(rObj));
             }
           } catch (_) {}
         }
         if (remote.vrp_lab_progress) {
           try {
             const rObj = JSON.parse(remote.vrp_lab_progress);
-            if (rObj && typeof rObj === 'object') {
-              Object.keys(rObj).forEach(lid => {
-                labCheckResults[lid] = { ...(labCheckResults[lid] || {}), ...(rObj[lid] || {}) };
-              });
+            if (rObj && typeof rObj === 'object' && !Array.isArray(rObj)) {
+              Object.keys(labCheckResults).forEach(k => delete labCheckResults[k]);
+              Object.assign(labCheckResults, rObj);
               localStorage.setItem(scopedKey('rk_lab_progress_v1'), JSON.stringify(labCheckResults));
             }
           } catch (_) {}
@@ -328,17 +393,8 @@ const app = createApp({
           try {
             const rArr = JSON.parse(remote.vocab_book);
             if (Array.isArray(rArr)) {
-              const map = new Map();
-              [...(rArr || []), ...(vocabBook.value || [])].forEach((item) => {
-                if (!item || !item.word) return;
-                const k = String(item.word).toUpperCase();
-                const prev = map.get(k);
-                if (!prev || Number(item.reviews || 0) >= Number(prev.reviews || 0)) {
-                  map.set(k, item);
-                }
-              });
-              vocabBook.value = Array.from(map.values());
-              writeScopedJson('rk_vocab_book', vocabBook.value);
+              vocabBook.value = rArr;
+              writeScopedJson('rk_vocab_book', rArr);
             }
           } catch (_) {}
         }
@@ -346,23 +402,33 @@ const app = createApp({
           try {
             const rObj = JSON.parse(remote.fc_mastery);
             if (rObj && typeof rObj === 'object' && !Array.isArray(rObj)) {
-              flashcardMastery.value = { ...(flashcardMastery.value || {}), ...rObj };
-              writeScopedJson('rk_fc_mastery_v1', flashcardMastery.value);
+              flashcardMastery.value = rObj;
+              writeScopedJson('rk_fc_mastery_v1', rObj);
             }
           } catch (_) {}
         }
+
+        // 2. 草稿纸 / 分栏 / 案例草稿：按 updatedAt 时间戳比较，云端更新时覆盖本地（兼容旧无时间戳格式与清空同步）
         if (typeof remote.scratchpad_note === 'string') {
-          if (!scratchpadNote.value && remote.scratchpad_note) {
-            scratchpadNote.value = remote.scratchpad_note;
-            writeScopedStr('rk_scratchpad', remote.scratchpad_note);
+          const parsedNote = parseJsonSafe(remote.scratchpad_note);
+          const { data: rText, updatedAt: rTs } = unwrapTimedKV(parsedNote, remote.scratchpad_note);
+          const lTs = getLocalKVTimestamp('scratchpad_note');
+          const safeText = typeof rText === 'string' ? rText : String(rText || '');
+          if (rTs > lTs || (rTs === 0 && lTs === 0 && !scratchpadNote.value && safeText)) {
+            scratchpadNote.value = safeText;
+            writeScopedStr('rk_scratchpad', safeText);
+            if (rTs > 0) setLocalKVTimestamp('scratchpad_note', rTs);
           }
         }
         if (remote.scratchpad_strokes) {
           try {
-            const rArr = JSON.parse(remote.scratchpad_strokes);
-            if (Array.isArray(rArr) && scratchStrokes.length === 0 && rArr.length > 0) {
+            const parsedStrokes = JSON.parse(remote.scratchpad_strokes);
+            const { data: rArr, updatedAt: rTs } = unwrapTimedKV(parsedStrokes, parsedStrokes);
+            const lTs = getLocalKVTimestamp('scratchpad_strokes');
+            if (Array.isArray(rArr) && (rTs > lTs || (rTs === 0 && lTs === 0 && scratchStrokes.length === 0 && rArr.length > 0))) {
               scratchStrokes = rArr;
               writeScopedJson('rk_scratchpad_strokes_v1', scratchStrokes);
+              if (rTs > 0) setLocalKVTimestamp('scratchpad_strokes', rTs);
               if (showScratchpad.value && scratchpadTab.value === 'canvas') {
                 nextTick(() => requestAnimationFrame(resizeScratchCanvas));
               }
@@ -373,10 +439,16 @@ const app = createApp({
           try {
             const rSp = JSON.parse(remote.scratchpad_panel);
             if (rSp && typeof rSp === 'object') {
-              if (!readScopedJson('rk_scratchpad_panel_v1', null)) {
+              const rTs = Number(rSp.updatedAt || 0);
+              const lSp = readScopedJson('rk_scratchpad_panel_v1', null);
+              const lTs = Number(lSp?.updatedAt || getLocalKVTimestamp('scratchpad_panel') || 0);
+              if (rTs > lTs || (lTs === 0 && !lSp)) {
                 writeScopedJson('rk_scratchpad_panel_v1', rSp);
+                if (rTs > 0) setLocalKVTimestamp('scratchpad_panel', rTs);
                 if (rSp.pos && typeof rSp.pos.x === 'number' && typeof rSp.pos.y === 'number') {
                   scratchpadPanelPos.value = clampScratchpadPanelPos(rSp.pos.x, rSp.pos.y, rSp.size?.w || 460, rSp.size?.h || 460);
+                } else {
+                  scratchpadPanelPos.value = null;
                 }
                 if (rSp.size && typeof rSp.size.w === 'number' && typeof rSp.size.h === 'number') {
                   scratchpadPanelSize.value = clampScratchpadPanelSize(rSp.size.w, rSp.size.h);
@@ -422,21 +494,25 @@ const app = createApp({
           try {
             const rSplits = JSON.parse(remote.split_widths);
             if (rSplits && typeof rSplits === 'object') {
-              const lSplits = readScopedJson('rk_split_widths_v1', {});
-              const merged = { ...rSplits, ...(lSplits && typeof lSplits === 'object' ? lSplits : {}) };
-              if (typeof rSplits.kbLeft === 'number') kbLeftWidth.value = rSplits.kbLeft;
-              if (typeof rSplits.kbRight === 'number') kbRightWidth.value = rSplits.kbRight;
-              if (typeof rSplits.caseLeft === 'number') caseLeftWidth.value = rSplits.caseLeft;
-              if (typeof rSplits.labLeft === 'number') labLeftWidth.value = rSplits.labLeft;
-              if (typeof rSplits.practiceSheet === 'number') practiceSheetWidth.value = rSplits.practiceSheet;
-              writeScopedJson('rk_split_widths_v1', {
-                kbLeft: kbLeftWidth.value,
-                kbRight: kbRightWidth.value,
-                caseLeft: caseLeftWidth.value,
-                labLeft: labLeftWidth.value,
-                practiceSheet: practiceSheetWidth.value,
-                ...merged
-              });
+              const rTs = Number(rSplits.updatedAt || 0);
+              const lSplits = readScopedJson('rk_split_widths_v1', null);
+              const lTs = Number(lSplits?.updatedAt || getLocalKVTimestamp('split_widths') || 0);
+              if (rTs > lTs || (lTs === 0 && (!lSplits || Object.keys(lSplits).length === 0))) {
+                if (typeof rSplits.kbLeft === 'number') kbLeftWidth.value = rSplits.kbLeft;
+                if (typeof rSplits.kbRight === 'number') kbRightWidth.value = rSplits.kbRight;
+                if (typeof rSplits.caseLeft === 'number') caseLeftWidth.value = rSplits.caseLeft;
+                if (typeof rSplits.labLeft === 'number') labLeftWidth.value = rSplits.labLeft;
+                if (typeof rSplits.practiceSheet === 'number') practiceSheetWidth.value = rSplits.practiceSheet;
+                writeScopedJson('rk_split_widths_v1', {
+                  kbLeft: kbLeftWidth.value,
+                  kbRight: kbRightWidth.value,
+                  caseLeft: caseLeftWidth.value,
+                  labLeft: labLeftWidth.value,
+                  practiceSheet: practiceSheetWidth.value,
+                  updatedAt: rTs || Date.now()
+                });
+                if (rTs > 0) setLocalKVTimestamp('split_widths', rTs);
+              }
             }
           } catch (_) {}
         }
@@ -479,15 +555,38 @@ const app = createApp({
             }
           } catch (_) {}
         }
+        if (remote.paper_exam_draft) {
+          try {
+            const pCloud = JSON.parse(remote.paper_exam_draft);
+            if (pCloud && pCloud.year && Number(pCloud.remainingSeconds || 0) > 0) {
+              cloudPaperExamDraftCache = pCloud;
+            }
+          } catch (_) {}
+        }
         Object.keys(remote).forEach(k => {
           if (k.startsWith('case_draft:')) {
             const cid = k.slice('case_draft:'.length);
-            if (cid && !localStorage.getItem(scopedKey('rk_case_draft_' + cid))) {
-              localStorage.setItem(scopedKey('rk_case_draft_' + cid), remote[k]);
-              if (activeCaseId.value === cid) {
-                restoreCaseDraft(cid);
+            if (!cid) return;
+            try {
+              const parsedRemote = JSON.parse(remote[k]);
+              const { updatedAt: rTs } = unwrapTimedKV(parsedRemote, parsedRemote);
+              const lRaw = localStorage.getItem(scopedKey('rk_case_draft_' + cid));
+              let lTs = getLocalKVTimestamp(k);
+              if (lRaw) {
+                try {
+                  const lParsed = JSON.parse(lRaw);
+                  const lWrapped = unwrapTimedKV(lParsed, lParsed);
+                  if (lWrapped.updatedAt > lTs) lTs = lWrapped.updatedAt;
+                } catch (_) {}
               }
-            }
+              if (rTs > lTs || (lTs === 0 && !lRaw)) {
+                localStorage.setItem(scopedKey('rk_case_draft_' + cid), remote[k]);
+                if (rTs > 0) setLocalKVTimestamp(k, rTs);
+                if (activeCaseId.value === cid) {
+                  restoreCaseDraft(cid);
+                }
+              }
+            } catch (_) {}
           }
         });
       } finally {
@@ -2236,14 +2335,17 @@ const app = createApp({
     }
     loadSplitWidths();
     function saveSplitWidths() {
+      const now = Date.now();
       const payload = {
         kbLeft: kbLeftWidth.value,
         kbRight: kbRightWidth.value,
         caseLeft: caseLeftWidth.value,
         labLeft: labLeftWidth.value,
-        practiceSheet: practiceSheetWidth.value
+        practiceSheet: practiceSheetWidth.value,
+        updatedAt: now
       };
       writeScopedJson('rk_split_widths_v1', payload);
+      setLocalKVTimestamp('split_widths', now);
       pushUserKVState('split_widths', payload, 500);
     }
     function resetSplitWidth(which) {
@@ -2393,15 +2495,18 @@ const app = createApp({
     }
 
     function saveScratchpadPanelState(extraBtn = null) {
+      const now = Date.now();
       const existing = readScopedJson('rk_scratchpad_panel_v1', {}) || {};
       const btnPos = extraBtn?.btnPos || existing.btnPos || readScopedJson('rk_scratchpad_btn_pos', null);
       const payload = {
         pos: scratchpadPanelPos.value,
         size: scratchpadPanelSize.value,
         btnPos,
-        btnHidden: !!isScratchpadBtnHidden.value
+        btnHidden: !!isScratchpadBtnHidden.value,
+        updatedAt: now
       };
       writeScopedJson('rk_scratchpad_panel_v1', payload);
+      setLocalKVTimestamp('scratchpad_panel', now);
       pushUserKVState('scratchpad_panel', payload, 500);
     }
 
@@ -2524,11 +2629,13 @@ const app = createApp({
     }
 
     function persistScratchStrokes() {
+      const now = Date.now();
       if (scratchStrokes.length > 450) {
         scratchStrokes = scratchStrokes.slice(-450);
       }
       writeScopedJson('rk_scratchpad_strokes_v1', scratchStrokes);
-      pushUserKVState('scratchpad_strokes', scratchStrokes, 900);
+      setLocalKVTimestamp('scratchpad_strokes', now);
+      pushUserKVState('scratchpad_strokes', wrapTimedKV(scratchStrokes, now), 900);
     }
 
     function redrawScratchStrokes() {
@@ -2648,7 +2755,11 @@ const app = createApp({
 
     watch(scratchpadNote, (val) => {
       writeScopedStr('rk_scratchpad', val);
-      pushUserKVState('scratchpad_note', val, 900);
+      if (!suppressKVSync) {
+        const now = Date.now();
+        setLocalKVTimestamp('scratchpad_note', now);
+        pushUserKVState('scratchpad_note', wrapTimedKV(val, now), 900);
+      }
     });
     function toggleScratchpad() {
       showScratchpad.value = !showScratchpad.value;
@@ -3294,6 +3405,7 @@ const app = createApp({
       isKbCollapseMode.value = !isKbCollapseMode.value;
       localStorage.setItem('rk_kb_collapse', isKbCollapseMode.value ? 'true' : 'false');
       nextTick(() => enhanceKbProseDom());
+      pushUiPrefsToCloud();
     }
     watch([activeArticleID, currentTab], () => {
       if (currentTab.value === 'knowledge') {
@@ -4235,6 +4347,10 @@ const app = createApp({
         clearTimeout(kvSyncTimers[k]);
         delete kvSyncTimers[k];
       });
+      Object.keys(kvPendingPayloads).forEach((k) => {
+        delete kvPendingPayloads[k];
+      });
+      cloudPaperExamDraftCache = null;
       activeNavDropdown.value = null;
       showPracticeNotePanel.value = false;
       showPracticeAiPanel.value = false;
@@ -4325,6 +4441,8 @@ const app = createApp({
       weaknessQuizResult.value = '';
       masteredArticleIds.value = [];
       masteredFormulaIds.value = [];
+      secLabPassed.value = {};
+      Object.keys(labCheckResults).forEach(k => delete labCheckResults[k]);
       vocabBook.value = [];
       flashcardMastery.value = {};
       scratchpadNote.value = '';
@@ -4765,8 +4883,11 @@ const app = createApp({
       try {
         const raw = localStorage.getItem(scopedKey('rk_case_draft_' + id));
         if (raw) {
-          const saved = JSON.parse(raw);
-          Object.assign(caseAnswers, saved);
+          const parsed = JSON.parse(raw);
+          const { data: saved } = unwrapTimedKV(parsed, parsed);
+          if (saved && typeof saved === 'object' && !Array.isArray(saved)) {
+            Object.assign(caseAnswers, saved);
+          }
         }
       } catch (e) {}
     }
@@ -6585,25 +6706,45 @@ const app = createApp({
     let cloudExamSessionCache = null;
     let lastCloudExamSyncAt = 0;
 
+    function countFilledPaperAnswers(answersMap) {
+      let filled = 0;
+      Object.values(answersMap || {}).forEach(cm => {
+        Object.values(cm || {}).forEach(v => { if (String(v || '').trim()) filled++; });
+      });
+      return filled;
+    }
+
     async function checkSavedExamDraft(preloadedCloud = undefined) {
       cloudExamSessionCache = null;
       try {
+        let localPaper = null;
         const pRaw = localStorage.getItem(paperExamDraftKey());
         if (pRaw) {
           const d = JSON.parse(pRaw);
           if (d && Array.isArray(d.cases) && d.cases.length > 0 && d.remainingSeconds > 0) {
-            let filled = 0;
-            Object.values(d.answers || {}).forEach(cm => {
-              Object.values(cm || {}).forEach(v => { if (String(v || '').trim()) filled++; });
-            });
-            savedExamDraftInfo.value = {
-              kind: 'paper',
-              label: `科目二整套卷 · ${d.year}`,
-              answered: `${filled} 空`,
-              remainingSeconds: d.remainingSeconds
-            };
-            return;
+            localPaper = d;
           }
+        }
+        const cloudPaper = (cloudPaperExamDraftCache && cloudPaperExamDraftCache.year && Number(cloudPaperExamDraftCache.remainingSeconds || 0) > 0)
+          ? cloudPaperExamDraftCache
+          : null;
+        if (cloudPaper && (!localPaper || Number(cloudPaper.savedAt || 0) > Number(localPaper.savedAt || 0))) {
+          savedExamDraftInfo.value = {
+            kind: 'paper_cloud',
+            label: `科目二整套卷 · ${cloudPaper.year}（云端同步）`,
+            answered: `${countFilledPaperAnswers(cloudPaper.answers)} 空`,
+            remainingSeconds: cloudPaper.remainingSeconds
+          };
+          return;
+        }
+        if (localPaper) {
+          savedExamDraftInfo.value = {
+            kind: 'paper',
+            label: `科目二整套卷 · ${localPaper.year}`,
+            answered: `${countFilledPaperAnswers(localPaper.answers)} 空`,
+            remainingSeconds: localPaper.remainingSeconds
+          };
+          return;
         }
         let localMorning = null;
         const mRaw = localStorage.getItem(morningExamDraftKey());
@@ -6684,36 +6825,85 @@ const app = createApp({
 
     function persistPaperExamDraft() {
       if (!paperExamState.isStarted || paperExamState.isSubmitted || paperExamState.cases.length === 0) return;
+      const now = Date.now();
+      const answersSnapshot = JSON.parse(JSON.stringify(paperExamAnswers));
       try {
         localStorage.setItem(paperExamDraftKey(), JSON.stringify({
           year: paperExamState.year,
           totalScore: paperExamState.totalScore,
           cases: paperExamState.cases,
           activeIdx: paperExamState.activeIdx,
-          answers: JSON.parse(JSON.stringify(paperExamAnswers)),
+          answers: answersSnapshot,
           draftPadText: examDraftPadText.value,
           remainingSeconds: paperExamState.remainingSeconds,
           elapsedSeconds: paperExamState.elapsedSeconds,
           carryoverSeconds: paperExamState.carryoverSeconds,
           morningScore: paperExamState.morningScore,
-          savedAt: Date.now()
+          savedAt: now
         }));
       } catch (e) {}
+      // 云端仅同步轻量级断点摘要，避免把完整 cases 题干大 JSON 写入 256KB 上限的 KV
+      const cloudSummary = {
+        year: paperExamState.year,
+        totalScore: paperExamState.totalScore,
+        activeIdx: paperExamState.activeIdx,
+        answers: answersSnapshot,
+        draftPadText: examDraftPadText.value,
+        remainingSeconds: paperExamState.remainingSeconds,
+        elapsedSeconds: paperExamState.elapsedSeconds,
+        carryoverSeconds: paperExamState.carryoverSeconds,
+        morningScore: paperExamState.morningScore,
+        savedAt: now
+      };
+      cloudPaperExamDraftCache = cloudSummary;
+      pushUserKVState('paper_exam_draft', cloudSummary, 1500);
     }
 
     function discardSavedExamSession() {
       localStorage.removeItem(morningExamDraftKey());
       localStorage.removeItem(paperExamDraftKey());
       cloudExamSessionCache = null;
+      cloudPaperExamDraftCache = null;
       savedExamDraftInfo.value = null;
       if (token.value) {
         api('/exam/session/active', { method: 'DELETE' }).catch(() => {});
+        deleteCloudKVState('paper_exam_draft');
       }
       showToast('已清除未完成的机考断点', 'info', 1600);
     }
 
-    function resumeSavedExamSession() {
+    async function resumeSavedExamSession() {
       try {
+        if (savedExamDraftInfo.value && savedExamDraftInfo.value.kind === 'paper_cloud' && cloudPaperExamDraftCache) {
+          const d = cloudPaperExamDraftCache;
+          if (!afternoonPaperSets.value.length) {
+            await loadAfternoonPaperSets();
+          }
+          const matchedSet = (afternoonPaperSets.value || []).find(p => p.year === d.year);
+          if (!matchedSet || !Array.isArray(matchedSet.cases) || matchedSet.cases.length === 0) {
+            showToast('未找到匹配的下午整套卷题库，请重新开启考试', 'error', 2600);
+            return;
+          }
+          paperExamState.year = d.year;
+          paperExamState.totalScore = d.totalScore || matchedSet.total_score || 75;
+          paperExamState.cases = matchedSet.cases;
+          paperExamState.activeIdx = d.activeIdx || 0;
+          paperExamState.remainingSeconds = d.remainingSeconds || 7200;
+          paperExamState.elapsedSeconds = d.elapsedSeconds || 0;
+          paperExamState.carryoverSeconds = d.carryoverSeconds || 0;
+          paperExamState.morningScore = d.morningScore !== undefined ? d.morningScore : -1;
+          Object.keys(paperExamAnswers).forEach(k => delete paperExamAnswers[k]);
+          Object.assign(paperExamAnswers, d.answers || {});
+          examDraftPadText.value = d.draftPadText || '';
+          paperExamResult.value = null;
+          paperExamState.isSubmitted = false;
+          paperExamState.isStarted = true;
+          savedExamDraftInfo.value = null;
+          persistPaperExamDraft();
+          startPaperExamTimer();
+          showToast('已从云端恢复科目二整套卷断点！', 'success', 1800);
+          return;
+        }
         if (savedExamDraftInfo.value && savedExamDraftInfo.value.kind === 'paper') {
           const d = JSON.parse(localStorage.getItem(paperExamDraftKey()) || 'null');
           if (!d || !Array.isArray(d.cases)) return;
@@ -6890,6 +7080,8 @@ const app = createApp({
         paperExamState.isStarted = false;
         paperExamState.isSubmitted = false;
         localStorage.removeItem(paperExamDraftKey());
+        cloudPaperExamDraftCache = null;
+        deleteCloudKVState('paper_exam_draft');
         savedExamDraftInfo.value = null;
         persistMorningExamDraft();
         startMorningExamTimer();
@@ -7177,6 +7369,8 @@ const app = createApp({
           body: JSON.stringify(payload)
         });
         localStorage.removeItem(paperExamDraftKey());
+        cloudPaperExamDraftCache = null;
+        deleteCloudKVState('paper_exam_draft');
         savedExamDraftInfo.value = null;
         paperExamResult.value = res;
         paperExamState.isStarted = false;
@@ -8393,11 +8587,20 @@ const app = createApp({
     });
 
     watch(caseAnswers, (val) => {
-      if (activeCase.value && activeCase.value.id && Object.keys(val).length > 0) {
+      if (activeCase.value && activeCase.value.id && !suppressKVSync) {
+        const cid = activeCase.value.id;
+        const hasVal = Object.keys(val).length > 0;
+        const now = Date.now();
+        const wrapped = wrapTimedKV(JSON.parse(JSON.stringify(val)), now);
         try {
-          localStorage.setItem(scopedKey('rk_case_draft_' + activeCase.value.id), JSON.stringify(val));
+          if (hasVal) {
+            localStorage.setItem(scopedKey('rk_case_draft_' + cid), JSON.stringify(wrapped));
+          } else {
+            localStorage.removeItem(scopedKey('rk_case_draft_' + cid));
+          }
         } catch (e) {}
-        pushUserKVState('case_draft:' + activeCase.value.id, val, 1000);
+        setLocalKVTimestamp('case_draft:' + cid, now);
+        pushUserKVState('case_draft:' + cid, wrapped, 1000);
       }
     }, { deep: true });
 
@@ -8473,9 +8676,17 @@ const app = createApp({
       }, 60);
     };
 
+    const onDocVisibilityChangeFlush = () => {
+      if (document.visibilityState === 'hidden') {
+        flushPendingKVStates();
+      }
+    };
+
     onMounted(() => {
       viewportWidth.value = window.innerWidth;
       window.addEventListener('resize', onViewportResize);
+      window.addEventListener('pagehide', flushPendingKVStates);
+      document.addEventListener('visibilitychange', onDocVisibilityChangeFlush);
       loadHeroLayoutMemory();
       loadScratchpadBtnPos();
       window.addEventListener('resize', loadScratchpadBtnPos);
@@ -8624,6 +8835,8 @@ const app = createApp({
 
     onUnmounted(() => {
       window.removeEventListener('resize', onViewportResize);
+      window.removeEventListener('pagehide', flushPendingKVStates);
+      document.removeEventListener('visibilitychange', onDocVisibilityChangeFlush);
       if (viewportResizeTimer) {
         clearTimeout(viewportResizeTimer);
         viewportResizeTimer = null;
