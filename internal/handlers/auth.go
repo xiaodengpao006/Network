@@ -249,6 +249,10 @@ func (h *AuthHandler) ChangePassword(c *gin.Context) {
 	}
 
 	// 旧令牌因密码版本变化而失效，这里同步签发新令牌，让当前设备无需重新登录
-	newToken, _ := utils.GenerateTokenWithPV(u.ID, u.Username, h.cfg.JWTSecret, utils.PasswordVersion(string(newHash)))
+	newToken, err := utils.GenerateTokenWithPV(u.ID, u.Username, h.cfg.JWTSecret, utils.PasswordVersion(string(newHash)))
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "签发新登录令牌失败，请使用新密码重新登录"})
+		return
+	}
 	c.JSON(http.StatusOK, gin.H{"message": "密码修改成功，公网弱口令隐患已解除！请牢记新密码", "token": newToken})
 }

@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"log"
 	"net/http"
 	"strings"
 	"sync"
@@ -84,61 +85,60 @@ func (h *BootstrapHandler) GetBootstrap(c *gin.Context) {
 		wg         sync.WaitGroup
 	)
 
-	wg.Add(1)
-	go func() {
-		defer wg.Done()
+	runSafe := func(fn func()) {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			defer func() {
+				if rec := recover(); rec != nil {
+					log.Printf("[BOOTSTRAP PANIC] %v", rec)
+				}
+			}()
+			fn()
+		}()
+	}
+
+	runSafe(func() {
 		if list, err := h.subjectRepo.GetSubjects(ctx); err == nil {
 			subjects = list
 		}
-	}()
+	})
 
-	wg.Add(1)
-	go func() {
-		defer wg.Done()
+	runSafe(func() {
 		if res, err := h.statsSvc.GetDashboardStats(ctx, userID, subject); err == nil {
 			dashboard = res
 		}
-	}()
+	})
 
-	wg.Add(1)
-	go func() {
-		defer wg.Done()
+	runSafe(func() {
 		if res, err := h.examSvc.GetExamHistory(ctx, userID); err == nil {
 			history = res
 		}
-	}()
+	})
 
 	if subject != "信息安全工程师" && h.caseRepo != nil {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+		runSafe(func() {
 			if res, err := h.caseRepo.GetAfternoonReadiness(ctx, userID); err == nil {
 				readiness = res
 			}
-		}()
+		})
 	}
 
-	wg.Add(1)
-	go func() {
-		defer wg.Done()
+	runSafe(func() {
 		if res, err := h.statsSvc.GetTodayCheckin(ctx, userID); err == nil {
 			checkin = res
 		}
-	}()
+	})
 
 	if h.memRepo != nil {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+		runSafe(func() {
 			if res, err := h.memRepo.GetAllUserKVStates(ctx, userID); err == nil {
 				kvStates = res
 			}
-		}()
+		})
 	}
 
-	wg.Add(1)
-	go func() {
-		defer wg.Done()
+	runSafe(func() {
 		examSess = gin.H{"active": false}
 		if ss, ok := h.examSvc.(service.ExamSessionService); ok && ss.HasSessionStore() {
 			if sess, qs, err := ss.GetActiveExamSession(ctx, userID); err == nil && sess != nil && len(qs) > 0 {
@@ -157,7 +157,7 @@ func (h *BootstrapHandler) GetBootstrap(c *gin.Context) {
 				}
 			}
 		}
-	}()
+	})
 
 	wg.Wait()
 

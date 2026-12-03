@@ -115,8 +115,8 @@ type SubnetCalcResult struct {
 	BroadcastAddr  string   `json:"broadcast_address"` // 广播地址（如 "192.168.10.159"）
 	FirstUsableIP  string   `json:"first_usable_host"` // 第一个可用主机 IP（如 "192.168.10.129"）
 	LastUsableIP   string   `json:"last_usable_host"`  // 最后一个可用主机 IP（如 "192.168.10.158"）
-	TotalIPs       int      `json:"total_hosts"`       // 该子网包含的全部 IP 总数（如 32）
-	UsableHosts    int      `json:"usable_hosts"`      // 该子网可分配给电脑的最大可用主机数（总数-2，如 30）
+	TotalIPs       int64    `json:"total_hosts"`       // 该子网包含的全部 IP 总数（如 32）
+	UsableHosts    int64    `json:"usable_hosts"`      // 该子网可分配给电脑的最大可用主机数（总数-2，如 30）
 	StepByStepTips []string `json:"step_by_step_tips"` // 架构师手把手心算口诀步骤
 }
 
@@ -174,7 +174,7 @@ func CalculateSubnet(ipStr string, prefix int) (*SubnetCalcResult, error) {
 
 	// 3. 计算关键指标：主机位数、总 IP 数、可用主机数、步长
 	hostBits := 32 - prefix
-	totalIPs := 1 << hostBits // 1 左移 hostBits 位，等价于 2 的 hostBits 次方
+	totalIPs := int64(1) << hostBits // 1 左移 hostBits 位，等价于 2 的 hostBits 次方（使用 int64 防止 32 位系统溢出）
 	usableHosts := totalIPs - 2
 	if usableHosts < 0 {
 		usableHosts = 0

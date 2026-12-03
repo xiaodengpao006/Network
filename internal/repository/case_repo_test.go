@@ -616,4 +616,41 @@ func TestInMemCaseRepository_CacheAndInvalidation(t *testing.T) {
 	}
 }
 
+func TestSyncWrongBlanksToMistakeBook_RollsBackAndPropagatesError(t *testing.T) {
+	db, err := database.InitDB(&config.Config{DBPath: ":memory:"})
+	if err != nil {
+		t.Fatalf("InitDB failed: %v", err)
+	}
+	defer db.Close()
+
+	repo := NewInMemCaseRepository(db, evaluator.NewCaseFillEvaluator())
+	ctx := context.Background()
+	cases, err := repo.ListCases(ctx)
+	if err != nil || len(cases) == 0 {
+		t.Fatalf("ListCases failed: %v", err)
+	}
+	targetCase := cases[0]
+
+	// 故意删除 answer_logs 表以触发 syncWrongBlanksToMistakeBook 事务中段失败
+	if _, err := db.ExecContext(ctx, "DROP TABLE answer_logs"); err != nil {
+		t.Fatalf("DROP TABLE answer_logs failed: %v", err)
+	}
+
+	_, evalErr := repo.EvaluateCase(ctx, 1, models.CaseSubmitReq{
+		CaseID:  targetCase.ID,
+		Answers: map[string]string{},
+	})
+	if evalErr == nil {
+		t.Fatalf("expected EvaluateCase to return error when mistake sync SQL fails")
+	}
+
+	var projectedCount, stateCount, recordCount int
+	_ = db.QueryRowContext(ctx, "SELECT COUNT(*) FROM questions WHERE is_projected = 1").Scan(&projectedCount)
+	_ = db.QueryRowContext(ctx, "SELECT COUNT(*) FROM user_question_states WHERE user_id = 1").Scan(&stateCount)
+	_ = db.QueryRowContext(ctx, "SELECT COUNT(*) FROM case_records WHERE user_id = 1").Scan(&recordCount)
+	if projectedCount != 0 || stateCount != 0 || recordCount != 0 {
+		t.Fatalf("expected full rollback on error, got projected=%d state=%d case_records=%d", projectedCount, stateCount, recordCount)
+	}
+}
+
 

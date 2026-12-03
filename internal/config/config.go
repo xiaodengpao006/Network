@@ -43,7 +43,7 @@ func LoadConfig() *Config {
 
 	adminPass := GetEnv("ADMIN_PASS", "admin123")
 	if adminPass == "admin123" {
-		log.Printf("[SECURITY NOTICE] 当前管理员密码采用默认初始密码 (admin123)。公网部署请务必在后台修改密码或通过环境变量 ADMIN_PASS 配置强密码！")
+		log.Printf("[SECURITY NOTICE] 当前管理员仍使用初始默认密码，公网部署请务必在后台修改密码或通过环境变量 ADMIN_PASS 配置强密码！")
 	}
 
 	return &Config{

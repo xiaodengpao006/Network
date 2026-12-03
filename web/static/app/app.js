@@ -1,5 +1,5 @@
 /* 峰的练习系统 - Vue 3 主应用逻辑模块 (Composition API) */
-const { createApp, ref, shallowRef, triggerRef, reactive, computed, onMounted, nextTick, watch } = Vue;
+const { createApp, ref, shallowRef, triggerRef, reactive, computed, onMounted, onUnmounted, nextTick, watch } = Vue;
 
 const app = createApp({
   setup() {
@@ -105,7 +105,10 @@ const app = createApp({
         speechRate: Number(speechRate.value) || 0.9,
         speakFullName: !!isSpeakFullName.value,
         examTrack: activeExamTrack.value === 'security' ? 'security' : 'network',
-        trackStrict: !!isTrackStrict.value
+        trackStrict: !!isTrackStrict.value,
+        kbCollapse: !!isKbCollapseMode.value,
+        kbRecite: !!isKbReciteMode.value,
+        kbFocus: !!isKbFocusMode.value
       };
     }
 
@@ -195,6 +198,21 @@ const app = createApp({
         isTrackStrict.value = prefs.trackStrict;
         try { localStorage.setItem('rk_track_strict', prefs.trackStrict ? 'true' : 'false'); } catch (_) {}
       }
+      if (typeof prefs.kbCollapse === 'boolean') {
+        isKbCollapseMode.value = prefs.kbCollapse;
+        try { localStorage.setItem('rk_kb_collapse', prefs.kbCollapse ? 'true' : 'false'); } catch (_) {}
+        if (currentTab.value === 'knowledge') {
+          nextTick(() => enhanceKbProseDom());
+        }
+      }
+      if (typeof prefs.kbRecite === 'boolean') {
+        isKbReciteMode.value = prefs.kbRecite;
+        try { localStorage.setItem('rk_kb_recite', prefs.kbRecite ? 'true' : 'false'); } catch (_) {}
+      }
+      if (typeof prefs.kbFocus === 'boolean') {
+        isKbFocusMode.value = prefs.kbFocus;
+        try { localStorage.setItem('rk_kb_focus', prefs.kbFocus ? 'true' : 'false'); } catch (_) {}
+      }
     }
 
     function pushUiPrefsToCloud() {
@@ -205,6 +223,9 @@ const app = createApp({
 
     function hydrateUserScopedStateAfterLogin() {
       migrateLegacyLocalKeys();
+      kbLastArticleState = normalizeKbLastArticleState(readScopedJson('rk_kb_last_article_v1', null));
+      modulePositionsState = normalizeModulePositions(readScopedJson('rk_module_positions_v1', null));
+      applyModulePositionsToUI(modulePositionsState);
       const ma = readScopedJson('rk_mastered_articles', []);
       masteredArticleIds.value = Array.isArray(ma) ? ma : [];
       const mf = readScopedJson('rk_mastered_formulas', []);
@@ -254,43 +275,34 @@ const app = createApp({
       } catch (_) {}
     }
 
-    // 跨端学习记忆云端 KV 同步（节流防抖 + 本地缓存兜底）
-    const kvSyncTimers = {};
-    let suppressKVSync = false;
-    function pushUserKVState(key, val, delayMs = 600) {
-      if (suppressKVSync || !token.value || !key) return;
-      if (kvSyncTimers[key]) clearTimeout(kvSyncTimers[key]);
-      kvSyncTimers[key] = setTimeout(() => {
-        delete kvSyncTimers[key];
-        if (!token.value) return;
-        const serialized = typeof val === 'string' ? val : JSON.stringify(val);
-        api('/user/states/' + encodeURIComponent(key), {
-          method: 'PUT',
-          body: JSON.stringify({ value: serialized })
-        }).catch(() => {});
-      }, delayMs);
-    }
-    function deleteCloudKVState(key) {
-      if (!token.value || !key) return;
-      if (kvSyncTimers[key]) {
-        clearTimeout(kvSyncTimers[key]);
-        delete kvSyncTimers[key];
-      }
-      api('/user/states/' + encodeURIComponent(key), { method: 'DELETE' }).catch(() => {});
-    }
+    // [已模块化] 云端 KV 同步器已从 /static/app/kv-sync.js 注入
+    let cloudPaperExamDraftCache = null;
+    let getExamFlushDraftFn = null;
+    const {
+      isKVSyncSuppressed, setSuppressKVSync,
+      getLocalKVTimestamp, setLocalKVTimestamp, wrapTimedKV, unwrapTimedKV, parseJsonSafe,
+      pushUserKVState, flushPendingKVStates, deleteCloudKVState
+    } = window.RKQuiz.createKvSync({
+      API_BASE,
+      getToken: () => token.value,
+      readScopedJson,
+      writeScopedJson,
+      api,
+      getExamFlushDraft: () => (typeof getExamFlushDraftFn === 'function' ? getExamFlushDraftFn() : null)
+    });
     function applyKVStatesObject(remote) {
       if (!remote || typeof remote !== 'object') return;
-      suppressKVSync = true;
+      setSuppressKVSync(true);
       let shouldSyncPanels = false;
       let shouldSyncFocus = false;
       try {
+        // 1. 集合/进度类状态：一旦云端存在该 Key，严格以云端快照为准，避免旧设备缓存导致已删除/取消项“复活”
         if (remote.mastered_articles) {
           try {
             const rArr = JSON.parse(remote.mastered_articles);
             if (Array.isArray(rArr)) {
-              const merged = Array.from(new Set([...(masteredArticleIds.value || []), ...rArr]));
-              masteredArticleIds.value = merged;
-              writeScopedJson('rk_mastered_articles', merged);
+              masteredArticleIds.value = rArr;
+              writeScopedJson('rk_mastered_articles', rArr);
             }
           } catch (_) {}
         }
@@ -298,28 +310,26 @@ const app = createApp({
           try {
             const rArr = JSON.parse(remote.mastered_formulas);
             if (Array.isArray(rArr)) {
-              const merged = Array.from(new Set([...(masteredFormulaIds.value || []), ...rArr]));
-              masteredFormulaIds.value = merged;
-              writeScopedJson('rk_mastered_formulas', merged);
+              masteredFormulaIds.value = rArr;
+              writeScopedJson('rk_mastered_formulas', rArr);
             }
           } catch (_) {}
         }
         if (remote.sec_lab_passed) {
           try {
             const rObj = JSON.parse(remote.sec_lab_passed);
-            if (rObj && typeof rObj === 'object') {
-              secLabPassed.value = { ...(secLabPassed.value || {}), ...rObj };
-              localStorage.setItem(scopedKey('rk_sec_lab_passed_v1'), JSON.stringify(secLabPassed.value));
+            if (rObj && typeof rObj === 'object' && !Array.isArray(rObj)) {
+              secLabPassed.value = rObj;
+              localStorage.setItem(scopedKey('rk_sec_lab_passed_v1'), JSON.stringify(rObj));
             }
           } catch (_) {}
         }
         if (remote.vrp_lab_progress) {
           try {
             const rObj = JSON.parse(remote.vrp_lab_progress);
-            if (rObj && typeof rObj === 'object') {
-              Object.keys(rObj).forEach(lid => {
-                labCheckResults[lid] = { ...(labCheckResults[lid] || {}), ...(rObj[lid] || {}) };
-              });
+            if (rObj && typeof rObj === 'object' && !Array.isArray(rObj)) {
+              Object.keys(labCheckResults).forEach(k => delete labCheckResults[k]);
+              Object.assign(labCheckResults, rObj);
               localStorage.setItem(scopedKey('rk_lab_progress_v1'), JSON.stringify(labCheckResults));
             }
           } catch (_) {}
@@ -328,17 +338,8 @@ const app = createApp({
           try {
             const rArr = JSON.parse(remote.vocab_book);
             if (Array.isArray(rArr)) {
-              const map = new Map();
-              [...(rArr || []), ...(vocabBook.value || [])].forEach((item) => {
-                if (!item || !item.word) return;
-                const k = String(item.word).toUpperCase();
-                const prev = map.get(k);
-                if (!prev || Number(item.reviews || 0) >= Number(prev.reviews || 0)) {
-                  map.set(k, item);
-                }
-              });
-              vocabBook.value = Array.from(map.values());
-              writeScopedJson('rk_vocab_book', vocabBook.value);
+              vocabBook.value = rArr;
+              writeScopedJson('rk_vocab_book', rArr);
             }
           } catch (_) {}
         }
@@ -346,23 +347,33 @@ const app = createApp({
           try {
             const rObj = JSON.parse(remote.fc_mastery);
             if (rObj && typeof rObj === 'object' && !Array.isArray(rObj)) {
-              flashcardMastery.value = { ...(flashcardMastery.value || {}), ...rObj };
-              writeScopedJson('rk_fc_mastery_v1', flashcardMastery.value);
+              flashcardMastery.value = rObj;
+              writeScopedJson('rk_fc_mastery_v1', rObj);
             }
           } catch (_) {}
         }
+
+        // 2. 草稿纸 / 分栏 / 案例草稿：按 updatedAt 时间戳比较，云端更新时覆盖本地（兼容旧无时间戳格式与清空同步）
         if (typeof remote.scratchpad_note === 'string') {
-          if (!scratchpadNote.value && remote.scratchpad_note) {
-            scratchpadNote.value = remote.scratchpad_note;
-            writeScopedStr('rk_scratchpad', remote.scratchpad_note);
+          const parsedNote = parseJsonSafe(remote.scratchpad_note);
+          const { data: rText, updatedAt: rTs } = unwrapTimedKV(parsedNote, remote.scratchpad_note);
+          const lTs = getLocalKVTimestamp('scratchpad_note');
+          const safeText = typeof rText === 'string' ? rText : String(rText || '');
+          if (rTs > lTs || (rTs === 0 && lTs === 0 && !scratchpadNote.value && safeText)) {
+            scratchpadNote.value = safeText;
+            writeScopedStr('rk_scratchpad', safeText);
+            if (rTs > 0) setLocalKVTimestamp('scratchpad_note', rTs);
           }
         }
         if (remote.scratchpad_strokes) {
           try {
-            const rArr = JSON.parse(remote.scratchpad_strokes);
-            if (Array.isArray(rArr) && scratchStrokes.length === 0 && rArr.length > 0) {
+            const parsedStrokes = JSON.parse(remote.scratchpad_strokes);
+            const { data: rArr, updatedAt: rTs } = unwrapTimedKV(parsedStrokes, parsedStrokes);
+            const lTs = getLocalKVTimestamp('scratchpad_strokes');
+            if (Array.isArray(rArr) && (rTs > lTs || (rTs === 0 && lTs === 0 && scratchStrokes.length === 0 && rArr.length > 0))) {
               scratchStrokes = rArr;
               writeScopedJson('rk_scratchpad_strokes_v1', scratchStrokes);
+              if (rTs > 0) setLocalKVTimestamp('scratchpad_strokes', rTs);
               if (showScratchpad.value && scratchpadTab.value === 'canvas') {
                 nextTick(() => requestAnimationFrame(resizeScratchCanvas));
               }
@@ -373,10 +384,16 @@ const app = createApp({
           try {
             const rSp = JSON.parse(remote.scratchpad_panel);
             if (rSp && typeof rSp === 'object') {
-              if (!readScopedJson('rk_scratchpad_panel_v1', null)) {
+              const rTs = Number(rSp.updatedAt || 0);
+              const lSp = readScopedJson('rk_scratchpad_panel_v1', null);
+              const lTs = Number(lSp?.updatedAt || getLocalKVTimestamp('scratchpad_panel') || 0);
+              if (rTs > lTs || (lTs === 0 && !lSp)) {
                 writeScopedJson('rk_scratchpad_panel_v1', rSp);
+                if (rTs > 0) setLocalKVTimestamp('scratchpad_panel', rTs);
                 if (rSp.pos && typeof rSp.pos.x === 'number' && typeof rSp.pos.y === 'number') {
                   scratchpadPanelPos.value = clampScratchpadPanelPos(rSp.pos.x, rSp.pos.y, rSp.size?.w || 460, rSp.size?.h || 460);
+                } else {
+                  scratchpadPanelPos.value = null;
                 }
                 if (rSp.size && typeof rSp.size.w === 'number' && typeof rSp.size.h === 'number') {
                   scratchpadPanelSize.value = clampScratchpadPanelSize(rSp.size.w, rSp.size.h);
@@ -422,21 +439,25 @@ const app = createApp({
           try {
             const rSplits = JSON.parse(remote.split_widths);
             if (rSplits && typeof rSplits === 'object') {
-              const lSplits = readScopedJson('rk_split_widths_v1', {});
-              const merged = { ...rSplits, ...(lSplits && typeof lSplits === 'object' ? lSplits : {}) };
-              if (typeof rSplits.kbLeft === 'number') kbLeftWidth.value = rSplits.kbLeft;
-              if (typeof rSplits.kbRight === 'number') kbRightWidth.value = rSplits.kbRight;
-              if (typeof rSplits.caseLeft === 'number') caseLeftWidth.value = rSplits.caseLeft;
-              if (typeof rSplits.labLeft === 'number') labLeftWidth.value = rSplits.labLeft;
-              if (typeof rSplits.practiceSheet === 'number') practiceSheetWidth.value = rSplits.practiceSheet;
-              writeScopedJson('rk_split_widths_v1', {
-                kbLeft: kbLeftWidth.value,
-                kbRight: kbRightWidth.value,
-                caseLeft: caseLeftWidth.value,
-                labLeft: labLeftWidth.value,
-                practiceSheet: practiceSheetWidth.value,
-                ...merged
-              });
+              const rTs = Number(rSplits.updatedAt || 0);
+              const lSplits = readScopedJson('rk_split_widths_v1', null);
+              const lTs = Number(lSplits?.updatedAt || getLocalKVTimestamp('split_widths') || 0);
+              if (rTs > lTs || (lTs === 0 && (!lSplits || Object.keys(lSplits).length === 0))) {
+                if (typeof rSplits.kbLeft === 'number') kbLeftWidth.value = rSplits.kbLeft;
+                if (typeof rSplits.kbRight === 'number') kbRightWidth.value = rSplits.kbRight;
+                if (typeof rSplits.caseLeft === 'number') caseLeftWidth.value = rSplits.caseLeft;
+                if (typeof rSplits.labLeft === 'number') labLeftWidth.value = rSplits.labLeft;
+                if (typeof rSplits.practiceSheet === 'number') practiceSheetWidth.value = rSplits.practiceSheet;
+                writeScopedJson('rk_split_widths_v1', {
+                  kbLeft: kbLeftWidth.value,
+                  kbRight: kbRightWidth.value,
+                  caseLeft: caseLeftWidth.value,
+                  labLeft: labLeftWidth.value,
+                  practiceSheet: practiceSheetWidth.value,
+                  updatedAt: rTs || Date.now()
+                });
+                if (rTs > 0) setLocalKVTimestamp('split_widths', rTs);
+              }
             }
           } catch (_) {}
         }
@@ -479,19 +500,77 @@ const app = createApp({
             }
           } catch (_) {}
         }
+        if (remote.paper_exam_draft) {
+          try {
+            const pCloud = JSON.parse(remote.paper_exam_draft);
+            if (pCloud && pCloud.year && Number(pCloud.remainingSeconds || 0) > 0) {
+              cloudPaperExamDraftCache = pCloud;
+            }
+          } catch (_) {}
+        }
+        if (remote.kb_last_article) {
+          try {
+            const rKb = JSON.parse(remote.kb_last_article);
+            if (rKb && typeof rKb === 'object') {
+              const rTs = Number(rKb.updatedAt || 0);
+              const lKb = readScopedJson('rk_kb_last_article_v1', null);
+              const lTs = Number(lKb?.updatedAt || getLocalKVTimestamp('kb_last_article') || 0);
+              if (rTs > lTs || (lTs === 0 && !lKb)) {
+                kbLastArticleState = normalizeKbLastArticleState(rKb);
+                writeScopedJson('rk_kb_last_article_v1', kbLastArticleState);
+                if (rTs > 0) setLocalKVTimestamp('kb_last_article', rTs);
+                if (knowledgeArticles.value.length > 0) {
+                  const preferred = getPreferredKbArticleId(filteredKnowledgeArticles.value);
+                  if (preferred) activeArticleID.value = preferred;
+                }
+              }
+            }
+          } catch (_) {}
+        }
+        if (remote.module_positions) {
+          try {
+            const rPos = JSON.parse(remote.module_positions);
+            if (rPos && typeof rPos === 'object') {
+              const rTs = Number(rPos.updatedAt || 0);
+              const lPos = readScopedJson('rk_module_positions_v1', null);
+              const lTs = Number(lPos?.updatedAt || getLocalKVTimestamp('module_positions') || 0);
+              if (rTs > lTs || (lTs === 0 && !lPos)) {
+                modulePositionsState = normalizeModulePositions(rPos);
+                writeScopedJson('rk_module_positions_v1', modulePositionsState);
+                if (rTs > 0) setLocalKVTimestamp('module_positions', rTs);
+                applyModulePositionsToUI(modulePositionsState);
+              }
+            }
+          } catch (_) {}
+        }
         Object.keys(remote).forEach(k => {
           if (k.startsWith('case_draft:')) {
             const cid = k.slice('case_draft:'.length);
-            if (cid && !localStorage.getItem(scopedKey('rk_case_draft_' + cid))) {
-              localStorage.setItem(scopedKey('rk_case_draft_' + cid), remote[k]);
-              if (activeCaseId.value === cid) {
-                restoreCaseDraft(cid);
+            if (!cid) return;
+            try {
+              const parsedRemote = JSON.parse(remote[k]);
+              const { updatedAt: rTs } = unwrapTimedKV(parsedRemote, parsedRemote);
+              const lRaw = localStorage.getItem(scopedKey('rk_case_draft_' + cid));
+              let lTs = getLocalKVTimestamp(k);
+              if (lRaw) {
+                try {
+                  const lParsed = JSON.parse(lRaw);
+                  const lWrapped = unwrapTimedKV(lParsed, lParsed);
+                  if (lWrapped.updatedAt > lTs) lTs = lWrapped.updatedAt;
+                } catch (_) {}
               }
-            }
+              if (rTs > lTs || (lTs === 0 && !lRaw)) {
+                localStorage.setItem(scopedKey('rk_case_draft_' + cid), remote[k]);
+                if (rTs > 0) setLocalKVTimestamp(k, rTs);
+                if (activeCaseId.value === cid) {
+                  restoreCaseDraft(cid);
+                }
+              }
+            } catch (_) {}
           }
         });
       } finally {
-        suppressKVSync = false;
+        setSuppressKVSync(false);
       }
       if (shouldSyncPanels) {
         try { window.dispatchEvent(new Event('rk-sync-panel-sizes')); } catch (_) {}
@@ -634,13 +713,14 @@ const app = createApp({
     const bottomSplitRatio = ref(0.417); // 默认 5/12 列 (41.7%)
     const isDraggingBottomSplit = ref(false);
 
+    const viewportWidth = ref(typeof window !== 'undefined' ? window.innerWidth : 1280);
     const isHeroCustomSized = computed(() => {
       return Math.abs(heroWidthRatio.value - 0.667) > 0.02 || heroHeight.value !== null;
     });
 
     const heroCardStyle = computed(() => {
       const style = {};
-      const isDesktop = typeof window !== 'undefined' && window.innerWidth >= 1024;
+      const isDesktop = viewportWidth.value >= 1024;
       if (isDesktop) {
         const pct = Math.max(0.40, Math.min(0.85, heroWidthRatio.value));
         style.width = `calc(${pct * 100}% - 8px)`;
@@ -656,7 +736,7 @@ const app = createApp({
 
     const bottomLeftCardStyle = computed(() => {
       const style = {};
-      if (typeof window !== 'undefined' && window.innerWidth >= 1024) {
+      if (viewportWidth.value >= 1024) {
         const pct = Math.max(0.28, Math.min(0.70, bottomSplitRatio.value));
         style.width = `calc(${pct * 100}% - 8px)`;
         style.flexShrink = '0';
@@ -934,7 +1014,7 @@ const app = createApp({
       if (typeof document === 'undefined' || !document.documentElement) return;
       const w = Math.max(0, Math.min(50, Number(warmth) || 0));
       const b = Math.max(65, Math.min(100, Number(brightness) || 100));
-      document.documentElement.style.setProperty('--rk-warm-alpha', (w * 0.009).toFixed(3));
+      document.documentElement.style.setProperty('--rk-warm-alpha', (w * 0.005).toFixed(3));
       document.documentElement.style.setProperty('--rk-dim-alpha', ((100 - b) * 0.008).toFixed(3));
     }
     applyEyeCareVars();
@@ -2235,14 +2315,17 @@ const app = createApp({
     }
     loadSplitWidths();
     function saveSplitWidths() {
+      const now = Date.now();
       const payload = {
         kbLeft: kbLeftWidth.value,
         kbRight: kbRightWidth.value,
         caseLeft: caseLeftWidth.value,
         labLeft: labLeftWidth.value,
-        practiceSheet: practiceSheetWidth.value
+        practiceSheet: practiceSheetWidth.value,
+        updatedAt: now
       };
       writeScopedJson('rk_split_widths_v1', payload);
+      setLocalKVTimestamp('split_widths', now);
       pushUserKVState('split_widths', payload, 500);
     }
     function resetSplitWidth(which) {
@@ -2392,15 +2475,18 @@ const app = createApp({
     }
 
     function saveScratchpadPanelState(extraBtn = null) {
+      const now = Date.now();
       const existing = readScopedJson('rk_scratchpad_panel_v1', {}) || {};
       const btnPos = extraBtn?.btnPos || existing.btnPos || readScopedJson('rk_scratchpad_btn_pos', null);
       const payload = {
         pos: scratchpadPanelPos.value,
         size: scratchpadPanelSize.value,
         btnPos,
-        btnHidden: !!isScratchpadBtnHidden.value
+        btnHidden: !!isScratchpadBtnHidden.value,
+        updatedAt: now
       };
       writeScopedJson('rk_scratchpad_panel_v1', payload);
+      setLocalKVTimestamp('scratchpad_panel', now);
       pushUserKVState('scratchpad_panel', payload, 500);
     }
 
@@ -2523,11 +2609,13 @@ const app = createApp({
     }
 
     function persistScratchStrokes() {
+      const now = Date.now();
       if (scratchStrokes.length > 450) {
         scratchStrokes = scratchStrokes.slice(-450);
       }
       writeScopedJson('rk_scratchpad_strokes_v1', scratchStrokes);
-      pushUserKVState('scratchpad_strokes', scratchStrokes, 900);
+      setLocalKVTimestamp('scratchpad_strokes', now);
+      pushUserKVState('scratchpad_strokes', wrapTimedKV(scratchStrokes, now), 900);
     }
 
     function redrawScratchStrokes() {
@@ -2647,7 +2735,11 @@ const app = createApp({
 
     watch(scratchpadNote, (val) => {
       writeScopedStr('rk_scratchpad', val);
-      pushUserKVState('scratchpad_note', val, 900);
+      if (!isKVSyncSuppressed()) {
+        const now = Date.now();
+        setLocalKVTimestamp('scratchpad_note', now);
+        pushUserKVState('scratchpad_note', wrapTimedKV(val, now), 900);
+      }
     });
     function toggleScratchpad() {
       showScratchpad.value = !showScratchpad.value;
@@ -3154,10 +3246,166 @@ const app = createApp({
     const knowledgeSearchQuery = ref('');
     const activeArticleID = ref('');
     // 知识库专属背诵挖空遮罩模式 (与练习模式 isReciteMode 独立解耦)
-    const isKbReciteMode = ref(false);
-    const isKbFocusMode = ref(false);
+    const isKbReciteMode = ref(localStorage.getItem('rk_kb_recite') === 'true');
+    const isKbFocusMode = ref(localStorage.getItem('rk_kb_focus') === 'true');
     const isKbCollapseMode = ref(localStorage.getItem('rk_kb_collapse') !== 'false');
     const kbProseRef = ref(null);
+    const kbReadProgress = ref(0);
+    let skipNextKbScrollRestore = false;
+
+    function normalizeKbLastArticleState(raw) {
+      const base = { net: '', sec: '', scroll: {}, updatedAt: 0 };
+      if (!raw || typeof raw !== 'object') return base;
+      if (typeof raw.net === 'string') base.net = raw.net;
+      if (typeof raw.sec === 'string') base.sec = raw.sec;
+      if (raw.scroll && typeof raw.scroll === 'object' && !Array.isArray(raw.scroll)) {
+        const entries = Object.entries(raw.scroll).filter(([k, v]) => k && typeof v === 'number' && v >= 0 && v <= 1).slice(-30);
+        base.scroll = Object.fromEntries(entries);
+      }
+      if (typeof raw.updatedAt === 'number') base.updatedAt = raw.updatedAt;
+      return base;
+    }
+    let kbLastArticleState = normalizeKbLastArticleState(readScopedJson('rk_kb_last_article_v1', null));
+    function saveKbLastArticleState(delayMs = 800) {
+      const now = Date.now();
+      kbLastArticleState.updatedAt = now;
+      writeScopedJson('rk_kb_last_article_v1', kbLastArticleState);
+      setLocalKVTimestamp('kb_last_article', now);
+      pushUserKVState('kb_last_article', kbLastArticleState, delayMs);
+    }
+
+    function normalizeModulePositions(raw) {
+      const base = { kb_net: '', kb_sec: '', case_id: '', lab_id: '', sec_lab_idx: -1, practice_domain: '', updatedAt: 0 };
+      if (!raw || typeof raw !== 'object') return base;
+      if (typeof raw.kb_net === 'string') base.kb_net = raw.kb_net;
+      if (typeof raw.kb_sec === 'string') base.kb_sec = raw.kb_sec;
+      if (typeof raw.case_id === 'string') base.case_id = raw.case_id;
+      if (typeof raw.lab_id === 'string') base.lab_id = raw.lab_id;
+      if (typeof raw.sec_lab_idx === 'number' && Number.isInteger(raw.sec_lab_idx) && raw.sec_lab_idx >= 0) {
+        base.sec_lab_idx = raw.sec_lab_idx;
+      }
+      if (typeof raw.practice_domain === 'string') base.practice_domain = raw.practice_domain;
+      if (typeof raw.updatedAt === 'number') base.updatedAt = raw.updatedAt;
+      return base;
+    }
+    let modulePositionsState = normalizeModulePositions(readScopedJson('rk_module_positions_v1', null));
+    function saveModulePosition(patch, delayMs = 800) {
+      if (isKVSyncSuppressed() || !token.value || !patch || typeof patch !== 'object') return;
+      let changed = false;
+      Object.keys(patch).forEach((k) => {
+        if (k !== 'updatedAt' && Object.prototype.hasOwnProperty.call(modulePositionsState, k) && modulePositionsState[k] !== patch[k]) {
+          modulePositionsState[k] = patch[k];
+          changed = true;
+        }
+      });
+      if (!changed) return;
+      const now = Date.now();
+      modulePositionsState.updatedAt = now;
+      writeScopedJson('rk_module_positions_v1', modulePositionsState);
+      setLocalKVTimestamp('module_positions', now);
+      pushUserKVState('module_positions', modulePositionsState, delayMs);
+    }
+    function applyModulePositionsToUI(pos) {
+      if (!pos || typeof pos !== 'object') return;
+      if (pos.case_id && (!activeCaseId.value || (cases.value.length > 0 && cases.value.some(c => c.id === pos.case_id)))) {
+        if (activeCaseId.value !== pos.case_id) {
+          activeCaseId.value = pos.case_id;
+          if (cases.value.length > 0) restoreCaseDraft(pos.case_id);
+        }
+      }
+      if (pos.lab_id && activeLabId.value !== pos.lab_id) {
+        if (labs.value.length > 0) {
+          if (labs.value.some(l => l.id === pos.lab_id || l.ID === pos.lab_id)) {
+            switchLab(pos.lab_id);
+          }
+        } else {
+          activeLabId.value = pos.lab_id;
+        }
+      }
+      if (typeof pos.sec_lab_idx === 'number' && pos.sec_lab_idx >= 0 && pos.sec_lab_idx < secLabScenarios.length) {
+        activeSecLabIdx.value = pos.sec_lab_idx;
+      }
+      if (typeof pos.practice_domain === 'string' && pos.practice_domain && !hasTriggeredInitialQuestions) {
+        selectedDomain.value = pos.practice_domain;
+      }
+      let kbSynced = false;
+      if (pos.kb_net && (!kbLastArticleState.net || pos.updatedAt > kbLastArticleState.updatedAt)) {
+        kbLastArticleState.net = pos.kb_net;
+        kbSynced = true;
+      }
+      if (pos.kb_sec && (!kbLastArticleState.sec || pos.updatedAt > kbLastArticleState.updatedAt)) {
+        kbLastArticleState.sec = pos.kb_sec;
+        kbSynced = true;
+      }
+      if (kbSynced && knowledgeArticles.value.length > 0) {
+        const preferred = getPreferredKbArticleId(filteredKnowledgeArticles.value);
+        if (preferred) activeArticleID.value = preferred;
+      }
+    }
+    function getPreferredKbArticleId(list) {
+      const candidates = Array.isArray(list) ? list : [];
+      if (candidates.length === 0) return '';
+      const trackKey = activeExamTrack.value === 'security' ? 'sec' : 'net';
+      const preferredId = kbLastArticleState[trackKey] || '';
+      if (preferredId && candidates.some(a => a && a.id === preferredId)) {
+        return preferredId;
+      }
+      return candidates[0].id;
+    }
+    function restoreKbScrollIfNeeded(aid) {
+      if (!aid || currentTab.value !== 'knowledge' || knowledgeSubTab.value !== 'articles') return;
+      const ratio = Number(kbLastArticleState.scroll && kbLastArticleState.scroll[aid] || 0);
+      kbReadProgress.value = Math.max(0, Math.min(100, Math.round(ratio * 100)));
+      if (skipNextKbScrollRestore) {
+        skipNextKbScrollRestore = false;
+        return;
+      }
+      if (!(ratio > 0.03)) return;
+      nextTick(() => {
+        setTimeout(() => {
+          if (currentTab.value !== 'knowledge' || activeArticleID.value !== aid) return;
+          const el = kbProseRef.value || document.querySelector('.kb-prose');
+          if (!el) return;
+          const top = el.getBoundingClientRect().top + window.scrollY;
+          const scrollable = Math.max(0, el.scrollHeight - window.innerHeight * 0.6);
+          if (scrollable > 80) {
+            window.scrollTo({ top: Math.round(top + ratio * scrollable), behavior: 'auto' });
+          }
+        }, 120);
+      });
+    }
+    let kbScrollTimer = null;
+    const onKbScrollSave = () => {
+      if (currentTab.value !== 'knowledge' || knowledgeSubTab.value !== 'articles' || !activeArticleID.value) return;
+      if (kbScrollTimer) clearTimeout(kbScrollTimer);
+      kbScrollTimer = setTimeout(() => {
+        kbScrollTimer = null;
+        const aid = activeArticleID.value;
+        const el = kbProseRef.value || document.querySelector('.kb-prose');
+        if (!aid || !el || currentTab.value !== 'knowledge') return;
+        const top = el.getBoundingClientRect().top + window.scrollY;
+        const scrollable = Math.max(0, el.scrollHeight - window.innerHeight * 0.6);
+        if (scrollable <= 80) return;
+        const rawRatio = (window.scrollY - top) / scrollable;
+        const ratio = Math.max(0, Math.min(1, Math.round(rawRatio * 1000) / 1000));
+        kbReadProgress.value = Math.round(ratio * 100);
+        if (!kbLastArticleState.scroll) kbLastArticleState.scroll = {};
+        if (Math.abs((kbLastArticleState.scroll[aid] || 0) - ratio) >= 0.02) {
+          kbLastArticleState.scroll[aid] = ratio;
+          saveKbLastArticleState(1200);
+        }
+      }, 400);
+    };
+
+    watch([isKbReciteMode, isKbFocusMode], ([rec, foc]) => {
+      try {
+        localStorage.setItem('rk_kb_recite', rec ? 'true' : 'false');
+        localStorage.setItem('rk_kb_focus', foc ? 'true' : 'false');
+      } catch (_) {}
+      if (!isKVSyncSuppressed()) {
+        pushUiPrefsToCloud();
+      }
+    });
     const kbPlainAnalogies = [
       { re: /进制|二进制|十六进制|8421/i, txt: '进制转换就是“给同一份数据换三套衣服”：路由器底层只认 0/1（二进制），人眼喜欢 10 进制，MAC 和 IPv6 为了不写太长，把每 4 位二进制捆成 1 个十六进制字符。' },
       { re: /BGP/i, txt: 'BGP 就是“跨省快递总调度”：负责不同运营商/大公司（自治系统 AS）之间挑最佳路线，靠「首·本·自·路·起·美·外」7 关 PK 选路。' },
@@ -3293,6 +3541,7 @@ const app = createApp({
       isKbCollapseMode.value = !isKbCollapseMode.value;
       localStorage.setItem('rk_kb_collapse', isKbCollapseMode.value ? 'true' : 'false');
       nextTick(() => enhanceKbProseDom());
+      pushUiPrefsToCloud();
     }
     watch([activeArticleID, currentTab], () => {
       if (currentTab.value === 'knowledge') {
@@ -3715,7 +3964,7 @@ const app = createApp({
     });
     watch(filteredKnowledgeArticles, (list) => {
       if (list.length > 0 && (!activeArticle.value || !list.some(a => a.id === activeArticle.value.id))) {
-        activeArticleID.value = list[0].id;
+        activeArticleID.value = getPreferredKbArticleId(list);
       }
     });
     const hasPrevArticle = computed(() => currentArticleIndex.value > 0);
@@ -3727,6 +3976,7 @@ const app = createApp({
       const list = filteredKnowledgeArticles.value;
       const nextIdx = currentArticleIndex.value + delta;
       if (nextIdx >= 0 && nextIdx < list.length) {
+        skipNextKbScrollRestore = true;
         activeArticleID.value = list[nextIdx].id;
         nextTick(() => {
           const el = document.querySelector('.kb-prose');
@@ -4234,6 +4484,10 @@ const app = createApp({
         clearTimeout(kvSyncTimers[k]);
         delete kvSyncTimers[k];
       });
+      Object.keys(kvPendingPayloads).forEach((k) => {
+        delete kvPendingPayloads[k];
+      });
+      cloudPaperExamDraftCache = null;
       activeNavDropdown.value = null;
       showPracticeNotePanel.value = false;
       showPracticeAiPanel.value = false;
@@ -4308,6 +4562,10 @@ const app = createApp({
       paperExamState.cases = [];
       activeCaseId.value = '';
       selectedCaseYear.value = '';
+      activeArticleID.value = '';
+      kbLastArticleState = { net: '', sec: '', scroll: {}, updatedAt: 0 };
+      isKbReciteMode.value = false;
+      isKbFocusMode.value = false;
       aiResult.value = '';
       aiChatHistory.value = [];
       caseAIResult.value = '';
@@ -4324,6 +4582,8 @@ const app = createApp({
       weaknessQuizResult.value = '';
       masteredArticleIds.value = [];
       masteredFormulaIds.value = [];
+      secLabPassed.value = {};
+      Object.keys(labCheckResults).forEach(k => delete labCheckResults[k]);
       vocabBook.value = [];
       flashcardMastery.value = {};
       scratchpadNote.value = '';
@@ -4412,9 +4672,9 @@ const app = createApp({
           } else {
             knowledgeArticles.value = [];
           }
-          // 默认自动选中第一篇文章，确保右侧精读区不留空白
+          // 默认恢复上次阅读文章（按网工/信安各自记忆），无记录时选中首篇
           if (!activeArticleID.value && knowledgeArticles.value.length > 0) {
-            activeArticleID.value = knowledgeArticles.value[0].id;
+            activeArticleID.value = getPreferredKbArticleId(filteredKnowledgeArticles.value.length > 0 ? filteredKnowledgeArticles.value : knowledgeArticles.value);
           }
         } catch(e) {
           console.error('load knowledge base error:', e);
@@ -4471,6 +4731,7 @@ const app = createApp({
       if (!knowledgeArticles.value || knowledgeArticles.value.length === 0) {
         await loadKnowledgeBase();
       }
+      skipNextKbScrollRestore = true;
       activeArticleID.value = articleId;
       nextTick(() => {
         window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -4764,8 +5025,11 @@ const app = createApp({
       try {
         const raw = localStorage.getItem(scopedKey('rk_case_draft_' + id));
         if (raw) {
-          const saved = JSON.parse(raw);
-          Object.assign(caseAnswers, saved);
+          const parsed = JSON.parse(raw);
+          const { data: saved } = unwrapTimedKV(parsed, parsed);
+          if (saved && typeof saved === 'object' && !Array.isArray(saved)) {
+            Object.assign(caseAnswers, saved);
+          }
         }
       } catch (e) {}
     }
@@ -4821,9 +5085,12 @@ const app = createApp({
           const res = await api('/cases');
           if (Array.isArray(res) && res.length > 0) {
             cases.value = res;
-            if (!activeCaseId.value) {
-              activeCaseId.value = res[0].id;
-              restoreCaseDraft(res[0].id);
+            const savedCid = modulePositionsState.case_id;
+            const matchedCase = savedCid ? res.find(c => c.id === savedCid) : null;
+            if (!activeCaseId.value || (matchedCase && activeCaseId.value !== matchedCase.id)) {
+              const targetCid = matchedCase ? matchedCase.id : res[0].id;
+              activeCaseId.value = targetCid;
+              restoreCaseDraft(targetCid);
             }
           }
         } catch (e) {
@@ -6578,656 +6845,32 @@ const app = createApp({
       } catch (e) {}
     }
 
-    // ================= 240 分钟连考仿真、疑难标旗、防刷新恢复与整套下午 4 题模考 =================
-    const morningExamDraftKey = () => scopedKey('rk_morning_exam_session_v1');
-    const paperExamDraftKey = () => scopedKey('rk_paper_exam_session_v1');
-    let cloudExamSessionCache = null;
-    let lastCloudExamSyncAt = 0;
-
-    async function checkSavedExamDraft(preloadedCloud = undefined) {
-      cloudExamSessionCache = null;
-      try {
-        const pRaw = localStorage.getItem(paperExamDraftKey());
-        if (pRaw) {
-          const d = JSON.parse(pRaw);
-          if (d && Array.isArray(d.cases) && d.cases.length > 0 && d.remainingSeconds > 0) {
-            let filled = 0;
-            Object.values(d.answers || {}).forEach(cm => {
-              Object.values(cm || {}).forEach(v => { if (String(v || '').trim()) filled++; });
-            });
-            savedExamDraftInfo.value = {
-              kind: 'paper',
-              label: `科目二整套卷 · ${d.year}`,
-              answered: `${filled} 空`,
-              remainingSeconds: d.remainingSeconds
-            };
-            return;
-          }
-        }
-        let localMorning = null;
-        const mRaw = localStorage.getItem(morningExamDraftKey());
-        if (mRaw) {
-          const d = JSON.parse(mRaw);
-          if (d && Array.isArray(d.questions) && d.questions.length > 0 && d.remainingSeconds > 0) {
-            localMorning = d;
-          }
-        }
-        if (token.value) {
-          try {
-            const cloud = preloadedCloud !== undefined ? preloadedCloud : await api('/exam/session/active');
-            if (cloud && cloud.active && Array.isArray(cloud.questions) && cloud.questions.length > 0 && cloud.remaining_seconds > 0) {
-              const localAnsCount = localMorning ? Object.keys(localMorning.userAnswers || {}).length : -1;
-              const cloudAnsCount = Object.keys(cloud.answers || {}).length;
-              if (!localMorning || cloud.paper_id !== localMorning.paperId || cloudAnsCount > localAnsCount) {
-                cloudExamSessionCache = cloud;
-                savedExamDraftInfo.value = {
-                  kind: 'morning_cloud',
-                  label: `${cloud.is_linked_mode ? '240m连考 · ' : ''}科目一（${cloud.subject || '软考网络工程师'} · 云端同步）`,
-                  answered: `${cloudAnsCount}/${cloud.questions.length} 题`,
-                  remainingSeconds: cloud.remaining_seconds
-                };
-                return;
-              }
-            }
-          } catch (_) {}
-        }
-        if (localMorning) {
-          savedExamDraftInfo.value = {
-            kind: 'morning',
-            label: `${localMorning.isLinkedMode ? '240m连考 · ' : ''}科目一（${localMorning.subject || '软考网络工程师'}）`,
-            answered: `${Object.keys(localMorning.userAnswers || {}).length}/${localMorning.questions.length} 题`,
-            remainingSeconds: localMorning.remainingSeconds
-          };
-          return;
-        }
-      } catch (e) {}
-      savedExamDraftInfo.value = null;
-    }
-
-    function persistMorningExamDraft(forceCloud = false) {
-      if (!examState.isStarted || examState.isSubmitted || examQuestions.value.length === 0) return;
-      try {
-        localStorage.setItem(morningExamDraftKey(), JSON.stringify({
-          subject: selectedExamSubject.value,
-          isLinkedMode: examState.isLinkedMode,
-          selectedAfternoonYear: selectedAfternoonYear.value,
-          questions: examQuestions.value,
-          currentIndex: examCurrentIndex.value,
-          userAnswers: { ...examUserAnswers },
-          displayAnswers: { ...examDisplayAnswers },
-          flaggedMap: { ...examFlaggedMap },
-          draftPadText: examDraftPadText.value,
-          remainingSeconds: examState.remainingSeconds,
-          elapsedSeconds: examState.elapsedSeconds,
-          minAdvanceSeconds: examState.minAdvanceSeconds,
-          paperId: examState.paperId || '',
-          savedAt: Date.now()
-        }));
-      } catch (e) {}
-      const now = Date.now();
-      if (token.value && examState.paperId && (forceCloud || now - lastCloudExamSyncAt >= 12000)) {
-        lastCloudExamSyncAt = now;
-        api('/exam/session/' + encodeURIComponent(examState.paperId) + '/draft', {
-          method: 'PUT',
-          body: JSON.stringify({
-            answers: examUserAnswers,
-            flagged_map: examFlaggedMap,
-            current_index: examCurrentIndex.value,
-            remaining_seconds: examState.remainingSeconds,
-            elapsed_seconds: examState.elapsedSeconds,
-            is_linked_mode: !!examState.isLinkedMode
-          })
-        }).catch(() => {});
-      }
-    }
-
-    function persistPaperExamDraft() {
-      if (!paperExamState.isStarted || paperExamState.isSubmitted || paperExamState.cases.length === 0) return;
-      try {
-        localStorage.setItem(paperExamDraftKey(), JSON.stringify({
-          year: paperExamState.year,
-          totalScore: paperExamState.totalScore,
-          cases: paperExamState.cases,
-          activeIdx: paperExamState.activeIdx,
-          answers: JSON.parse(JSON.stringify(paperExamAnswers)),
-          draftPadText: examDraftPadText.value,
-          remainingSeconds: paperExamState.remainingSeconds,
-          elapsedSeconds: paperExamState.elapsedSeconds,
-          carryoverSeconds: paperExamState.carryoverSeconds,
-          morningScore: paperExamState.morningScore,
-          savedAt: Date.now()
-        }));
-      } catch (e) {}
-    }
-
-    function discardSavedExamSession() {
-      localStorage.removeItem(morningExamDraftKey());
-      localStorage.removeItem(paperExamDraftKey());
-      cloudExamSessionCache = null;
-      savedExamDraftInfo.value = null;
-      if (token.value) {
-        api('/exam/session/active', { method: 'DELETE' }).catch(() => {});
-      }
-      showToast('已清除未完成的机考断点', 'info', 1600);
-    }
-
-    function resumeSavedExamSession() {
-      try {
-        if (savedExamDraftInfo.value && savedExamDraftInfo.value.kind === 'paper') {
-          const d = JSON.parse(localStorage.getItem(paperExamDraftKey()) || 'null');
-          if (!d || !Array.isArray(d.cases)) return;
-          paperExamState.year = d.year;
-          paperExamState.totalScore = d.totalScore || 75;
-          paperExamState.cases = d.cases;
-          paperExamState.activeIdx = d.activeIdx || 0;
-          paperExamState.remainingSeconds = d.remainingSeconds || 7200;
-          paperExamState.elapsedSeconds = d.elapsedSeconds || 0;
-          paperExamState.carryoverSeconds = d.carryoverSeconds || 0;
-          paperExamState.morningScore = d.morningScore !== undefined ? d.morningScore : -1;
-          Object.keys(paperExamAnswers).forEach(k => delete paperExamAnswers[k]);
-          Object.assign(paperExamAnswers, d.answers || {});
-          examDraftPadText.value = d.draftPadText || '';
-          paperExamResult.value = null;
-          paperExamState.isSubmitted = false;
-          paperExamState.isStarted = true;
-          savedExamDraftInfo.value = null;
-          startPaperExamTimer();
-          showToast('已恢复科目二整套卷断点！', 'success', 1800);
-          return;
-        }
-        if (savedExamDraftInfo.value && savedExamDraftInfo.value.kind === 'morning_cloud' && cloudExamSessionCache) {
-          const c = cloudExamSessionCache;
-          selectedExamSubject.value = c.subject || '软考网络工程师';
-          examQuestions.value = c.questions || [];
-          examQuestions.value.forEach(q => { delete q._prepared; prepareQuestionOptions(q); });
-          examCurrentIndex.value = c.current_index || 0;
-          for (let key in examUserAnswers) delete examUserAnswers[key];
-          for (let key in examDisplayAnswers) delete examDisplayAnswers[key];
-          for (let key in examFlaggedMap) delete examFlaggedMap[key];
-          Object.assign(examUserAnswers, c.answers || {});
-          examQuestions.value.forEach(q => {
-            const orig = examUserAnswers[q.id];
-            if (orig) {
-              examDisplayAnswers[q.id] = (q._origToDisplay && q._origToDisplay[orig]) ? q._origToDisplay[orig] : orig;
-            }
-          });
-          Object.assign(examFlaggedMap, c.flagged_map || {});
-          examState.isLinkedMode = c.is_linked_mode !== false;
-          examState.remainingSeconds = c.remaining_seconds || 7200;
-          examState.elapsedSeconds = c.elapsed_seconds || 0;
-          examState.minAdvanceSeconds = 5400;
-          examState.paperId = c.paper_id || '';
-          examState.isSubmitted = false;
-          examState.isStarted = true;
-          savedExamDraftInfo.value = null;
-          cloudExamSessionCache = null;
-          persistMorningExamDraft();
-          startMorningExamTimer();
-          showToast('已从云端恢复科目一机考断点！', 'success', 1800);
-          return;
-        }
-        const d = JSON.parse(localStorage.getItem(morningExamDraftKey()) || 'null');
-        if (!d || !Array.isArray(d.questions)) return;
-        selectedExamSubject.value = d.subject || '软考网络工程师';
-        selectedAfternoonYear.value = d.selectedAfternoonYear || '';
-        examQuestions.value = d.questions;
-        examQuestions.value.forEach(q => { delete q._prepared; prepareQuestionOptions(q); });
-        examCurrentIndex.value = d.currentIndex || 0;
-        for (let key in examUserAnswers) delete examUserAnswers[key];
-        for (let key in examDisplayAnswers) delete examDisplayAnswers[key];
-        for (let key in examFlaggedMap) delete examFlaggedMap[key];
-        Object.assign(examUserAnswers, d.userAnswers || {});
-        Object.assign(examDisplayAnswers, d.displayAnswers || {});
-        Object.assign(examFlaggedMap, d.flaggedMap || {});
-        examDraftPadText.value = d.draftPadText || '';
-        examState.isLinkedMode = d.isLinkedMode !== false;
-        examState.remainingSeconds = d.remainingSeconds || 7200;
-        examState.elapsedSeconds = d.elapsedSeconds || 0;
-        examState.minAdvanceSeconds = d.minAdvanceSeconds || 5400;
-        examState.paperId = d.paperId || '';
-        examState.isSubmitted = false;
-        examState.isStarted = true;
-        savedExamDraftInfo.value = null;
-        startMorningExamTimer();
-        showToast('已恢复科目一机考断点！', 'success', 1800);
-      } catch (e) {
-        discardSavedExamSession();
-      }
-    }
-
-    // 基于时间戳的倒计时：每次 tick 和页面重新可见时按真实流逝时间重算，避免后台标签页节流造成漂移
-    let morningExamTick = null;
-    let paperExamTick = null;
-    function startDeadlineTimer(state, persist, onExpire) {
-      if (state.timerInterval) clearInterval(state.timerInterval);
-      const startedAt = Date.now();
-      const baseElapsed = state.elapsedSeconds;
-      const baseRemaining = state.remainingSeconds;
-      const tick = () => {
-        const delta = Math.min(baseRemaining, Math.max(0, Math.floor((Date.now() - startedAt) / 1000)));
-        state.elapsedSeconds = baseElapsed + delta;
-        state.remainingSeconds = baseRemaining - delta;
-        if (state.remainingSeconds <= 0) {
-          clearInterval(state.timerInterval);
-          state.timerInterval = null;
-          onExpire();
-          return;
-        }
-        if (delta % 5 === 0) persist();
-      };
-      state.timerInterval = setInterval(tick, 1000);
-      return tick;
-    }
-    document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState !== 'visible') return;
-      if (examState.timerInterval && morningExamTick) morningExamTick();
-      if (paperExamState.timerInterval && paperExamTick) paperExamTick();
+    // [已模块化] 240 分钟连考仿真与下午整套卷模考引擎已从 /static/app/exam-engine.js 注入
+    const {
+      countFilledPaperAnswers, checkSavedExamDraft, persistMorningExamDraft, persistPaperExamDraft,
+      discardSavedExamSession, resumeSavedExamSession, startMorningExamTimer, startPaperExamTimer,
+      resetExamToLobby, openAfternoonPaperLobby, launchSelectedExamMode, startExam,
+      currentExamQuestion, currentExamDisplayOptions, examAnsweredCount, examFlaggedCount,
+      toggleExamFlag, jumpToNextFlaggedExamQ, selectExamOption, examCarryoverSeconds,
+      confirmSubmitExam, discardExamAndRestart, handleExamPaperGone, submitExam,
+      startAfternoonPaperExam, activePaperCase, getPaperCaseTotalBlanks, getPaperCaseFilledCount,
+      paperExamTotalBlanks, paperExamFilledCount, getPaperBlankAnswer, setPaperBlankAnswer,
+      confirmSubmitAfternoonPaper, submitAfternoonPaper, filteredExamReviewDetails,
+      getExamDisplayKey, formatExamTime, getExamFlushDraft
+    } = window.RKQuiz.createExamEngine({
+      computed, nextTick, api, token, scopedKey,
+      examState, examQuestions, examCurrentIndex, examUserAnswers, examDisplayAnswers, examFlaggedMap,
+      examResult, examReviewFilter, examDraftPadText, showExamDraftPad,
+      paperExamState, paperExamAnswers, paperExamResult, paperResultExpanded,
+      savedExamDraftInfo, afternoonPaperSets, selectedAfternoonYear, examLaunchMode,
+      selectedExamSubject, selectedSubject, currentTab, isEnforce90MinLimit,
+      getCloudPaperExamDraftCache: () => cloudPaperExamDraftCache,
+      setCloudPaperExamDraftCache: (v) => { cloudPaperExamDraftCache = v; },
+      pushUserKVState, deleteCloudKVState, loadAfternoonPaperSets, prepareQuestionOptions,
+      playMechanicalClick, fireConfetti, renderExamRadarChart,
+      loadWrongBook, loadSRSList, loadDashboard, markDailyLabDone, resetCaseTimer, scrollToTop, showToast
     });
-
-    function startMorningExamTimer() {
-      morningExamTick = startDeadlineTimer(examState, persistMorningExamDraft, () => submitExam());
-    }
-
-    function startPaperExamTimer() {
-      paperExamTick = startDeadlineTimer(paperExamState, persistPaperExamDraft, () => submitAfternoonPaper());
-    }
-
-    function resetExamToLobby() {
-      if (examState.timerInterval) clearInterval(examState.timerInterval);
-      if (paperExamState.timerInterval) clearInterval(paperExamState.timerInterval);
-      examState.isStarted = false;
-      examState.isSubmitted = false;
-      paperExamState.isStarted = false;
-      paperExamState.isSubmitted = false;
-      paperExamResult.value = null;
-      checkSavedExamDraft();
-    }
-
-    async function openAfternoonPaperLobby(preferredYear = '') {
-      if (afternoonPaperSets.value.length === 0) {
-        await loadAfternoonPaperSets();
-      }
-      if (preferredYear && afternoonPaperSets.value.some(p => p.year === preferredYear)) {
-        selectedAfternoonYear.value = preferredYear;
-      }
-      examLaunchMode.value = 'afternoon';
-      resetExamToLobby();
-      currentTab.value = 'exam';
-      scrollToTop();
-    }
-
-    async function launchSelectedExamMode() {
-      if (examLaunchMode.value === 'afternoon') {
-        await startAfternoonPaperExam(selectedAfternoonYear.value, 0, -1);
-        return;
-      }
-      examState.isLinkedMode = (examLaunchMode.value === 'linked');
-      await startExam(selectedExamSubject.value);
-    }
-
-    // 全真机考连考仿真逻辑 (2026 官方连考规范：支持按当前所选科目动态组卷)
-    async function startExam(targetSubject) {
-      const examSubj = (typeof targetSubject === 'string' && targetSubject)
-        ? targetSubject
-        : (selectedExamSubject.value || ((selectedSubject.value && selectedSubject.value !== '英语专项') ? selectedSubject.value : '软考网络工程师'));
-      try {
-        const res = await api(`/exam/generate?subject=${encodeURIComponent(examSubj)}`);
-        examQuestions.value = res.questions || [];
-        examQuestions.value.forEach(q => prepareQuestionOptions(q));
-        examCurrentIndex.value = 0;
-        for (let key in examUserAnswers) delete examUserAnswers[key];
-        for (let key in examDisplayAnswers) delete examDisplayAnswers[key];
-        for (let key in examFlaggedMap) delete examFlaggedMap[key];
-        examDraftPadText.value = '';
-        showExamDraftPad.value = false;
-        examState.remainingSeconds = (res.duration_minutes || 120) * 60;
-        examState.elapsedSeconds = 0;
-        examState.minAdvanceSeconds = (res.min_advance_minutes || 90) * 60;
-        examState.paperId = res.paper_id || '';
-        examState.isStarted = true;
-        examState.isSubmitted = false;
-        paperExamState.isStarted = false;
-        paperExamState.isSubmitted = false;
-        localStorage.removeItem(paperExamDraftKey());
-        savedExamDraftInfo.value = null;
-        persistMorningExamDraft();
-        startMorningExamTimer();
-      } catch (e) {
-        alert(e.message);
-      }
-    }
-
-    const currentExamQuestion = computed(() => {
-      return examQuestions.value[examCurrentIndex.value] || {};
-    });
-
-    const currentExamDisplayOptions = computed(() => {
-      const q = currentExamQuestion.value;
-      if (!q || !Array.isArray(q.options)) return [];
-      prepareQuestionOptions(q);
-      return q._displayOptions || [];
-    });
-
-    const examAnsweredCount = computed(() => {
-      return Object.keys(examUserAnswers).length;
-    });
-
-    const examFlaggedCount = computed(() => {
-      return Object.values(examFlaggedMap).filter(Boolean).length;
-    });
-
-    function toggleExamFlag(qID) {
-      if (!qID) return;
-      examFlaggedMap[qID] = !examFlaggedMap[qID];
-      persistMorningExamDraft();
-    }
-
-    function jumpToNextFlaggedExamQ() {
-      const qs = examQuestions.value || [];
-      const n = qs.length;
-      if (!n) return;
-      for (let step = 1; step <= n; step++) {
-        const idx = (examCurrentIndex.value + step) % n;
-        if (examFlaggedMap[qs[idx].id]) {
-          examCurrentIndex.value = idx;
-          return;
-        }
-      }
-    }
-
-    function selectExamOption(displayKey) {
-      playMechanicalClick('click');
-      examDisplayAnswers[currentExamQuestion.value.id] = displayKey;
-      const q = currentExamQuestion.value;
-      const origKey = q._displayToOrig ? (q._displayToOrig[displayKey] || displayKey) : displayKey;
-      examUserAnswers[q.id] = origKey;
-      persistMorningExamDraft();
-    }
-
-    const examCarryoverSeconds = computed(() => {
-      const used = Number(examResult.duration_seconds || 0);
-      // 官方 240 分钟连考规则：科目一满 90 分钟提前交卷，省余时间（最多 30 分钟 = 1800 秒）自动结转至科目二
-      const saved = Math.max(0, 7200 - used);
-      return Math.min(1800, saved);
-    });
-
-    function confirmSubmitExam() {
-      if (isEnforce90MinLimit.value && examState.elapsedSeconds < examState.minAdvanceSeconds) {
-        const leftMin = Math.ceil((examState.minAdvanceSeconds - examState.elapsedSeconds) / 60);
-        alert(`【软考机考纪律】全国计算机技术与软件专业技术资格（水平）考试机考硬性纪律：\n开考前 90 分钟内禁止提前交卷！\n当前开考仅 ${Math.floor(examState.elapsedSeconds / 60)} 分钟，距离允许交卷还需坚守 ${leftMin} 分钟，请严守考场纪律并仔细复查。`);
-        return;
-      }
-      const un = examQuestions.value.length - examAnsweredCount.value;
-      const flagged = examFlaggedCount.value;
-      let msg = '确定要提交科目一试卷吗？交卷后将生成诊断报告与逐题复盘。';
-      if (un > 0 || flagged > 0) {
-        msg = `您还有 ${un} 道题未作答${flagged > 0 ? `、${flagged} 道疑难题已标旗` : ''}，未答题将直接判错并入错题本。确定现在交卷吗？`;
-      }
-      if (!confirm(msg)) return;
-      submitExam();
-    }
-
-    function discardExamAndRestart() {
-      if (examState.timerInterval) {
-        clearInterval(examState.timerInterval);
-        examState.timerInterval = null;
-      }
-      localStorage.removeItem(morningExamDraftKey());
-      cloudExamSessionCache = null;
-      if (token.value) {
-        api('/exam/session/active', { method: 'DELETE' }).catch(() => {});
-      }
-      savedExamDraftInfo.value = null;
-      examState.isStarted = false;
-      examState.isSubmitted = false;
-      examState.isSubmitting = false;
-      examState.paperId = '';
-      examQuestions.value = [];
-      for (let key in examUserAnswers) delete examUserAnswers[key];
-      for (let key in examDisplayAnswers) delete examDisplayAnswers[key];
-      for (let key in examFlaggedMap) delete examFlaggedMap[key];
-      checkSavedExamDraft();
-    }
-
-    function handleExamPaperGone(msg) {
-      // 服务端可能已记录成绩（交卷响应丢失的情形），先刷新历史记录方便用户查看
-      loadDashboard().catch(() => {});
-      const ok = confirm('该试卷已失效或已被提交（' + msg + '）。\n\n若之前已点过交卷，请到「模考历史」查看成绩。\n是否放弃本地草稿并重新开始？\n（取消则保留当前作答）');
-      if (ok) {
-        discardExamAndRestart();
-        showToast('已放弃失效的试卷草稿，可重新开始模考', 'info', 3000);
-      } else {
-        if (examState.isStarted && !examState.isSubmitted && examState.remainingSeconds > 0) {
-          startMorningExamTimer();
-        }
-        showToast('试卷已失效，继续作答可能无法提交，建议放弃草稿重新开始', 'error', 4000);
-      }
-    }
-
-    async function submitExam() {
-      if (examState.isSubmitting) return;
-      examState.isSubmitting = true;
-      if (examState.timerInterval) {
-        clearInterval(examState.timerInterval);
-        examState.timerInterval = null;
-      }
-      try {
-        const duration = examState.elapsedSeconds || (120 * 60 - examState.remainingSeconds);
-        const allQuestionIDs = (examQuestions.value || []).map(q => q.id).filter(Boolean);
-        const submitBody = {
-          subject: selectedExamSubject.value || '软考网络工程师',
-          answers: examUserAnswers,
-          question_ids: allQuestionIDs,
-          duration_seconds: duration
-        };
-        if (examState.paperId) submitBody.paper_id = examState.paperId;
-        const res = await api('/exam/submit', {
-          method: 'POST',
-          body: JSON.stringify(submitBody)
-        });
-        localStorage.removeItem(morningExamDraftKey());
-        savedExamDraftInfo.value = null;
-        if (Array.isArray(res.review_items)) {
-          res.review_items.forEach(item => {
-            if (item && item.question) prepareQuestionOptions(item.question);
-          });
-        }
-        Object.assign(examResult, {
-          score: 0,
-          total: allQuestionIDs.length || 75,
-          is_pass: false,
-          correct_count: 0,
-          wrong_count: 0,
-          unanswered_count: 0,
-          duration_seconds: duration,
-          domain_stats: [],
-          wrong_questions: [],
-          review_items: []
-        }, res);
-        examReviewFilter.value = (examResult.wrong_count > 0) ? 'wrong' : 'all';
-        examState.isSubmitted = true;
-        examState.isStarted = false;
-
-        if (res.is_pass) {
-          fireConfetti({ particleCount: 120, spread: 80, origin: { y: 0.6 } });
-        }
-
-        nextTick(() => renderExamRadarChart(res.domain_stats));
-        loadWrongBook();
-        loadSRSList();
-        loadDashboard();
-      } catch (e) {
-        const msg = (e && e.message) || String(e);
-        if (msg.includes('试卷')) {
-          // 试卷已失效（服务重启、别处重新组卷）或已被提交（响应丢失后重试）：提示并让用户决定是否放弃草稿重来
-          examState.isSubmitting = false;
-          handleExamPaperGone(msg);
-          return;
-        }
-        if (examState.isStarted && !examState.isSubmitted && examState.remainingSeconds > 0) {
-          startMorningExamTimer();
-        }
-        showToast('交卷提交失败，请检查网络后重试：' + msg, 'error', 3500);
-      } finally {
-        examState.isSubmitting = false;
-      }
-    }
-
-    // ================= 科目二：整套 4 题 75 分下午仿真考场方法 =================
-    async function startAfternoonPaperExam(year = '', carryoverSeconds = 0, morningScore = -1) {
-      if (afternoonPaperSets.value.length === 0) {
-        await loadAfternoonPaperSets();
-      }
-      const sets = afternoonPaperSets.value || [];
-      if (sets.length === 0) {
-        showToast('暂无可用的完整 4 题下午真题套卷', 'error');
-        return;
-      }
-      let chosen = sets.find(p => p.year === year);
-      if (!chosen) {
-        chosen = sets[Math.floor(Math.random() * sets.length)];
-      }
-      paperExamState.year = chosen.year;
-      paperExamState.totalScore = chosen.total_score || 75;
-      paperExamState.cases = chosen.cases || [];
-      paperExamState.activeIdx = 0;
-      paperExamState.carryoverSeconds = Math.max(0, Number(carryoverSeconds || 0));
-      paperExamState.morningScore = (typeof morningScore === 'number') ? morningScore : -1;
-      paperExamState.remainingSeconds = 7200 + paperExamState.carryoverSeconds;
-      paperExamState.elapsedSeconds = 0;
-      paperExamState.isSubmitted = false;
-      paperExamState.isSubmitting = false;
-      paperExamState.isStarted = true;
-      examState.isStarted = false;
-      examState.isSubmitted = false;
-      paperExamResult.value = null;
-      Object.keys(paperExamAnswers).forEach(k => delete paperExamAnswers[k]);
-      Object.keys(paperResultExpanded).forEach(k => delete paperResultExpanded[k]);
-      examDraftPadText.value = '';
-      showExamDraftPad.value = false;
-      savedExamDraftInfo.value = null;
-      persistPaperExamDraft();
-      startPaperExamTimer();
-      scrollToTop();
-    }
-
-    const activePaperCase = computed(() => {
-      return (paperExamState.cases || [])[paperExamState.activeIdx] || null;
-    });
-
-    function getPaperCaseTotalBlanks(c) {
-      if (!c || !Array.isArray(c.questions)) return 0;
-      return c.questions.reduce((sum, sq) => sum + (Array.isArray(sq.blanks) ? sq.blanks.length : 0), 0);
-    }
-
-    function getPaperCaseFilledCount(c) {
-      if (!c) return 0;
-      const ansMap = paperExamAnswers[c.id] || {};
-      return Object.values(ansMap).filter(v => String(v || '').trim() !== '').length;
-    }
-
-    const paperExamTotalBlanks = computed(() => {
-      return (paperExamState.cases || []).reduce((sum, c) => sum + getPaperCaseTotalBlanks(c), 0);
-    });
-
-    const paperExamFilledCount = computed(() => {
-      return (paperExamState.cases || []).reduce((sum, c) => sum + getPaperCaseFilledCount(c), 0);
-    });
-
-    function getPaperBlankAnswer(caseId, subIdx, blankIdx) {
-      const map = paperExamAnswers[caseId];
-      return map ? (map['q' + subIdx + '_b' + blankIdx] || '') : '';
-    }
-
-    function setPaperBlankAnswer(caseId, subIdx, blankIdx, val) {
-      if (!paperExamAnswers[caseId]) paperExamAnswers[caseId] = {};
-      paperExamAnswers[caseId]['q' + subIdx + '_b' + blankIdx] = val;
-      persistPaperExamDraft();
-    }
-
-    function confirmSubmitAfternoonPaper() {
-      const left = paperExamTotalBlanks.value - paperExamFilledCount.value;
-      const msg = left > 0
-        ? `整套下午卷还有 ${left} 个空未填写，确定立即交卷评分并结算${paperExamState.morningScore >= 0 ? '双科连考' : '科目二'}成绩吗？`
-        : '全部填空已完成！确定提交整套 4 题下午卷进行自动评分吗？';
-      if (!confirm(msg)) return;
-      submitAfternoonPaper();
-    }
-
-    async function submitAfternoonPaper() {
-      if (paperExamState.isSubmitting) return;
-      paperExamState.isSubmitting = true;
-      if (paperExamState.timerInterval) {
-        clearInterval(paperExamState.timerInterval);
-        paperExamState.timerInterval = null;
-      }
-      resetCaseTimer();
-      try {
-        const payload = {
-          year: paperExamState.year,
-          case_ids: (paperExamState.cases || []).map(c => c.id),
-          answers: JSON.parse(JSON.stringify(paperExamAnswers)),
-          duration_seconds: paperExamState.elapsedSeconds,
-          carryover_seconds: paperExamState.carryoverSeconds,
-          morning_score: paperExamState.morningScore
-        };
-        const res = await api('/cases/paper/submit', {
-          method: 'POST',
-          body: JSON.stringify(payload)
-        });
-        localStorage.removeItem(paperExamDraftKey());
-        savedExamDraftInfo.value = null;
-        paperExamResult.value = res;
-        paperExamState.isStarted = false;
-        paperExamState.isSubmitted = true;
-        // 默认自动展开得分率 < 60% 的大题解析，方便立刻复盘短板
-        (res.case_results || []).forEach(cr => {
-          paperResultExpanded[cr.case_id] = cr.pass_rate < 60;
-        });
-        const passedCelebration = (res.morning_score >= 0) ? res.both_passed : res.is_pass;
-        if (passedCelebration) {
-          fireConfetti({ particleCount: 150, spread: 90, origin: { y: 0.6 } });
-        }
-        markDailyLabDone();
-        loadWrongBook();
-        loadSRSList();
-        loadDashboard();
-        scrollToTop();
-      } catch (e) {
-        if (paperExamState.isStarted && !paperExamState.isSubmitted && paperExamState.remainingSeconds > 0) {
-          startPaperExamTimer();
-        }
-        showToast('提交整套下午卷失败（请检查网络或后端状态）: ' + (e.message || e), 'error', 3500);
-      } finally {
-        paperExamState.isSubmitting = false;
-      }
-    }
-
-    const filteredExamReviews = computed(() => {
-      const list = examResult.review_items || [];
-      if (examReviewFilter.value === 'wrong') {
-        return list.filter(item => !item.is_correct);
-      }
-      if (examReviewFilter.value === 'unanswered') {
-        return list.filter(item => !item.is_answered);
-      }
-      return list;
-    });
-
-    function getExamDisplayKey(q, origKey) {
-      if (!origKey) return '';
-      if (q && q._origToDisplay && q._origToDisplay[origKey]) {
-        return q._origToDisplay[origKey];
-      }
-      return origKey;
-    }
-
-    function formatExamTime(sec) {
-      const m = Math.floor(sec / 60).toString().padStart(2, '0');
-      const s = (sec % 60).toString().padStart(2, '0');
-      return `${m}:${s}`;
-    }
-
+    getExamFlushDraftFn = getExamFlushDraft;
     // 错题本、错题重练与交互式 SRS
     const stubbornWrongCount = computed(() => {
       return (wrongBookList.value || []).filter(item => item.user_state && item.user_state.wrong_count >= 3).length;
@@ -7781,6 +7424,74 @@ const app = createApp({
       showToast(`已导出 ${list.length} 道错题与个人笔记 (.md)`);
     }
 
+    async function exportPersonalStudyArchive(format = 'json') {
+      try {
+        const trackSubject = activeExamTrack.value === 'security' ? '信息安全工程师' : '软考网络工程师';
+        let wb = Array.isArray(wrongBookList.value) ? wrongBookList.value : [];
+        if (token.value && wb.length === 0) {
+          const fetched = await api('/quiz/wrong-book?subject=' + encodeURIComponent(trackSubject)).catch(() => []);
+          if (Array.isArray(fetched)) wb = fetched;
+        }
+        const vocab = Array.isArray(vocabBook.value) ? vocabBook.value : [];
+        const notes = wb.filter(q => q && q.user_state && String(q.user_state.note || '').trim()).map(q => ({
+          question_id: q.id,
+          domain: q.domain || '',
+          title: q.title || '',
+          note: q.user_state.note
+        }));
+        const archive = {
+          exported_at: new Date().toISOString(),
+          username: currentUsername.value || 'student',
+          subject: trackSubject,
+          wrong_book: wb,
+          notes,
+          vocab_book: vocab,
+          mastered_articles: masteredArticleIds.value || [],
+          mastered_formulas: masteredFormulaIds.value || [],
+          scratchpad_note: scratchpadNote.value || ''
+        };
+        const dateStr = new Date().toISOString().slice(0, 10);
+        if (format === 'md') {
+          const md = [
+            `# 个人学习档案备份（${archive.username}）`,
+            `> 导出时间：${new Date().toLocaleString()} · 科目：${trackSubject}`,
+            `- 错题本：${wb.length} 题 · 题目笔记：${notes.length} 条 · 生词本：${vocab.length} 词 · 已吃透知识点：${archive.mastered_articles.length} 篇\n`,
+            `## 一、错题本与笔记（${wb.length} 题）`,
+            ...(wb.length ? wb.map((q, i) => [
+              `### ${i + 1}. [${q.domain || '综合'}] (错 ${q.user_state ? q.user_state.wrong_count : 1} 次)`,
+              q.title || '',
+              `**标准答案**：\`${q.answer || ''}\``,
+              q.explanation ? `**解析**：${q.explanation}` : '',
+              (q.user_state && q.user_state.note) ? `**我的笔记**：\n> ${q.user_state.note.replace(/\n/g, '\n> ')}` : ''
+            ].filter(Boolean).join('\n\n')) : ['_暂无错题记录_']),
+            `\n## 二、英语生词本（${vocab.length} 词）`,
+            ...(vocab.length ? vocab.map((v, i) => `- **${i + 1}. ${v.word || v.term || ''}**：${v.meaning || v.zh || v.desc || ''}`) : ['_暂无生词记录_']),
+            `\n## 三、随手草稿本`,
+            archive.scratchpad_note ? '```\n' + archive.scratchpad_note + '\n```' : '_暂无草稿内容_'
+          ].join('\n\n');
+          const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `个人学习档案-${archive.username}-${dateStr}.md`;
+          a.click();
+          URL.revokeObjectURL(url);
+          showToast('已导出个人学习档案 (.md)', 'success');
+          return;
+        }
+        const blob = new Blob([JSON.stringify(archive, null, 2)], { type: 'application/json;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `个人学习档案-${archive.username}-${dateStr}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('已导出个人学习档案 (.json)', 'success');
+      } catch (e) {
+        showToast('导出个人学习档案失败：' + (e && e.message ? e.message : '未知错误'), 'error');
+      }
+    }
+
     function exportStudyWeeklyReport() {
       const isSec = activeExamTrack.value === 'security';
       const trackName = isSec ? '软考信息安全工程师（中级）' : '软考网络工程师（中级）';
@@ -8007,175 +7718,8 @@ const app = createApp({
      *    代码块保护 -> LaTeX 块级($$)与行内($)预先转义并由 KaTeX 渲染为 HTML -> 代码块恢复
      *    -> Markdown 语法解析 -> 还原 KaTeX HTML 标记。
      */
-    const renderMarkdownCache = new Map();
-    function renderMarkdown(md, opts) {
-      if (!md) return '';
-      // opts.breaks：题干/解析里的单个换行（配置清单、A错/B错分行）必须保留为 <br>，否则会挤成一行
-      const keepBreaks = !!(opts && opts.breaks);
-      const cacheKey = (keepBreaks ? 'b:' : 'n:') + String(md);
-      if (renderMarkdownCache.has(cacheKey)) {
-        const hit = renderMarkdownCache.get(cacheKey);
-        renderMarkdownCache.delete(cacheKey);
-        renderMarkdownCache.set(cacheKey, hit);
-        return hit;
-      }
-
-      const hasKatex = typeof window !== 'undefined' && typeof window.katex !== 'undefined' && typeof window.katex.renderToString === 'function';
-      const mathTokens = [];
-      const codeTokens = [];
-
-      let text = String(md);
-      // 清洗 Markdown 标题行中的原生 Emoji，与侧边大纲 TOC 文本保持一致
-      text = text.replace(/^(#{1,6}\s+)(.*)$/gm, (_, hashes, title) => hashes + stripUiEmoji(title));
-
-      // 步骤 1：保护代码块，避免代码段内部的符号与变量名触发公式提取（Token 不含下划线，防止被下标正则破坏）
-      // 保护多行代码块 ```...```
-      text = text.replace(/(```[\s\S]*?```)/g, (match) => {
-        const token = `%%CODEBLOCK${codeTokens.length}%%`;
-        codeTokens.push(match);
-        return token;
-      });
-      // 保护行内代码 `...`
-      text = text.replace(/(`[^`\n]+?`)/g, (match) => {
-        const token = `%%CODEBLOCK${codeTokens.length}%%`;
-        codeTokens.push(match);
-        return token;
-      });
-
-      // 步骤 2：在 Markdown 运行前，优先由本地 KaTeX 解析 LaTeX 公式，存入 token 隔离池
-      if (hasKatex) {
-        // 2.1 块级展示公式：$$...$$
-        text = text.replace(/\$\$([\s\S]*?)\$\$/g, (match, formula) => {
-          const trimmed = formula.trim();
-          let rendered = '';
-          try {
-            rendered = window.katex.renderToString(trimmed, {
-              displayMode: true,
-              throwOnError: false
-            });
-          } catch (e) {
-            console.warn('KaTeX display formula render error:', e);
-            rendered = `<div class="katex-error text-red-500 font-mono text-xs my-2">${trimmed}</div>`;
-          }
-          const token = `%%MATHBLOCK${mathTokens.length}%%`;
-          mathTokens.push(rendered);
-          return '\n\n' + token + '\n\n';
-        });
-
-        // 2.2 行内行间公式：$...$ (支持公式内含空格如 $ C = W $，但排除孤立货币数字)
-        text = text.replace(/(?<!\\)\$(?!\s*$)([^\$\n]+?)(?<!\\)\$/g, (match, formula) => {
-          const trimmed = formula.trim();
-          if (!trimmed) return match;
-          let rendered = '';
-          try {
-            rendered = window.katex.renderToString(trimmed, {
-              displayMode: false,
-              throwOnError: false
-            });
-          } catch (e) {
-            console.warn('KaTeX inline formula render error:', e);
-            rendered = `<span class="katex-error text-red-500 font-mono text-xs">${trimmed}</span>`;
-          }
-          const token = `%%MATHINLINE${mathTokens.length}%%`;
-          mathTokens.push(rendered);
-          return token;
-        });
-      }
-
-      // 步骤 2.5：转义“不是合法 HTML 标签”的尖括号文本（如华为提示符 <R1>、<Huawei>，或 XSS 示例 <script>），
-      // 否则浏览器会把它当作未知标签吞掉，题干里的内容凭空消失。公式已被占位符隔离、代码块已被保护，这里只处理正文；仅放行排版需要的白名单标签。
-      const SAFE_TAGS = new Set(['br','sub','sup','strong','em','b','i','u','p','span','div','code','pre','ul','ol','li','table','thead','tbody','tr','td','th','h1','h2','h3','h4','h5','h6','hr','img','a','blockquote','small','mark','kbd','details','summary']);
-      text = text.replace(/<(\/?)([A-Za-z][A-Za-z0-9-]*)/g, (m, slash, name) => (SAFE_TAGS.has(name.toLowerCase()) ? m : '&lt;' + slash + name));
-
-      // 步骤 3：在恢复代码块之前处理波浪号 ~、算术乘号 *、下标 _ 与上标 ^，避免破坏 `code` 内部字符
-      text = text.replace(/(?<!~)~(?!~)/g, '&#126;');
-      // 算术乘号：仅替换操作数之间的孤立 *（不影响 **加粗** 和列表开头的 *）
-      text = text.replace(/([\dA-Za-z\)\]])\s*(?<!\*)\*(?!\*)\s*([\dA-Za-z\(\[])/g, '$1 × $2');
-      // 常见数制/数学单字母下标如 11000000_2、t_c、L_min 转 <sub>，其余标识符下标如 Local_Pref 转 &#95; 防斜体
-      text = text.replace(/([A-Za-z0-9])_([0-9]+|[a-z]{1,3})\b/g, '$1<sub>$2</sub>');
-      text = text.replace(/([A-Za-z0-9])_([A-Za-z0-9])/g, '$1&#95;$2');
-      // 幂次方如 2^12、10^8、2^(n-1) 转 <sup>
-      // 指数只取：括号内整体，或“可带负号的数字”，或单个字母。不能把 + - 吞进指数，否则 2^h-2 会被显示成 2 的 (h-2) 次方、x^4+x+1 会整体变成上标。
-      text = text.replace(/([0-9A-Za-z\)])\^(?:\(([^()\n]+)\)|(-?[0-9]+|[A-Za-z]))/g, (_, base, g1, g2) => `${base}<sup>${g1 || g2}</sup>`);
-
-      // 步骤 3.5：恢复原始代码块（使用回调函数防止 $$ / $1 等特殊替换符损坏代码内容）
-      for (let i = 0; i < codeTokens.length; i++) {
-        text = text.replace(`%%CODEBLOCK${i}%%`, () => codeTokens[i]);
-      }
-
-      // 步骤 4：交给 marked.parse() 处理 Markdown 基础结构（标题、段落、列表、表格）
-      let html = '';
-      if (typeof window !== 'undefined' && window.marked && typeof window.marked.parse === 'function') {
-        html = keepBreaks ? window.marked.parse(text, { breaks: true }) : window.marked.parse(text);
-      } else {
-        html = text.replace(/\n/g, '<br>');
-      }
-
-      // 兜底修复：CommonMark 在中文标点紧贴 ** 时可能未解析加粗（跳过 <pre>/<code>）
-      html = html.replace(/(<pre[\s\S]*?<\/pre>|<code[\s\S]*?<\/code>)|\*\*([^*\n<>]+?)\*\*/g, (m, codeTag, boldTxt) => {
-        if (codeTag) return codeTag;
-        return `<strong>${boldTxt}</strong>`;
-      });
-
-      // 步骤 4.5：清理潜在危险 HTML 标签、内联事件属性与伪协议，防范题库/AI 返回 XSS
-      if (typeof DOMParser !== 'undefined') {
-        try {
-          const doc = new DOMParser().parseFromString(html, 'text/html');
-          doc.querySelectorAll('script, iframe, object, embed, applet, base, meta, link, style, form').forEach(el => el.remove());
-          doc.body.querySelectorAll('*').forEach(el => {
-            for (const attr of Array.from(el.attributes)) {
-              const name = attr.name.toLowerCase();
-              const val = String(attr.value || '').trim();
-              if (name.startsWith('on') || name === 'srcdoc') {
-                el.removeAttribute(attr.name);
-              } else if ((name === 'href' || name === 'src' || name === 'xlink:href' || name === 'formaction') &&
-                /^(?:javascript|vbscript|data\s*:\s*text\/html)\s*:/i.test(val.replace(/[\u0000-\u0020]+/g, ''))) {
-                el.removeAttribute(attr.name);
-              }
-            }
-          });
-          html = doc.body.innerHTML;
-        } catch (e) {}
-      }
-
-      // 步骤 5：将隔离池中已渲染完的 KaTeX HTML 节点无损注入
-      for (let i = 0; i < mathTokens.length; i++) {
-        // 清理 marked 自动将孤立块级标记包裹在 <p> 标签中的冗余父节点
-        const blockWrap = new RegExp(`<p>\\s*%%MATHBLOCK${i}%%\\s*<\\/p>`, 'g');
-        html = html.replace(blockWrap, () => mathTokens[i]);
-        html = html.replace(new RegExp(`%%MATHBLOCK${i}%%`, 'g'), () => mathTokens[i]);
-        html = html.replace(new RegExp(`%%MATHINLINE${i}%%`, 'g'), () => mathTokens[i]);
-      }
-
-      // 步骤 6：为所有 Markdown 表格包裹横向滚动容器，防止宽表超出内容框
-      html = html.replace(/<table([\s\S]*?)<\/table>/g, '<div class="kb-table-wrap"><table$1</table></div>');
-
-      if (renderMarkdownCache.size >= 250) {
-        const firstKey = renderMarkdownCache.keys().next().value;
-        renderMarkdownCache.delete(firstKey);
-      }
-      renderMarkdownCache.set(cacheKey, html);
-      return html;
-    }
-
-    // 题干/解析专用：保留单个换行
-    function renderStemMarkdown(md) {
-      if (!md) return '';
-      // 题库里“填空括号”有三种写法：（ ）、（）、( )。显示时统一成真题通用的全角括号加空格（代码片段内不动）
-      const unified = String(md)
-        .split(/(```[\s\S]*?```|`[^`\n]*`)/g)
-        .map((seg, i) => (i % 2 === 1 ? seg : seg.replace(/（\s*）/g, '（ ）').replace(/\(\s+\)/g, '（ ）')))
-        .join('');
-      return renderMarkdown(unified, { breaks: true });
-    }
-
-    // 选项文本：只做 HTML 转义与指数上标（2^32-1 -> 2<sup>32</sup>-1），不做下划线下标，避免误伤 Local_Pref 之类的标识符
-    function formatOptionHtml(text) {
-      if (text === null || text === undefined) return '';
-      const safe = String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-      return safe.replace(/([0-9A-Za-z\)])\^(?:\(([^()\n]+)\)|(-?[0-9]+|[A-Za-z]))/g, (_, b, g1, g2) => `${b}<sup>${g1 || g2}</sup>`);
-    }
-
+    // [已模块化] Markdown / KaTeX 安全渲染器已从 /static/app/markdown-utils.js 注入
+    const { renderMarkdown, renderStemMarkdown, formatOptionHtml } = window.RKQuiz.createMarkdownUtils({ stripUiEmoji });
     const officialDomains = computed(() => {
       if (activeExamTrack.value === 'security') {
         const secCat = (categories.value || []).find(c => c.subject === '信息安全工程师');
@@ -8392,11 +7936,20 @@ const app = createApp({
     });
 
     watch(caseAnswers, (val) => {
-      if (activeCase.value && activeCase.value.id && Object.keys(val).length > 0) {
+      if (activeCase.value && activeCase.value.id && !isKVSyncSuppressed()) {
+        const cid = activeCase.value.id;
+        const hasVal = Object.keys(val).length > 0;
+        const now = Date.now();
+        const wrapped = wrapTimedKV(JSON.parse(JSON.stringify(val)), now);
         try {
-          localStorage.setItem(scopedKey('rk_case_draft_' + activeCase.value.id), JSON.stringify(val));
+          if (hasVal) {
+            localStorage.setItem(scopedKey('rk_case_draft_' + cid), JSON.stringify(wrapped));
+          } else {
+            localStorage.removeItem(scopedKey('rk_case_draft_' + cid));
+          }
         } catch (e) {}
-        pushUserKVState('case_draft:' + activeCase.value.id, val, 1000);
+        setLocalKVTimestamp('case_draft:' + cid, now);
+        pushUserKVState('case_draft:' + cid, wrapped, 1000);
       }
     }, { deep: true });
 
@@ -8407,6 +7960,7 @@ const app = createApp({
       caseAIChatHistory.value = [];
       if (cid && token.value) {
         restoreAIConversation('case', cid, caseAIResult, caseAIChatHistory, () => activeCaseId.value === cid);
+        saveModulePosition({ case_id: cid }, 800);
       }
       if (currentTab.value === 'case' && activeCase.value && activeCase.value.title) {
         recordLastStudy({ type: 'case', icon: 'briefcase', badge: '下午案例', title: activeCase.value.title, caseId: activeCase.value.id });
@@ -8421,6 +7975,17 @@ const app = createApp({
       if (aid && token.value) {
         restoreAIConversation('knowledge', aid, kbAIResult, kbAIChatHistory, () => activeArticleID.value === aid);
       }
+      if (aid && !isKVSyncSuppressed()) {
+        const trackKey = activeExamTrack.value === 'security' ? 'sec' : 'net';
+        if (kbLastArticleState[trackKey] !== aid) {
+          kbLastArticleState[trackKey] = aid;
+          saveKbLastArticleState(800);
+        }
+        saveModulePosition({ [trackKey === 'sec' ? 'kb_sec' : 'kb_net']: aid }, 800);
+      }
+      if (aid && currentTab.value === 'knowledge') {
+        restoreKbScrollIfNeeded(aid);
+      }
       if (currentTab.value === 'knowledge' && activeArticle.value && activeArticle.value.title) {
         recordLastStudy({ type: 'knowledge', icon: 'graduation-cap', badge: '知识精讲', title: activeArticle.value.title, articleId: activeArticle.value.id });
       }
@@ -8434,6 +7999,7 @@ const app = createApp({
       labLeftTab.value = 'checklist';
       if (lid && token.value) {
         restoreAIConversation('lab', lid, labAIResult, labAIChatHistory, () => activeLabId.value === lid);
+        saveModulePosition({ lab_id: lid }, 800);
       }
       if (currentTab.value === 'lab' && activeLab.value && activeLab.value.title) {
         recordLastStudy({ type: 'lab', icon: 'terminal', badge: 'VRP 实操', title: activeLab.value.title, labId: activeLab.value.id });
@@ -8441,10 +8007,17 @@ const app = createApp({
     });
 
     watch(activeSecLabIdx, (idx) => {
+      if (typeof idx === 'number' && idx >= 0) {
+        saveModulePosition({ sec_lab_idx: idx }, 800);
+      }
       const sc = secLabScenarios[idx];
       if (currentTab.value === 'sec-lab' && sc) {
         recordLastStudy({ type: 'sec-lab', icon: 'shield', badge: '信安靶场', title: sc.title, idx });
       }
+    });
+
+    watch(selectedDomain, (dom) => {
+      saveModulePosition({ practice_domain: dom || '' }, 800);
     });
 
     let scratchCanvasResizeObs = null;
@@ -8463,7 +8036,27 @@ const app = createApp({
       }
     });
 
+    let viewportResizeTimer = null;
+    const onViewportResize = () => {
+      if (viewportResizeTimer) clearTimeout(viewportResizeTimer);
+      viewportResizeTimer = setTimeout(() => {
+        viewportResizeTimer = null;
+        viewportWidth.value = window.innerWidth;
+      }, 60);
+    };
+
+    const onDocVisibilityChangeFlush = () => {
+      if (document.visibilityState === 'hidden') {
+        flushPendingKVStates();
+      }
+    };
+
     onMounted(() => {
+      viewportWidth.value = window.innerWidth;
+      window.addEventListener('resize', onViewportResize);
+      window.addEventListener('pagehide', flushPendingKVStates);
+      window.addEventListener('scroll', onKbScrollSave, { passive: true });
+      document.addEventListener('visibilitychange', onDocVisibilityChangeFlush);
       loadHeroLayoutMemory();
       loadScratchpadBtnPos();
       window.addEventListener('resize', loadScratchpadBtnPos);
@@ -8610,6 +8203,21 @@ const app = createApp({
       }
     });
 
+    onUnmounted(() => {
+      window.removeEventListener('resize', onViewportResize);
+      window.removeEventListener('pagehide', flushPendingKVStates);
+      window.removeEventListener('scroll', onKbScrollSave);
+      document.removeEventListener('visibilitychange', onDocVisibilityChangeFlush);
+      if (kbScrollTimer) {
+        clearTimeout(kbScrollTimer);
+        kbScrollTimer = null;
+      }
+      if (viewportResizeTimer) {
+        clearTimeout(viewportResizeTimer);
+        viewportResizeTimer = null;
+      }
+    });
+
     return {
       // 拓扑图与图片全屏放大预览
       isImagePreviewOpen, previewImageSrc, previewImageTitle, previewImageScale, previewImagePos,
@@ -8747,7 +8355,7 @@ const app = createApp({
       examHistory, weaknessQuizResult, isWeaknessQuizLoading, startWeaknessQuiz, stopWeaknessQuiz,
       subQChecked, subQCheckResults, subQChecking, toggleSubQCheck, isSubQBlankCorrect, isLocalBlankMatch, handleLabTabComplete,
       showFlashcardModal, flashcardIdx, isFlashcardFlipped, examFlashcards, flashcardMastery, flashcardMasteredCount, flashcardVisibleDots, markFlashcard, openFlashcards, nextFlashcard, prevFlashcard, randomFlashcard,
-      exportWrongBookMarkdown, exportStudyWeeklyReport, downloadDBBackup,
+      exportWrongBookMarkdown, exportPersonalStudyArchive, exportStudyWeeklyReport, downloadDBBackup, kbReadProgress,
       tabBtnClass, getOptionKey, getOptionStyle, shouldShowOptionBadge, getOptionBadge,
       practiceSheetBtnClass, examSheetBtnClass, renderMarkdown, renderStemMarkdown, formatOptionHtml, officialDomains, getDomainAccuracy
     };

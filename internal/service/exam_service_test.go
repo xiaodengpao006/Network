@@ -13,7 +13,12 @@ import (
 
 type mockExamRepo struct {
 	repository.ExamRepository
-	savedRecord *models.ExamRecord
+	savedRecord         *models.ExamRecord
+	stratifiedQuestions []models.Question
+}
+
+func (m *mockExamRepo) GetStratifiedQuestionsBySubject(ctx context.Context, subject string) ([]models.Question, error) {
+	return m.stratifiedQuestions, nil
 }
 
 func (m *mockExamRepo) SaveExamRecord(ctx context.Context, record *models.ExamRecord) (int64, error) {
@@ -173,6 +178,51 @@ func TestSubmitExam_PassAt45AndLegacyCannotCheat(t *testing.T) {
 		}
 		if resp.DurationSeconds != 0 {
 			t.Fatalf("expected negative DurationSeconds clamped to 0, got %d", resp.DurationSeconds)
+		}
+	})
+}
+
+func TestGenerateExam_DynamicPassLineForSmallerBanks(t *testing.T) {
+	makeQs := func(n int) []models.Question {
+		out := make([]models.Question, 0, n)
+		for i := 1; i <= n; i++ {
+			out = append(out, models.Question{
+				ID:      int64(i),
+				Subject: "信息安全工程师",
+				Domain:  "密码学基础与应用",
+				Type:    "single",
+				Title:   fmt.Sprintf("题 %d", i),
+				Options: []string{"A", "B", "C", "D"},
+				Answer:  "A",
+			})
+		}
+		return out
+	}
+
+	t.Run("题库不足75题时按60%向上取整计算pass_line", func(t *testing.T) {
+		examRepo := &mockExamRepo{stratifiedQuestions: makeQs(16)}
+		svc := service.NewDefaultExamService(examRepo, nil, nil, evaluator.NewRegistry())
+		res, err := svc.GenerateExam(context.Background(), "信息安全工程师")
+		if err != nil {
+			t.Fatalf("GenerateExam error: %v", err)
+		}
+		if got := res["pass_line"]; got != 10 {
+			t.Fatalf("expected pass_line 10 for 16 questions (ceil(9.6)), got %v", got)
+		}
+		if got := res["total_questions"]; got != 16 {
+			t.Fatalf("expected total_questions 16, got %v", got)
+		}
+	})
+
+	t.Run("标准75题卷pass_line为45", func(t *testing.T) {
+		examRepo := &mockExamRepo{stratifiedQuestions: makeQs(75)}
+		svc := service.NewDefaultExamService(examRepo, nil, nil, evaluator.NewRegistry())
+		res, err := svc.GenerateExam(context.Background(), "软考网络工程师")
+		if err != nil {
+			t.Fatalf("GenerateExam error: %v", err)
+		}
+		if got := res["pass_line"]; got != 45 {
+			t.Fatalf("expected pass_line 45 for 75 questions, got %v", got)
 		}
 	})
 }
