@@ -567,5 +567,117 @@
         </div>
       `
     });
+
+    // 低频弹窗组件按需挂载 1：JSON 批量导入弹窗
+    app.component('import-json-modal', {
+      props: {
+        show: { type: Boolean, default: false },
+        importType: { type: String, default: 'morning' },
+        importJsonText: { type: String, default: '' },
+        importPlaceholder: { type: String, default: '' },
+        isImporting: { type: Boolean, default: false }
+      },
+      emits: ['close', 'update:importType', 'update:importJsonText', 'submit'],
+      template: `
+        <div v-if="show" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/35 dark:bg-black/65 backdrop-blur-sm p-4" @click.self="$emit('close')">
+          <div class="rc-modal-box modal-pop rounded-[24px] w-full max-w-xl p-5 sm:p-6 space-y-4 max-h-[90dvh] overflow-y-auto">
+            <div class="flex items-center justify-between gap-2 pb-3 border-b border-slate-200/75 dark:border-white/[0.08]">
+              <div class="flex items-center gap-3 flex-wrap">
+                <h3 class="font-semibold text-slate-900 dark:text-white text-[15.5px]">题库批量 JSON 导入</h3>
+                <div class="flex items-center p-0.5 bg-slate-200/70 dark:bg-slate-800 rounded-xl text-xs">
+                  <button type="button" @click="$emit('update:importType', 'morning')"
+                    :class="importType === 'morning' ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 font-semibold shadow-sm' : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 font-medium'"
+                    class="px-3 py-1 rounded-lg transition cursor-pointer">
+                    上午综合选择题
+                  </button>
+                  <button type="button" @click="$emit('update:importType', 'afternoon')"
+                    :class="importType === 'afternoon' ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 font-semibold shadow-sm' : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 font-medium'"
+                    class="px-3 py-1 rounded-lg transition cursor-pointer">
+                    下午案例大题
+                  </button>
+                </div>
+              </div>
+              <button type="button" @click="$emit('close')" aria-label="关闭弹窗" class="w-8 h-8 rounded-xl inline-flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-white/10 cursor-pointer">
+                <lucide-icon name="x" class="w-4 h-4"></lucide-icon>
+              </button>
+            </div>
+            <p class="text-xs text-slate-500 dark:text-slate-400">
+              <span v-if="importType === 'morning'">导入上午选择题：支持单选题 JSON，系统自动根据题干查重并覆盖更新。</span>
+              <span v-else>导入下午案例大题：包含背景、拓扑与分小问填空，自动存入案例大题库且即时生效（免重启服务端）。</span>
+            </p>
+            <textarea :value="importJsonText" @input="$emit('update:importJsonText', $event.target.value)" rows="11" :placeholder="importPlaceholder"
+              class="w-full p-3.5 font-mono text-xs rounded-2xl border border-slate-200/90 dark:border-white/10 bg-slate-50 dark:bg-slate-950/75 text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500 focus:outline-none"></textarea>
+            <div class="flex justify-end gap-2">
+              <button type="button" @click="$emit('close')" class="btn-secondary px-4 py-2 rounded-xl text-xs font-medium cursor-pointer">取消</button>
+              <button type="button" @click="$emit('submit')" :disabled="isImporting"
+                class="btn-primary px-5 py-2 rounded-xl text-xs font-semibold transition disabled:opacity-50 cursor-pointer inline-flex items-center gap-1.5">
+                <lucide-icon name="upload" class="w-3.5 h-3.5"></lucide-icon>
+                <span>{{ isImporting ? '导入中...' : '开始导入' }}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      `
+    });
+
+    // 低频弹窗组件按需挂载 2：手工录入题目弹窗
+    app.component('add-question-modal', {
+      props: {
+        show: { type: Boolean, default: false },
+        newQuestion: { type: Object, required: true },
+        optionsText: { type: String, default: '' }
+      },
+      emits: ['close', 'update:optionsText', 'paste-image', 'submit'],
+      template: `
+        <base-modal :show="show" title="录入新题目" max-width="max-w-2xl" @close="$emit('close')">
+          <div class="space-y-3 text-xs">
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block font-bold mb-1">所属科目</label>
+                <input v-model="newQuestion.subject" type="text" class="w-full p-2.5 rounded-xl border border-slate-300 dark:border-zinc-700 bg-white dark:bg-zinc-900">
+              </div>
+              <div>
+                <label class="block font-bold mb-1">二级知识域</label>
+                <input v-model="newQuestion.domain" type="text" class="w-full p-2.5 rounded-xl border border-slate-300 dark:border-zinc-700 bg-white dark:bg-zinc-900">
+              </div>
+            </div>
+            <div>
+              <label class="block font-bold mb-1">
+                题干 (支持 Markdown 与网络拓扑图，在输入框按 <kbd class="bg-slate-200 dark:bg-zinc-800 px-1 rounded">Ctrl+V</kbd> 可直接粘贴图片上传)
+              </label>
+              <textarea v-model="newQuestion.title" @paste="$emit('paste-image', $event)" rows="4" placeholder="输入题目题干，支持截图粘贴..."
+                class="w-full p-2.5 rounded-xl border border-slate-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 focus:ring-2 focus:ring-indigo-500 font-mono"></textarea>
+            </div>
+            <div>
+              <label class="block font-bold mb-1">选项 (每行一个选项，如 A. xxx)</label>
+              <textarea :value="optionsText" @input="$emit('update:optionsText', $event.target.value)" rows="4" placeholder="A. 选项A&#10;B. 选项B&#10;C. 选项C&#10;D. 选项D"
+                class="w-full p-2.5 rounded-xl border border-slate-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 focus:ring-2 focus:ring-indigo-500"></textarea>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block font-bold mb-1">正确答案 (如 A、AB 或单词)</label>
+                <input v-model="newQuestion.answer" type="text" class="w-full p-2.5 rounded-xl border border-slate-300 dark:border-zinc-700 bg-white dark:bg-zinc-900">
+              </div>
+              <div>
+                <label class="block font-bold mb-1">难度等级 (1~5)</label>
+                <input v-model.number="newQuestion.difficulty" type="number" min="1" max="5" class="w-full p-2.5 rounded-xl border border-slate-300 dark:border-zinc-700 bg-white dark:bg-zinc-900">
+              </div>
+            </div>
+            <div>
+              <label class="block font-bold mb-1">详细解析与解题技巧</label>
+              <textarea v-model="newQuestion.explanation" rows="4" class="w-full p-2.5 rounded-xl border border-slate-300 dark:border-zinc-700 bg-white dark:bg-zinc-900"></textarea>
+            </div>
+          </div>
+          <template #footer>
+            <div class="flex justify-end gap-2">
+              <button @click="$emit('close')" class="px-4 py-2 border border-slate-300 dark:border-zinc-700 rounded-xl text-xs font-bold cursor-pointer">取消</button>
+              <button @click="$emit('submit')" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition cursor-pointer">
+                保存入库
+              </button>
+            </div>
+          </template>
+        </base-modal>
+      `
+    });
   };
 })(window);

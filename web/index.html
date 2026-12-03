@@ -489,6 +489,12 @@
                   <button type="button" @click="exportStudyWeeklyReport(); activeNavDropdown = null" class="w-full px-3 py-2 rounded-xl flex items-center gap-2.5 text-left text-slate-700 dark:text-slate-200 hover:bg-indigo-500/10 hover:text-indigo-600 dark:hover:text-indigo-300 cursor-pointer transition">
                     <lucide-icon name="download" class="w-4 h-4 opacity-75"></lucide-icon><span>导出学情周报 (.md)</span>
                   </button>
+                  <button type="button" @click="exportPersonalStudyArchive('json'); activeNavDropdown = null" class="w-full px-3 py-2 rounded-xl flex items-center gap-2.5 text-left text-slate-700 dark:text-slate-200 hover:bg-indigo-500/10 hover:text-indigo-600 dark:hover:text-indigo-300 cursor-pointer transition">
+                    <lucide-icon name="download" class="w-4 h-4 opacity-75"></lucide-icon><span>导出个人学习档案 (.json)</span>
+                  </button>
+                  <button type="button" @click="exportPersonalStudyArchive('md'); activeNavDropdown = null" class="w-full px-3 py-2 rounded-xl flex items-center gap-2.5 text-left text-slate-700 dark:text-slate-200 hover:bg-indigo-500/10 hover:text-indigo-600 dark:hover:text-indigo-300 cursor-pointer transition">
+                    <lucide-icon name="file-text" class="w-4 h-4 opacity-75"></lucide-icon><span>导出个人学习档案 (.md)</span>
+                  </button>
                   <button type="button" @click="triggerA4Print('wrong'); activeNavDropdown = null" class="w-full px-3 py-2 rounded-xl flex items-center gap-2.5 text-left text-slate-700 dark:text-slate-200 hover:bg-indigo-500/10 hover:text-indigo-600 dark:hover:text-indigo-300 cursor-pointer transition">
                     <lucide-icon name="printer" class="w-4 h-4 opacity-75"></lucide-icon><span>导出 A4 冲刺小抄 / PDF</span>
                   </button>
@@ -1514,6 +1520,10 @@
               <!-- 主文章毛玻璃精读卡片（支持右下角自由缩放尺寸） -->
               <div class="flex-1 w-full min-w-0">
                 <article v-if="activeArticle" v-resizable="'kb-article'" class="glass-card p-6 sm:p-8 space-y-5">
+                  <!-- 吸顶 2px 长文阅读进度条 -->
+                  <div class="sticky top-14 z-20 -mx-6 sm:-mx-8 -mt-6 sm:-mt-8 mb-3 h-0.5 bg-slate-200/50 dark:bg-white/[0.06] overflow-hidden rounded-t-[20px]">
+                    <div class="h-full bg-indigo-500 transition-[width] duration-150 ease-out" :style="{ width: kbReadProgress + '%' }"></div>
+                  </div>
                   <!-- 克制两行文章头部 -->
                   <div class="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-slate-200/70 dark:border-white/[0.08]">
                     <div class="min-w-0 space-y-1">
@@ -6532,48 +6542,16 @@
         </div>
       </div>
 
-      <!-- JSON 批量导入弹窗 (支持上午选择题与下午案例大题一键导入) -->
-      <div v-if="showImportModal" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/35 dark:bg-black/65 backdrop-blur-sm p-4" @click.self="showImportModal = false">
-        <div class="rc-modal-box modal-pop rounded-[24px] w-full max-w-xl p-5 sm:p-6 space-y-4 max-h-[90dvh] overflow-y-auto">
-          <div class="flex items-center justify-between gap-2 pb-3 border-b border-slate-200/75 dark:border-white/[0.08]">
-            <div class="flex items-center gap-3 flex-wrap">
-              <h3 class="font-semibold text-slate-900 dark:text-white text-[15.5px]">题库批量 JSON 导入</h3>
-              <div class="flex items-center p-0.5 bg-slate-200/70 dark:bg-slate-800 rounded-xl text-xs">
-                <button type="button" @click="importType = 'morning'"
-                  :class="importType === 'morning' ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 font-semibold shadow-sm' : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 font-medium'"
-                  class="px-3 py-1 rounded-lg transition cursor-pointer">
-                  上午综合选择题
-                </button>
-                <button type="button" @click="importType = 'afternoon'"
-                  :class="importType === 'afternoon' ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 font-semibold shadow-sm' : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 font-medium'"
-                  class="px-3 py-1 rounded-lg transition cursor-pointer">
-                  下午案例大题
-                </button>
-              </div>
-            </div>
-            <button type="button" @click="showImportModal = false" aria-label="关闭弹窗" class="w-8 h-8 rounded-xl inline-flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-white/10 cursor-pointer">
-              <lucide-icon name="x" class="w-4 h-4"></lucide-icon>
-            </button>
-          </div>
-          <p class="text-xs text-slate-500 dark:text-slate-400">
-            <span v-if="importType === 'morning'">
-              导入上午选择题：支持单选题 JSON，系统自动根据题干查重并覆盖更新。
-            </span>
-            <span v-else>
-              导入下午案例大题：包含背景、拓扑与分小问填空，自动存入案例大题库且即时生效（免重启服务端）。
-            </span>
-          </p>
-          <textarea v-model="importJsonText" rows="11" :placeholder="importPlaceholder" class="w-full p-3.5 font-mono text-xs rounded-2xl border border-slate-200/90 dark:border-white/10 bg-slate-50 dark:bg-slate-950/75 text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500 focus:outline-none"></textarea>
-          <div class="flex justify-end gap-2">
-            <button type="button" @click="showImportModal = false" class="btn-secondary px-4 py-2 rounded-xl text-xs font-medium cursor-pointer">取消</button>
-            <button type="button" @click="handleBatchImport" :disabled="isImporting"
-              class="btn-primary px-5 py-2 rounded-xl text-xs font-semibold transition disabled:opacity-50 cursor-pointer inline-flex items-center gap-1.5">
-              <lucide-icon name="upload" class="w-3.5 h-3.5"></lucide-icon>
-              <span>{{ isImporting ? '导入中...' : '开始导入' }}</span>
-            </button>
-          </div>
-        </div>
-      </div>
+      <!-- JSON 批量导入弹窗 (按需组件挂载) -->
+      <import-json-modal
+        :show="showImportModal"
+        v-model:import-type="importType"
+        v-model:import-json-text="importJsonText"
+        :import-placeholder="importPlaceholder"
+        :is-importing="isImporting"
+        @close="showImportModal = false"
+        @submit="handleBatchImport">
+      </import-json-modal>
 
       <!-- AI 接口设置弹窗 (支持 Google Gemini / DeepSeek 预设与连通性测试) -->
       <div v-if="showAISettingsModal" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/35 dark:bg-black/65 backdrop-blur-sm p-4 select-text" @click.self="showAISettingsModal = false">
@@ -6920,55 +6898,15 @@
         </template>
       </base-modal>
 
-      <!-- 手工添加题目弹窗（统一组件，支持 Ctrl+V 截图粘贴上传） -->
-      <base-modal :show="showAddModal" title="录入新题目" max-width="max-w-2xl" @close="showAddModal = false">
-        <div class="space-y-3 text-xs">
-          <div class="grid grid-cols-2 gap-3">
-            <div>
-              <label class="block font-bold mb-1">所属科目</label>
-              <input v-model="newQuestion.subject" type="text" class="w-full p-2.5 rounded-xl border border-slate-300 dark:border-zinc-700 bg-white dark:bg-zinc-900">
-            </div>
-            <div>
-              <label class="block font-bold mb-1">二级知识域</label>
-              <input v-model="newQuestion.domain" type="text" class="w-full p-2.5 rounded-xl border border-slate-300 dark:border-zinc-700 bg-white dark:bg-zinc-900">
-            </div>
-          </div>
-          <div>
-            <label class="block font-bold mb-1">
-              题干 (支持 Markdown 与网络拓扑图，在输入框按 <kbd class="bg-slate-200 dark:bg-zinc-800 px-1 rounded">Ctrl+V</kbd> 可直接粘贴图片上传)
-            </label>
-            <textarea v-model="newQuestion.title" @paste="handlePasteImage" rows="4" placeholder="输入题目题干，支持截图粘贴..."
-              class="w-full p-2.5 rounded-xl border border-slate-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 focus:ring-2 focus:ring-indigo-500 font-mono"></textarea>
-          </div>
-          <div>
-            <label class="block font-bold mb-1">选项 (每行一个选项，如 A. xxx)</label>
-            <textarea v-model="newQuestionOptionsText" rows="4" placeholder="A. 选项A&#10;B. 选项B&#10;C. 选项C&#10;D. 选项D"
-              class="w-full p-2.5 rounded-xl border border-slate-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 focus:ring-2 focus:ring-indigo-500"></textarea>
-          </div>
-          <div class="grid grid-cols-2 gap-3">
-            <div>
-              <label class="block font-bold mb-1">正确答案 (如 A、AB 或单词)</label>
-              <input v-model="newQuestion.answer" type="text" class="w-full p-2.5 rounded-xl border border-slate-300 dark:border-zinc-700 bg-white dark:bg-zinc-900">
-            </div>
-            <div>
-              <label class="block font-bold mb-1">难度等级 (1~5)</label>
-              <input v-model.number="newQuestion.difficulty" type="number" min="1" max="5" class="w-full p-2.5 rounded-xl border border-slate-300 dark:border-zinc-700 bg-white dark:bg-zinc-900">
-            </div>
-          </div>
-          <div>
-            <label class="block font-bold mb-1">详细解析与解题技巧</label>
-            <textarea v-model="newQuestion.explanation" rows="4" class="w-full p-2.5 rounded-xl border border-slate-300 dark:border-zinc-700 bg-white dark:bg-zinc-900"></textarea>
-          </div>
-        </div>
-        <template #footer>
-          <div class="flex justify-end gap-2">
-            <button @click="showAddModal = false" class="px-4 py-2 border border-slate-300 dark:border-zinc-700 rounded-xl text-xs font-bold cursor-pointer">取消</button>
-            <button @click="handleCreateQuestion" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition cursor-pointer">
-              保存入库
-            </button>
-          </div>
-        </template>
-      </base-modal>
+      <!-- 手工添加题目弹窗（按需组件挂载） -->
+      <add-question-modal
+        :show="showAddModal"
+        :new-question="newQuestion"
+        v-model:options-text="newQuestionOptionsText"
+        @close="showAddModal = false"
+        @paste-image="handlePasteImage"
+        @submit="handleCreateQuestion">
+      </add-question-modal>
 
       <!-- 1. Aurora Bento 全局命令面板 (Windows Ctrl+K) -->
       <div v-if="isCmdOpen" class="fixed inset-0 z-50 flex items-start justify-center pt-[14vh] px-4 bg-slate-900/35 dark:bg-black/65 backdrop-blur-sm animate-fadeIn" @click.self="closeCmdPalette">
@@ -7325,11 +7263,14 @@
   <div id="rk-eyecare-dim" aria-hidden="true"></div>
 
   <!-- Vue 3 前端核心响应式架构（离线全站零外部 CDN · 顺序 defer 加载） -->
-  <script src="/static/app/data-presets.js?v=1.8.7" defer></script>
-  <script src="/static/app/quiz-case-utils.js?v=1.8.7" defer></script>
-  <script src="/static/app/vrp-engine.js?v=1.8.7" defer></script>
-  <script src="/static/app/lucide-icons.js?v=1.8.7" defer></script>
-  <script src="/static/app/components.js?v=1.8.7" defer></script>
-  <script src="/static/app/app.js?v=1.8.7" defer></script>
+  <script src="/static/app/data-presets.js?v=1.8.8" defer></script>
+  <script src="/static/app/quiz-case-utils.js?v=1.8.8" defer></script>
+  <script src="/static/app/markdown-utils.js?v=1.8.8" defer></script>
+  <script src="/static/app/kv-sync.js?v=1.8.8" defer></script>
+  <script src="/static/app/exam-engine.js?v=1.8.8" defer></script>
+  <script src="/static/app/vrp-engine.js?v=1.8.8" defer></script>
+  <script src="/static/app/lucide-icons.js?v=1.8.8" defer></script>
+  <script src="/static/app/components.js?v=1.8.8" defer></script>
+  <script src="/static/app/app.js?v=1.8.8" defer></script>
 </body>
 </html>
