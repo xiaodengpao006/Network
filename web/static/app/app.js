@@ -6856,7 +6856,7 @@ const app = createApp({
       startAfternoonPaperExam, activePaperCase, getPaperCaseTotalBlanks, getPaperCaseFilledCount,
       paperExamTotalBlanks, paperExamFilledCount, getPaperBlankAnswer, setPaperBlankAnswer,
       confirmSubmitAfternoonPaper, submitAfternoonPaper,
-      getExamDisplayKey, formatExamTime, getExamFlushDraft
+      filteredExamReviews, getExamDisplayKey, formatExamTime, getExamFlushDraft
     } = window.RKQuiz.createExamEngine({
       computed, nextTick, api, token, scopedKey,
       examState, examQuestions, examCurrentIndex, examUserAnswers, examDisplayAnswers, examFlaggedMap,

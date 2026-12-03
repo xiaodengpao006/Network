@@ -771,6 +771,7 @@
       setPaperBlankAnswer,
       confirmSubmitAfternoonPaper,
       submitAfternoonPaper,
+      filteredExamReviews,
       getExamDisplayKey,
       formatExamTime,
       getExamFlushDraft: () => {
