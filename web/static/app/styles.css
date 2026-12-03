@@ -1362,6 +1362,7 @@ html.rk-sepia .text-slate-400 { color: #7C6A55 !important; }
 html.rk-sepia .obsidian-surface .text-slate-200 { color: #F1F5F9 !important; }
 html.rk-sepia .obsidian-surface .text-slate-300 { color: #E2E8F0 !important; }
 html.rk-sepia .obsidian-surface .text-slate-400 { color: #CBD5E1 !important; }
+html.rk-sepia .obsidian-surface .text-indigo-300 { color: #FCD34D !important; }
 html.rk-sepia input:not([type="checkbox"]):not([type="radio"]):not(.bg-transparent),
 html.rk-sepia textarea:not(.bg-transparent),
 html.rk-sepia select {
@@ -1488,6 +1489,7 @@ html.rk-green .text-slate-400 { color: #507358 !important; }
 html.rk-green .obsidian-surface .text-slate-200 { color: #F1F5F9 !important; }
 html.rk-green .obsidian-surface .text-slate-300 { color: #E2E8F0 !important; }
 html.rk-green .obsidian-surface .text-slate-400 { color: #CBD5E1 !important; }
+html.rk-green .obsidian-surface .text-indigo-300 { color: #6EE7B7 !important; }
 html.rk-green input:not([type="checkbox"]):not([type="radio"]):not(.bg-transparent),
 html.rk-green textarea:not(.bg-transparent),
 html.rk-green select {
