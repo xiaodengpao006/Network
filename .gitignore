@@ -1,0 +1,36 @@
+# Compiled binaries
+*.exe
+*-linux-amd64*
+*-darwin-*
+rk-quiz
+quiz
+
+# Runtime SQLite database & WAL files
+*.db
+*.db-shm
+*.db-wal
+*.db-journal
+
+# Large runtime/uploaded case images (kept locally, excluded from Git <100MB limit)
+uploads/
+case-images-hd-v2/
+
+# Environment & secrets
+.env
+.env.local
+deploy/quiz.env
+
+# Generated dumps, temporary splits & scratch scripts
+repomix-output.md
+head_style.txt
+index_part*.txt
+scratch/
+*.log
+*.bak
+*.tmp
+
+# OS & IDE files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

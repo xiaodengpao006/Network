@@ -1,0 +1,282 @@
+[
+  {
+    "subject": "软考网络工程师",
+    "domain": "网络安全与防范",
+    "type": "single",
+    "title": "【题库增补·IPSec协议号】IPSec 的两个安全协议 AH 和 ESP 在 IP 头部“协议”字段中的取值分别是（ ）",
+    "options": ["A. 51 和 50", "B. 50 和 51", "C. 47 和 51", "D. 89 和 50"],
+    "answer": "A",
+    "explanation": "【考点：AH/ESP 协议号】\nAH（认证头）的 IP 协议号为 51，ESP（封装安全载荷）的 IP 协议号为 50，二者都直接封装在 IP 之上，不使用 TCP/UDP 端口。\nB 错：把 AH 和 ESP 的数值颠倒了。\nC 错：47 是 GRE 的协议号，不是 AH 的。\nD 错：89 是 OSPF 的协议号，不是 AH 的。",
+    "difficulty": 1
+  },
+  {
+    "subject": "软考网络工程师",
+    "domain": "网络安全与防范",
+    "type": "single",
+    "title": "【题库增补·IKE端口】IPSec 对等体之间进行 IKE 协商时，使用的传输层协议及端口是（ ）",
+    "options": ["A. TCP 500", "B. UDP 500", "C. TCP 443", "D. UDP 1701"],
+    "answer": "B",
+    "explanation": "【考点：IKE 使用的端口】\nIKE（ISAKMP）使用 UDP 500 端口协商密钥与 SA；检测到 NAT 时会切换到 UDP 4500（NAT-T）。\nA 错：IKE 不使用 TCP。\nC 错：TCP 443 是 HTTPS/SSL VPN 的常用端口。\nD 错：UDP 1701 是 L2TP 使用的端口。",
+    "difficulty": 1
+  },
+  {
+    "subject": "软考网络工程师",
+    "domain": "网络安全与防范",
+    "type": "single",
+    "title": "【题库增补·传输与隧道模式】关于 IPSec 传输模式与隧道模式的比较，正确的是（ ）",
+    "options": [
+      "A. 传输模式会在原 IP 包外再加一个新的 IP 头",
+      "B. 隧道模式不增加新的 IP 头，直接修改原 IP 头",
+      "C. 隧道模式把整个原始 IP 包作为载荷保护，并在外面增加新的 IP 头",
+      "D. 传输模式主要用于两个安全网关之间的站点到站点互联"
+    ],
+    "answer": "C",
+    "explanation": "【考点：IPSec 两种封装模式】\n隧道模式将原始 IP 包整体封装保护，再加上新的外层 IP 头，常用于网关到网关或主机到网关。\nA 错：传输模式保留原 IP 头，只在 IP 头与上层数据之间插入 AH/ESP 头，不增加新 IP 头。\nB 错：隧道模式必然新增外层 IP 头。\nD 错：站点到站点互联通常用隧道模式；传输模式多用于端到端的主机之间。",
+    "difficulty": 2
+  },
+  {
+    "subject": "软考网络工程师",
+    "domain": "网络安全与防范",
+    "type": "single",
+    "title": "【题库增补·SSL VPN】关于 SSL VPN 的描述，正确的是（ ）",
+    "options": [
+      "A. 它必须使用 AH 协议（协议号 51）才能保证数据完整性",
+      "B. 它只能用于两个分支机构网关之间的站点到站点互联",
+      "C. 它必须在两端先部署 GRE 隧道才能工作",
+      "D. 它基于 SSL/TLS，通常使用 TCP 443 端口，用户常可通过浏览器接入内网资源"
+    ],
+    "answer": "D",
+    "explanation": "【考点：SSL VPN 基本特点】\nSSL VPN 建立在 SSL/TLS 之上，常用 TCP 443，Web 代理方式下用户只需浏览器即可访问内网资源，适合远程接入。\nA 错：SSL VPN 使用 SSL/TLS 的 MAC 保证完整性，与 AH 无关。\nB 错：它主要用于远程接入，而不是只能站点到站点。\nC 错：SSL VPN 不依赖 GRE。",
+    "difficulty": 2
+  },
+  {
+    "subject": "软考网络工程师",
+    "domain": "网络安全与防范",
+    "type": "single",
+    "title": "【题库增补·AH与ESP】关于 AH 和 ESP 的说法，错误的是（ ）",
+    "options": [
+      "A. AH 可以对数据载荷加密，所以保密性比 ESP 更强",
+      "B. ESP 可以同时提供加密和认证功能",
+      "C. AH 提供数据源认证、完整性校验和抗重放，但不提供加密",
+      "D. AH 与 ESP 可以组合使用"
+    ],
+    "answer": "A",
+    "explanation": "【考点：AH 与 ESP 的功能差异】\n本题选错误项。AH 只做认证和完整性保护，不提供加密，因此 A 的说法错误。\nB 对：ESP 可加密，也可附带认证。\nC 对：AH 的功能就是认证、完整性、抗重放，没有机密性。\nD 对：二者可嵌套组合使用，只是实际中通常单用 ESP。",
+    "difficulty": 3
+  },
+  {
+    "subject": "软考网络工程师",
+    "domain": "网络安全与防范",
+    "type": "single",
+    "title": "【题库增补·NAT穿越】IPSec 对等体之间存在 NAT 设备并启用 NAT-T 后，ESP 报文被封装进 UDP 报文，此时常用的 UDP 端口是（ ）",
+    "options": ["A. 500", "B. 4500", "C. 1701", "D. 443"],
+    "answer": "B",
+    "explanation": "【考点：NAT-T】\nNAT-T 检测到路径上存在 NAT 后，把 ESP 封装在 UDP 中，并使用 UDP 4500，使 NAT 设备可以按端口转换。\nA 错：UDP 500 是未经过 NAT-T 时 IKE 协商使用的端口。\nC 错：UDP 1701 属于 L2TP。\nD 错：443 常见于 SSL VPN，而且是 TCP。",
+    "difficulty": 3
+  },
+  {
+    "subject": "软考网络工程师",
+    "domain": "网络安全与防范",
+    "type": "single",
+    "title": "【题库增补·IKE两阶段】关于 IKE 两个阶段的作用，正确的是（ ）",
+    "options": [
+      "A. 第一阶段直接建立 IPSec SA，第二阶段建立 IKE SA",
+      "B. 两个阶段都只建立 IPSec SA，区别在于使用的加密算法",
+      "C. 第一阶段建立 IKE SA 作为安全通道，第二阶段在其保护下协商 IPSec SA",
+      "D. 第二阶段必须在没有第一阶段的情况下独立完成，以节省时间"
+    ],
+    "answer": "C",
+    "explanation": "【考点：IKE 两阶段】\n第一阶段（主模式或野蛮模式）协商出 IKE SA，对第二阶段的通信提供保护；第二阶段（快速模式）在 IKE SA 保护下协商出用于保护数据的 IPSec SA。\nA 错：两个阶段的产物说反了。\nB 错：第一阶段建立的是 IKE SA，不是 IPSec SA。\nD 错：快速模式依赖第一阶段建立的 IKE SA，不能脱离它独立完成。",
+    "difficulty": 3
+  },
+  {
+    "subject": "软考网络工程师",
+    "domain": "网络安全与防范",
+    "type": "single",
+    "title": "【题库增补·GRE特性】关于 GRE 隧道的描述，正确的是（ ）",
+    "options": [
+      "A. GRE 使用 TCP 1723 端口传输用户数据",
+      "B. GRE 内置 ESP 机制，对所有隧道数据加密",
+      "C. GRE 无法承载组播报文，因此不能运行动态路由协议",
+      "D. GRE 的 IP 协议号为 47，本身不提供加密，可封装组播并承载动态路由协议"
+    ],
+    "answer": "D",
+    "explanation": "【考点：GRE 特点】\nGRE 直接封装在 IP 之上，协议号 47，本身没有加密和强认证，但能封装包括组播在内的多种协议报文，因此隧道上可以运行 OSPF 等路由协议。\nA 错：TCP 1723 与 PPTP 的控制连接有关，GRE 本身没有端口。\nB 错：GRE 不带加密，需要加密时要叠加 IPSec。\nC 错：能承载组播、可跑路由协议正是 GRE 的优点。",
+    "difficulty": 3
+  },
+  {
+    "subject": "软考网络工程师",
+    "domain": "网络安全与防范",
+    "type": "single",
+    "title": "【题库增补·主模式与野蛮模式】关于 IKE 第一阶段主模式与野蛮模式，正确的是（ ）",
+    "options": [
+      "A. 主模式交换 6 条消息，野蛮模式交换 3 条消息",
+      "B. 主模式的身份信息以明文传送，野蛮模式的身份信息被加密",
+      "C. 野蛮模式消息更多，所以比主模式更安全",
+      "D. 主模式和野蛮模式都用于第二阶段，由 ACL 决定选用哪个"
+    ],
+    "answer": "A",
+    "explanation": "【考点：IKEv1 第一阶段两种模式】\n主模式共 6 条消息，野蛮模式共 3 条，野蛮模式协商更快但安全性较低。\nB 错：恰好相反，主模式的身份信息受保护，野蛮模式的身份信息以明文传送。\nC 错：野蛮模式消息更少，且安全性不如主模式。\nD 错：二者都是第一阶段的交换模式，第二阶段使用快速模式。",
+    "difficulty": 3
+  },
+  {
+    "subject": "软考网络工程师",
+    "domain": "网络安全与防范",
+    "type": "single",
+    "title": "【题库增补·AH与NAT】AH 协议与 NAT 通常无法同时使用，主要原因是（ ）",
+    "options": [
+      "A. AH 的协议号 51 无法被任何路由器转发",
+      "B. AH 的认证范围包含 IP 头中不变的字段（如源、目的地址），NAT 修改地址后完整性校验会失败",
+      "C. AH 必须使用 UDP 500 传输数据，会与 NAT 冲突",
+      "D. AH 会对整个数据包加密，NAT 设备无法读取端口"
+    ],
+    "answer": "B",
+    "explanation": "【考点：AH 不支持 NAT】\nAH 的完整性校验覆盖 IP 头中在传输过程中不会变化的字段，包括源和目的 IP 地址。NAT 改写地址后，接收方校验失败，报文被丢弃。\nA 错：协议号 51 的报文可以被转发，问题出在校验而不是转发。\nC 错：AH 不使用 UDP 端口。\nD 错：AH 不提供加密。",
+    "difficulty": 3
+  },
+  {
+    "subject": "软考网络工程师",
+    "domain": "网络安全与防范",
+    "type": "single",
+    "title": "【题库增补·感兴趣流】在华为 USG 防火墙的 ipsec policy 中，通过 security acl 引用 ACL，其作用是（ ）",
+    "options": [
+      "A. 指定允许 IKE 协商的端口",
+      "B. 指定 IPSec 使用的加密和认证算法",
+      "C. 匹配需要被 IPSec 保护的数据流，也就是感兴趣流",
+      "D. 指定对端网关的公网地址"
+    ],
+    "answer": "C",
+    "explanation": "【考点：ACL 感兴趣流】\nIPSec 策略中引用的 ACL 用来划分哪些流量需要经过 IPSec 保护（permit 的流量被加密封装，其余按普通流量转发）。通常两端的 ACL 应互为镜像。\nA 错：端口放行属于安全策略的工作。\nB 错：算法在 ipsec proposal 中指定。\nD 错：对端地址在 ike peer 中通过 remote-address 指定。",
+    "difficulty": 3
+  },
+  {
+    "subject": "软考网络工程师",
+    "domain": "网络安全与防范",
+    "type": "single",
+    "title": "【题库增补·L2TP over IPSec】关于 L2TP 与 L2TP over IPSec，正确的是（ ）",
+    "options": [
+      "A. L2TP 自身提供强加密，不需要其他协议保护",
+      "B. L2TP 使用 TCP 1723 端口建立隧道",
+      "C. L2TP over IPSec 只能用于站点到站点互联",
+      "D. L2TP 本身不加密，常用 IPSec 保护其报文，L2TP 使用 UDP 1701 端口"
+    ],
+    "answer": "D",
+    "explanation": "【考点：L2TP 与 IPSec 结合】\nL2TP 只负责建立二层隧道，不提供可靠的加密，所以常叠加 IPSec 获得机密性和完整性；L2TP 使用 UDP 1701。\nA 错：L2TP 本身不加密。\nB 错：TCP 1723 是 PPTP 的控制连接端口。\nC 错：L2TP over IPSec 最典型的场景是远程接入。",
+    "difficulty": 3
+  },
+  {
+    "subject": "软考网络工程师",
+    "domain": "网络安全与防范",
+    "type": "single",
+    "title": "【题库增补·全互联隧道数】某企业有 6 个站点，要求任意两个站点之间都直接建立一条 IPSec 隧道（全互联），所需隧道总数为（ ）",
+    "options": ["A. 15", "B. 30", "C. 12", "D. 6"],
+    "answer": "A",
+    "explanation": "【考点：隧道数量计算】\nn 个站点全互联的隧道数为 n(n-1)/2，当 n=6 时为 6×5/2=15。\nB 错：30 是 n(n-1)，重复计算了两个方向。\nC 错：12 没有对应的公式，是误算。\nD 错：6 是环形连接才需要的数量，不是全互联。",
+    "difficulty": 4
+  },
+  {
+    "subject": "软考网络工程师",
+    "domain": "网络安全与防范",
+    "type": "single",
+    "title": "【题库增补·故障定位】在 USG 防火墙上，管理员发现 display ike sa 能看到第一阶段 SA 已建立，但 display ipsec sa 没有任何 SA，最可能的原因是（ ）",
+    "options": [
+      "A. 两端 IKE 预共享密钥不一致",
+      "B. 两端 ACL 感兴趣流不匹配或 IPSec 安全提议（proposal）不一致",
+      "C. 对端防火墙把 UDP 500 报文全部丢弃",
+      "D. 两端 IKE 提议里的加密算法完全相同"
+    ],
+    "answer": "B",
+    "explanation": "【考点：IPSec 故障分层定位】\nIKE SA 已建立说明第一阶段成功，没有 IPSec SA 说明问题出在第二阶段，常见原因是感兴趣流不匹配或 ipsec proposal 参数不一致。\nA 错：预共享密钥错误会使第一阶段认证失败，IKE SA 无法建立。\nC 错：UDP 500 被丢弃时 IKE 报文不通，同样不会出现 IKE SA。\nD 错：参数相同恰恰是协商成功的条件，不是故障原因。",
+    "difficulty": 4
+  },
+  {
+    "subject": "软考网络工程师",
+    "domain": "网络安全与防范",
+    "type": "single",
+    "title": "【题库增补·ESP隧道模式】关于 ESP 隧道模式，下列说法错误的是（ ）",
+    "options": [
+      "A. 原始 IP 包被封装在 ESP 载荷中并可被加密",
+      "B. ESP 可以同时提供机密性、完整性和抗重放保护",
+      "C. ESP 的认证范围包含新增的外层 IP 头，因此能发现外层地址被篡改",
+      "D. 外层 IP 头中的协议字段取值为 50"
+    ],
+    "answer": "C",
+    "explanation": "【考点：ESP 不保护外层 IP 头】\n本题选错误项。ESP 的认证范围是 ESP 头、载荷和尾部，不包括外层 IP 头，因此 C 说法错误；这也是 ESP 能穿越 NAT（配合 NAT-T）而 AH 不能的原因之一。\nA 对：隧道模式把整个原始 IP 包作为载荷。\nB 对：这是 ESP 的功能。\nD 对：外层 IP 头协议号为 50，表示后面是 ESP。",
+    "difficulty": 4
+  },
+  {
+    "subject": "软考网络工程师",
+    "domain": "网络安全与防范",
+    "type": "single",
+    "title": "【题库增补·GRE over IPSec】两个分支网络需要通过 Internet 互联，并在隧道上运行 OSPF，同时要求数据加密，较合理的方案是（ ）",
+    "options": [
+      "A. 只配置 GRE 隧道，因为 GRE 自带加密",
+      "B. 只配置 AH 隧道，用认证代替加密",
+      "C. 只配置 L2TP 隧道，用它承载路由协议并加密",
+      "D. 使用 GRE over IPSec：GRE 承载组播和路由协议，IPSec 对 GRE 报文加密"
+    ],
+    "answer": "D",
+    "explanation": "【考点：GRE over IPSec】\nIPSec 本身只处理单播 IP 流量，不便承载 OSPF 的组播报文；GRE 可以承载组播与路由协议但不加密。两者结合，GRE 负责承载，IPSec 负责加密。\nA 错：GRE 不加密。\nB 错：AH 不提供机密性。\nC 错：L2TP 自身不加密，也不是为这种场景设计的。",
+    "difficulty": 4
+  },
+  {
+    "subject": "软考网络工程师",
+    "domain": "网络安全与防范",
+    "type": "single",
+    "title": "【题库增补·SA与SPI】关于 IPSec SA 的描述，正确的是（ ）",
+    "options": [
+      "A. SA 是单向的，由 SPI、目的 IP 地址和安全协议标识唯一确定",
+      "B. 一个 SA 可以同时保护收发两个方向的数据",
+      "C. SPI 的长度为 16 位",
+      "D. AH 和 ESP 共用同一个 SA 保护同一方向的数据"
+    ],
+    "answer": "A",
+    "explanation": "【考点：SA 与 SPI】\nSA 是单向逻辑连接，由 SPI、目的 IP 地址、安全协议（AH/ESP）三元组唯一标识，所以双向通信至少需要两个 SA。\nB 错：SA 是单向的，双向需要一对。\nC 错：SPI 为 32 位。\nD 错：每种安全协议各自使用独立的 SA。",
+    "difficulty": 4
+  },
+  {
+    "subject": "软考网络工程师",
+    "domain": "网络安全与防范",
+    "type": "single",
+    "title": "【题库增补·VPN分类】关于站点到站点 VPN 与远程接入 VPN，下列说法错误的是（ ）",
+    "options": [
+      "A. 站点到站点 VPN 通常由两端网关建立隧道，内部终端不感知",
+      "B. SSL VPN 的 Web 代理方式要求终端必须安装 IPSec 客户端",
+      "C. 远程接入 VPN 适用于出差员工访问公司内网",
+      "D. SSL VPN 的网络扩展方式可让远端终端获得内网地址并访问多种应用"
+    ],
+    "answer": "B",
+    "explanation": "【考点：VPN 分类与 SSL VPN 接入方式】\n本题选错误项。Web 代理方式只需浏览器，不需要 IPSec 客户端，所以 B 错误。\nA 对：站点到站点由网关承担隧道功能。\nC 对：这是远程接入的典型场景。\nD 对：网络扩展通过客户端组件让终端接入内网，可访问多种应用。",
+    "difficulty": 4
+  },
+  {
+    "subject": "软考网络工程师",
+    "domain": "网络安全与防范",
+    "type": "single",
+    "title": "【题库增补·动态地址与野蛮模式】总部网关有固定公网地址，分支网关通过拨号获得动态公网地址，使用预共享密钥建立 IPSec 隧道，通常选用 IKE 野蛮模式，其原因及代价是（ ）",
+    "options": [
+      "A. 野蛮模式有 6 条消息，协商更快，代价是不支持预共享密钥",
+      "B. 野蛮模式对身份信息加密，因此比主模式更安全",
+      "C. 野蛮模式可在消息中携带 ID（如名称）让总部识别动态地址的对端，代价是身份以明文传送、安全性较低",
+      "D. 动态地址时必须使用主模式，否则无法协商"
+    ],
+    "answer": "C",
+    "explanation": "【考点：野蛮模式的适用场景】\n主模式下，预共享密钥方式通常以 IP 地址作为身份，对端地址不固定时无法预先找到对应密钥。野蛮模式的消息中携带 ID，可用名称标识对端，所以适合动态地址场景；代价是身份信息以明文传送，安全性低于主模式。\nA 错：野蛮模式只有 3 条消息，且支持预共享密钥。\nB 错：野蛮模式的身份不加密。\nD 错：这个场景恰恰常用野蛮模式。",
+    "difficulty": 5
+  },
+  {
+    "subject": "软考网络工程师",
+    "domain": "网络安全与防范",
+    "type": "single",
+    "title": "【题库增补·L2TP封装层次】L2TP over IPSec（IPSec 使用传输模式、ESP 封装）的报文，从外到内的封装顺序正确的是（ ）",
+    "options": [
+      "A. IP 头 | UDP 1701 | ESP | L2TP | PPP | 用户数据",
+      "B. IP 头 | L2TP | ESP | PPP | 用户数据",
+      "C. IP 头 | AH | TCP 1723 | PPP | 用户数据",
+      "D. IP 头 | ESP | UDP 1701 | L2TP | PPP | 用户数据"
+    ],
+    "answer": "D",
+    "explanation": "【考点：L2TP over IPSec 封装】\n先形成“UDP 1701 | L2TP | PPP | 用户数据”的 L2TP 报文，再由 IPSec 传输模式把它作为载荷，在 IP 头和 UDP 之间插入 ESP 头（尾部另附 ESP 尾）。因此外层顺序为 IP 头 | ESP | UDP | L2TP | PPP | 数据。\nA 错：UDP 1701 不可能在 ESP 外面，否则 L2TP 报文没有被保护。\nB 错：L2TP 基于 UDP，不能直接放在 IP 头后面，且 ESP 在 L2TP 之内也不对。\nC 错：TCP 1723 属于 PPTP，而且这里不涉及 AH。",
+    "difficulty": 5
+  }
+]

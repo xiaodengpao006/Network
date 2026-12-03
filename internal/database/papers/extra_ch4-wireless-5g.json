@@ -1,0 +1,302 @@
+[
+  {
+    "subject": "软考网络工程师",
+    "domain": "局域网与城域网",
+    "type": "single",
+    "title": "【题库增补·WLAN标准】IEEE 802.11b 工作的频段和标称最高速率分别是（ ）。",
+    "options": [
+      "A. 5GHz，54Mbps",
+      "B. 2.4GHz，11Mbps",
+      "C. 2.4GHz，54Mbps",
+      "D. 5GHz，11Mbps"
+    ],
+    "answer": "B",
+    "explanation": "【考点：802.11 早期标准的频段与速率】\n802.11b 工作在 2.4GHz 频段，标称最高速率 11Mbps。\nA 错：5GHz、54Mbps 是 802.11a 的特征。\nC 错：2.4GHz、54Mbps 是 802.11g 的特征，802.11b 只有 11Mbps。\nD 错：802.11b 不工作在 5GHz，也没有这种组合。",
+    "difficulty": 1
+  },
+  {
+    "subject": "软考网络工程师",
+    "domain": "局域网与城域网",
+    "type": "single",
+    "title": "【题库增补·WLAN标准】Wi-Fi 6 对应的 IEEE 标准是（ ）。",
+    "options": [
+      "A. 802.11n",
+      "B. 802.11ac",
+      "C. 802.11g",
+      "D. 802.11ax"
+    ],
+    "answer": "D",
+    "explanation": "【考点：Wi-Fi 代际与 802.11 标准对应】\nWi-Fi 4 对应 802.11n，Wi-Fi 5 对应 802.11ac，Wi-Fi 6 对应 802.11ax。\nA 错：802.11n 是 Wi-Fi 4。\nB 错：802.11ac 是 Wi-Fi 5。\nC 错：802.11g 早于 Wi-Fi 命名代际，工作在 2.4GHz，速率为 54Mbps 量级。",
+    "difficulty": 1
+  },
+  {
+    "subject": "软考网络工程师",
+    "domain": "局域网与城域网",
+    "type": "single",
+    "title": "【题库增补·WLAN标准】在 2.4GHz 频段使用 20MHz 信道宽度部署多个相邻 AP 时，下列信道组合中互不重叠的是（ ）。",
+    "options": [
+      "A. 1、6、11",
+      "B. 1、3、5",
+      "C. 2、4、6",
+      "D. 3、6、9"
+    ],
+    "answer": "A",
+    "explanation": "【考点：2.4GHz 互不重叠信道】\n2.4GHz 相邻信道中心频率间隔仅 5MHz，而 20MHz 信道占用约 20MHz 以上带宽，所以必须相隔足够远才不重叠，经典组合是 1、6、11。\nB 错：相邻间隔只有 2 个信道（约 10MHz），互相重叠。\nC 错：同样间隔 2 个信道，互相重叠。\nD 错：间隔 3 个信道（约 15MHz），仍然重叠。",
+    "difficulty": 2
+  },
+  {
+    "subject": "软考网络工程师",
+    "domain": "局域网与城域网",
+    "type": "single",
+    "title": "【题库增补·WLAN标准】下列标准中，只工作在 5GHz 频段的是（ ）。",
+    "options": [
+      "A. 802.11b",
+      "B. 802.11g",
+      "C. 802.11ac",
+      "D. 802.11n"
+    ],
+    "answer": "C",
+    "explanation": "【考点：各 802.11 标准的工作频段】\n802.11ac（Wi-Fi 5）只工作在 5GHz 频段。\nA 错：802.11b 工作在 2.4GHz。\nB 错：802.11g 工作在 2.4GHz。\nD 错：802.11n 同时支持 2.4GHz 和 5GHz，属于双频标准。",
+    "difficulty": 2
+  },
+  {
+    "subject": "软考网络工程师",
+    "domain": "局域网与城域网",
+    "type": "single",
+    "title": "【题库增补·WLAN标准】关于 802.11ax（Wi-Fi 6）的描述，错误的是（ ）。",
+    "options": [
+      "A. 引入 OFDMA，把信道划分为多个资源单元，供多个用户并行传输",
+      "B. 只能工作在 5GHz 频段，不支持 2.4GHz",
+      "C. 支持上行和下行 MU-MIMO",
+      "D. 能够向下兼容 Wi-Fi 5、Wi-Fi 4 等旧终端"
+    ],
+    "answer": "B",
+    "explanation": "【考点：Wi-Fi 6 关键特性】\nWi-Fi 6 同时支持 2.4GHz 和 5GHz，B 说法错误，应选。\nA 对：OFDMA 把子载波划分为资源单元（RU），多个用户可同时占用不同 RU，提高多用户并发效率；传统 OFDM 同一时刻整个信道只服务一个用户。\nC 对：Wi-Fi 6 的 MU-MIMO 支持上行和下行，Wi-Fi 5 只有下行。\nD 对：Wi-Fi 6 向下兼容旧标准终端。",
+    "difficulty": 3
+  },
+  {
+    "subject": "软考网络工程师",
+    "domain": "局域网与城域网",
+    "type": "single",
+    "title": "【题库增补·CSMA/CA】在 802.11 的帧间间隔中，下列大小关系正确的是（ ）。",
+    "options": [
+      "A. SIFS < PIFS < DIFS",
+      "B. DIFS < PIFS < SIFS",
+      "C. PIFS < SIFS < DIFS",
+      "D. SIFS = DIFS"
+    ],
+    "answer": "A",
+    "explanation": "【考点：帧间间隔 IFS 的优先级】\nSIFS 最短，优先级最高，用于 ACK、CTS 等必须立即发送的帧；PIFS 居中；DIFS 较长，用于普通数据帧竞争信道。\nB 错：顺序完全颠倒。\nC 错：SIFS 才是最短的，不是 PIFS。\nD 错：二者不相等，DIFS 大于 SIFS，这样 ACK 才能抢在新的数据帧竞争之前发出。",
+    "difficulty": 3
+  },
+  {
+    "subject": "软考网络工程师",
+    "domain": "局域网与城域网",
+    "type": "single",
+    "title": "【题库增补·CSMA/CA】无线局域网 MAC 层采用 CSMA/CA 而不是 CSMA/CD 的主要原因是（ ）。",
+    "options": [
+      "A. 无线网络中不会发生冲突",
+      "B. 无线介质无法进行载波侦听",
+      "C. 无线站点发送时难以同时检测冲突，且存在隐藏终端，因此只能尽量避免冲突",
+      "D. 无线介质天然是全双工，不需要冲突检测"
+    ],
+    "answer": "C",
+    "explanation": "【考点：CSMA/CA 与 CSMA/CD 的区别】\n以太网半双工时用 CSMA/CD，边发边检测冲突；无线站点自己的发射信号远强于接收信号，发送时难以检测冲突，还存在隐藏终端，所以 802.11 采用冲突避免，并用 ACK 确认是否成功。\nA 错：无线同样会冲突，只是无法可靠检测。\nB 错：无线可以进行载波侦听（物理和虚拟载波侦听）。\nD 错：普通无线站点同一时刻收发共用同一信道，不是全双工。",
+    "difficulty": 3
+  },
+  {
+    "subject": "软考网络工程师",
+    "domain": "局域网与城域网",
+    "type": "single",
+    "title": "【题库增补·CSMA/CA】站点 A 和站点 C 分别位于 AP 两侧，都能与 AP 通信，但彼此收不到对方信号，导致它们同时向 AP 发送而冲突。解决这种隐藏终端问题的机制是（ ）。",
+    "options": [
+      "A. 改用 CSMA/CD",
+      "B. 缩短 SIFS",
+      "C. 增大 AP 的 DIFS",
+      "D. 发送前先发 RTS，AP 回 CTS，其他站点据此设置 NAV 并推迟发送"
+    ],
+    "answer": "D",
+    "explanation": "【考点：RTS/CTS 与 NAV】\n发送方先发 RTS，AP 回应 CTS，CTS 能被 AP 覆盖范围内的所有站点收到，包括听不到发送方的隐藏终端，这些站点根据帧中的时长设置 NAV（网络分配向量），在此期间不发送。\nA 错：无线无法可靠检测冲突，CSMA/CD 不适用。\nB 错：缩短 SIFS 不能让彼此听不到的站点知道信道被占用。\nC 错：增大 DIFS 只改变等待时间，同样不能通知隐藏终端。",
+    "difficulty": 3
+  },
+  {
+    "subject": "软考网络工程师",
+    "domain": "局域网与城域网",
+    "type": "single",
+    "title": "【题库增补·CSMA/CA】关于 CSMA/CA 的描述，错误的是（ ）。",
+    "options": [
+      "A. 站点发送前先侦听信道，信道空闲一段时间后才能发送",
+      "B. 退避过程中如果信道变忙，退避计数器清零并重新随机选择",
+      "C. 单播数据帧被成功接收后，接收方在 SIFS 后回复 ACK",
+      "D. 未收到 ACK 视为发送失败，竞争窗口增大后重传"
+    ],
+    "answer": "B",
+    "explanation": "【考点：CSMA/CA 退避机制】\n退避过程中信道变忙时，计数器是冻结（暂停）而不是清零，待信道再次空闲足够时间后接着递减，B 说法错误，应选。\nA 对：发送前要侦听，空闲时间满足 DIFS 才进入发送或退避。\nC 对：ACK 在 SIFS 后发出，因为 SIFS 最短，所以其他站点来不及抢占信道。\nD 对：没有收到 ACK 就认为发生冲突或丢失，竞争窗口按指数规律增大后重传。",
+    "difficulty": 3
+  },
+  {
+    "subject": "软考网络工程师",
+    "domain": "局域网与城域网",
+    "type": "single",
+    "title": "【题库增补·WLAN安全】WEP 被认为不安全的主要原因是（ ）。",
+    "options": [
+      "A. 采用 RC4 流密码，24 位初始向量 IV 过短容易重复，被动抓包即可破解密钥",
+      "B. 采用 CCMP 加密，但密钥长度太短",
+      "C. 每次连接用 SAE 协商密钥，导致密钥泄露",
+      "D. 必须依赖 RADIUS 服务器，认证服务器容易被攻击"
+    ],
+    "answer": "A",
+    "explanation": "【考点：WEP 的缺陷】\nWEP 使用 RC4，IV 只有 24 位，繁忙网络中 IV 会很快重复，攻击者收集足够多的帧后能恢复密钥。\nB 错：CCMP 是 WPA2 的加密方式，不是 WEP。\nC 错：SAE 是 WPA3 个人版的握手方式，WEP 没有。\nD 错：WEP 通常使用静态共享密钥，不依赖 RADIUS。",
+    "difficulty": 3
+  },
+  {
+    "subject": "软考网络工程师",
+    "domain": "局域网与城域网",
+    "type": "single",
+    "title": "【题库增补·WLAN安全】关于 WPA、WPA2、WPA3 的描述，正确的是（ ）。",
+    "options": [
+      "A. WPA2 强制使用 TKIP 加密",
+      "B. WPA3 个人版与 WPA2 个人版一样，都使用 PSK 四次握手直接认证",
+      "C. WPA 使用 AES-CCMP 加密",
+      "D. WPA2 使用基于 AES 的 CCMP，WPA3 个人版用 SAE 取代 PSK 的认证方式，能抵御离线字典攻击"
+    ],
+    "answer": "D",
+    "explanation": "【考点：WPA 系列的关系】\nWPA 是过渡方案，沿用 RC4 并使用 TKIP；WPA2 使用基于 AES 的 CCMP；WPA3 个人版用 SAE（对等实体同时认证）取代 PSK 方式，能抵御离线字典攻击。\nA 错：WPA2 强制的是 CCMP，TKIP 只是兼容选项。\nB 错：WPA3 个人版使用 SAE 握手，不是直接的 PSK 方式。\nC 错：WPA 使用 TKIP，AES-CCMP 属于 WPA2。",
+    "difficulty": 3
+  },
+  {
+    "subject": "软考网络工程师",
+    "domain": "局域网与城域网",
+    "type": "single",
+    "title": "【题库增补·WLAN安全】某公司要求每位员工使用各自的账号接入无线网络，员工离职后其账号失效而不影响其他人，应采用的方式是（ ）。",
+    "options": [
+      "A. WPA2 个人版（PSK）",
+      "B. WEP 共享密钥",
+      "C. WPA2 企业版（802.1X + RADIUS）",
+      "D. 开放系统认证，仅做 MAC 地址过滤"
+    ],
+    "answer": "C",
+    "explanation": "【考点：个人版 PSK 与企业版 802.1X 的区别】\n企业版使用 802.1X 认证，由 RADIUS 服务器对每个用户单独验证，账号可以单独增删，并且每个用户的会话密钥不同。\nA 错：个人版所有人共用一个预共享密钥，换密钥会影响所有人。\nB 错：WEP 也是共享密钥，且本身不安全。\nD 错：开放系统不加密也不验证用户，MAC 地址可以伪造。",
+    "difficulty": 3
+  },
+  {
+    "subject": "软考网络工程师",
+    "domain": "局域网与城域网",
+    "type": "single",
+    "title": "【题库增补·WLAN组网】关于 FAT AP 和 AC+FIT AP 两种组网架构，正确的是（ ）。",
+    "options": [
+      "A. FIT AP 由 AC 统一配置和管理，适合大规模部署；FAT AP 独立配置，适合家庭和小型场所",
+      "B. FAT AP 必须由 AC 管理才能工作",
+      "C. 旁挂组网中，AC 必须串接在 AP 与上行网络之间，所有数据都必须经过 AC",
+      "D. FIT AP 上电后无需 AC 即可独立提供完整的无线服务"
+    ],
+    "answer": "A",
+    "explanation": "【考点：FAT AP 与 AC+FIT AP】\nFAT AP（胖 AP）自身包含完整功能，可独立配置；FIT AP（瘦 AP）依赖 AC 下发配置并统一管理，便于大规模部署、漫游和统一运维。\nB 错：FAT AP 正是不需要 AC 就能独立工作。\nC 错：这是串联（直连）组网的特点；旁挂时 AC 挂在网络旁边，只需要三层可达 AP，数据是否经过 AC 取决于转发方式。\nD 错：FIT AP 没有 AC 下发配置就无法完整工作。",
+    "difficulty": 4
+  },
+  {
+    "subject": "软考网络工程师",
+    "domain": "局域网与城域网",
+    "type": "single",
+    "title": "【题库增补·WLAN组网】AP 与 AC 之间有一台防火墙，要让 CAPWAP 隧道建立，应放行的报文是（ ）。",
+    "options": [
+      "A. TCP 5246 和 TCP 5247",
+      "B. UDP 5246（控制隧道）和 UDP 5247（数据隧道）",
+      "C. UDP 5247（控制隧道）和 UDP 5246（数据隧道）",
+      "D. UDP 161 和 UDP 162"
+    ],
+    "answer": "B",
+    "explanation": "【考点：CAPWAP 的端口】\nCAPWAP 基于 UDP，控制隧道使用 UDP 5246，数据隧道使用 UDP 5247。\nA 错：CAPWAP 使用 UDP，不是 TCP。\nC 错：两个端口的用途颠倒了。\nD 错：UDP 161、162 是 SNMP 使用的端口，与 CAPWAP 无关。",
+    "difficulty": 4
+  },
+  {
+    "subject": "软考网络工程师",
+    "domain": "局域网与城域网",
+    "type": "single",
+    "title": "【题库增补·WLAN组网】AP 管理 VLAN 为 100，业务 VLAN 为 101，接入交换机连接 AP 的端口配置如下，AP 采用直接转发。\ninterface GigabitEthernet0/0/1\n port link-type trunk\n port trunk pvid vlan 100\n port trunk allow-pass vlan 100 101\n下列说法正确的是（ ）。",
+    "options": [
+      "A. pvid vlan 100 表示 VLAN 100 是业务 VLAN",
+      "B. 只放行 VLAN 100 就足以让直接转发的业务数据通过",
+      "C. 直接转发时业务 VLAN 101 的数据由 AP 打标签后经该端口转发，需要放行 VLAN 101；隧道转发时业务数据封装在 CAPWAP 隧道里，经管理 VLAN 传输",
+      "D. 直接转发时业务数据封装进 CAPWAP 数据隧道送往 AC"
+    ],
+    "answer": "C",
+    "explanation": "【考点：直接转发与隧道转发，管理 VLAN 与业务 VLAN】\n直接转发时业务数据不经过 AC，AP 把它打上业务 VLAN 标签送到接入交换机，所以端口必须放行业务 VLAN 101；隧道转发时业务数据封装在 CAPWAP 数据隧道中，和管理流量一样走 AP 管理 VLAN。\nA 错：pvid 100 是该端口的缺省 VLAN，AP 管理流量通常使用它，是管理 VLAN。\nB 错：只放行 VLAN 100 会导致带 101 标签的业务数据被丢弃。\nD 错：封装进 CAPWAP 数据隧道是隧道转发的特点。",
+    "difficulty": 4
+  },
+  {
+    "subject": "软考网络工程师",
+    "domain": "局域网与城域网",
+    "type": "single",
+    "title": "【题库增补·WLAN组网】关于 WLAN 漫游，正确的是（ ）。",
+    "options": [
+      "A. 漫游要求不同 AP 使用不同的 SSID",
+      "B. 二层漫游时终端必须重新获取 IP 地址",
+      "C. 漫游是否发生由 DHCP 服务器决定",
+      "D. 二层漫游时终端在同一业务 VLAN、同一网段内切换到另一个 AP，IP 地址保持不变"
+    ],
+    "answer": "D",
+    "explanation": "【考点：WLAN 漫游】\n终端在使用相同 SSID 的多个 AP 之间切换时称为漫游；二层漫游发生在同一子网内，终端 IP 地址不变，业务通常不中断。\nA 错：漫游依赖相同 SSID，而不是不同 SSID。\nB 错：二层漫游不需要重新获取 IP。\nC 错：漫游由终端根据信号强度等条件决定并发起，不由 DHCP 服务器决定。",
+    "difficulty": 4
+  },
+  {
+    "subject": "软考网络工程师",
+    "domain": "局域网与城域网",
+    "type": "single",
+    "title": "【题库增补·4G/5G】远程驾驶、工业控制等业务要求毫秒级低时延和高可靠性，对应 5G 三大应用场景中的（ ）。",
+    "options": [
+      "A. eMBB",
+      "B. mMTC",
+      "C. uRLLC",
+      "D. 网络切片"
+    ],
+    "answer": "C",
+    "explanation": "【考点：5G 三大应用场景】\nuRLLC 是超高可靠低时延通信，适合远程驾驶、工业控制等。\nA 错：eMBB 是增强移动宽带，强调大带宽高速率，如高清视频。\nB 错：mMTC 是海量机器类通信，强调海量连接，如大量传感器。\nD 错：网络切片是在同一物理网络上划分多个逻辑网络的技术，用来承载不同场景，本身不是三大场景之一。",
+    "difficulty": 4
+  },
+  {
+    "subject": "软考网络工程师",
+    "domain": "局域网与城域网",
+    "type": "single",
+    "title": "【题库增补·4G/5G】关于 5G 的 NSA 和 SA 组网，正确的是（ ）。",
+    "options": [
+      "A. NSA 采用 5G 核心网，SA 依托 4G 核心网",
+      "B. NSA 依托 4G 核心网 EPC，SA 采用独立的 5G 核心网",
+      "C. NSA 和 SA 都采用 EPC 作为核心网",
+      "D. SA 必须与 4G 基站配合才能工作"
+    ],
+    "answer": "B",
+    "explanation": "【考点：5G NSA 与 SA】\nNSA（非独立组网）依托 4G 网络，核心网沿用 EPC；SA（独立组网）使用独立的 5G 核心网，5G 基站直接接入 5G 核心网。\nA 错：二者的说法颠倒。\nC 错：SA 使用的是 5G 核心网，不是 EPC。\nD 错：SA 的特点正是不依赖 4G 网络。",
+    "difficulty": 4
+  },
+  {
+    "subject": "软考网络工程师",
+    "domain": "局域网与城域网",
+    "type": "single",
+    "title": "【题库增补·4G/5G】关于 5G 毫米波（FR2，24.25GHz 以上）的特点，正确的是（ ）。",
+    "options": [
+      "A. 覆盖半径比 6GHz 以下频段更大",
+      "B. 穿透墙体的能力比低频段更强",
+      "C. 主要用于 mMTC 的广域覆盖",
+      "D. 频谱资源丰富、带宽大，但传播损耗大、穿透和绕射能力差，覆盖距离短，需要密集部署"
+    ],
+    "answer": "D",
+    "explanation": "【考点：毫米波频段特点】\n毫米波频率高，可用带宽大，能提供很高速率，但频率越高传播损耗越大，穿透和绕射能力越差，覆盖半径小，所以需要更密集的站点。\nA 错：毫米波覆盖更小。\nB 错：高频穿墙能力更弱。\nC 错：广域覆盖更多依赖低频段，毫米波主要用于热点容量。",
+    "difficulty": 5
+  },
+  {
+    "subject": "软考网络工程师",
+    "domain": "局域网与城域网",
+    "type": "single",
+    "title": "【题库增补·4G/5G】关于 4G LTE 及其核心网 EPC 的描述，错误的是（ ）。",
+    "options": [
+      "A. LTE 的接入网由 RNC 和 NodeB 两级设备组成",
+      "B. LTE 的基站称为 eNodeB，网络结构趋于扁平化",
+      "C. EPC 包含 MME、SGW、PGW、HSS 等网元，MME 负责信令和移动性管理",
+      "D. LTE 下行采用 OFDMA 多址方式"
+    ],
+    "answer": "A",
+    "explanation": "【考点：4G LTE 与 EPC】\nRNC + NodeB 两级结构属于 3G UMTS；LTE 把 RNC 的功能下沉到 eNodeB，接入网只有 eNodeB，结构扁平，A 说法错误，应选。\nB 对：LTE 基站是 eNodeB。\nC 对：EPC 的主要网元有 MME（信令与移动性管理）、SGW、PGW 和 HSS（用户签约数据）。\nD 对：LTE 下行使用 OFDMA。",
+    "difficulty": 5
+  }
+]

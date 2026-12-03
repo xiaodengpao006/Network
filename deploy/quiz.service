@@ -1,0 +1,30 @@
+[Unit]
+Description=RK-Quiz Network Engineer & English Study System
+After=network.target
+
+[Service]
+Type=simple
+# 生产环境强烈建议以非 root 专有系统用户运行 (如: useradd -r -s /bin/false quiz)
+User=quiz
+Group=quiz
+WorkingDirectory=/opt/rk-quiz
+ExecStart=/opt/rk-quiz/quiz-linux-amd64
+Restart=always
+RestartSec=5s
+
+# 生产环境密钥与环境变量隔离 (权限推荐 chmod 600 /etc/quiz/quiz.env)
+EnvironmentFile=-/etc/quiz/quiz.env
+Environment=PORT=8080
+Environment=GIN_MODE=release
+Environment=DB_PATH=/opt/rk-quiz/quiz.db
+Environment=UPLOAD_DIR=/opt/rk-quiz/uploads
+
+# 安全沙箱保护增强 (可选系统安全隔离)
+ProtectSystem=full
+PrivateTmp=true
+NoNewPrivileges=true
+
+LimitNOFILE=65535
+
+[Install]
+WantedBy=multi-user.target

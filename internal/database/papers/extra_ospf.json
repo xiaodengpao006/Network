@@ -1,0 +1,302 @@
+[
+    {
+        "subject":  "软考网络工程师",
+        "domain":  "路由与交换技术",
+        "type":  "single",
+        "title":  "【题库增补·OSPF】关于 5 类 LSA（AS-External-LSA）的洪泛范围，正确的是（ ）",
+        "options":  [
+                        "A. 仅在产生它的 ASBR 所在区域内洪泛",
+                        "B. 在整个 OSPF 自治系统内洪泛，但不进入 Stub 区域和 NSSA 区域",
+                        "C. 仅在骨干区域 Area 0 内洪泛",
+                        "D. 仅在 DR 所在的广播网段内洪泛"
+                    ],
+        "answer":  "B",
+        "explanation":  "【考点：LSA 类型与洪泛范围】\n5 类 LSA 由 ASBR 产生，描述自治系统外部路由，在整个 AS 内洪泛，但 Stub、Totally Stub、NSSA 区域不接收 5 类 LSA。\nA 错：仅限本区域的是 1、2 类 LSA。\nC 错：5 类 LSA 并不局限于骨干区域，普通非骨干区域同样接收。\nD 错：只在某个网段内洪泛的说法对应链路本地范围，不是 5 类 LSA。",
+        "difficulty":  2
+    },
+    {
+        "subject":  "软考网络工程师",
+        "domain":  "路由与交换技术",
+        "type":  "single",
+        "title":  "【题库增补·OSPF】Totally Stub 区域内的路由器，其链路状态数据库中允许存在的 LSA 是（ ）",
+        "options":  [
+                        "A. 1 类、2 类，以及 ABR 下发缺省路由的 3 类 LSA",
+                        "B. 1 类、2 类、3 类（全部区域间路由）和 4 类",
+                        "C. 1 类、2 类、3 类和 5 类",
+                        "D. 1 类、2 类和 7 类"
+                    ],
+        "answer":  "A",
+        "explanation":  "【考点：特殊区域允许的 LSA】\nTotally Stub 在 Stub 基础上进一步在 ABR 上过滤区域间明细（3 类），只保留 ABR 产生的一条 3 类缺省路由，同时没有 4、5 类。\nB 错：Totally Stub 中 ABR 已过滤 3 类明细（只留一条缺省 3 类）和 4 类，因此不可能含全部 3 类与 4 类。\nC 错：含 5 类和全部 3 类，是普通区域的情况。\nD 错：7 类仅出现在 NSSA 区域。",
+        "difficulty":  3
+    },
+    {
+        "subject":  "软考网络工程师",
+        "domain":  "路由与交换技术",
+        "type":  "single",
+        "title":  "【题库增补·OSPF】全网使用默认参考带宽。R1 经 100Mbps 口连 R2，R2 经 10Mbps 以太口连 R3，R3 经 1000Mbps 口接入网段 192.168.1.0/24。R1 到该网段的 OSPF 开销是（ ）",
+        "options":  [
+                        "A. 10",
+                        "B. 11",
+                        "C. 12",
+                        "D. 111"
+                    ],
+        "answer":  "C",
+        "explanation":  "【考点：OSPF 接口开销计算】\ncost = 参考带宽 / 接口带宽，默认参考带宽 100Mbps，结果不足 1 时取 1。\nR1 出接口 100M：100/100=1；R2 出接口 10M：100/10=10；R3 的千兆口：100/1000 不足 1，取 1。累加 1+10+1=12。\nA 错：漏算了两个开销为 1 的接口。B 错：漏算了 R3 接入网段的接口开销（末端接口开销也要计入）。D 错：把 100M 口开销误算成 100 之类的数值。",
+        "difficulty":  3
+    },
+    {
+        "subject":  "软考网络工程师",
+        "domain":  "路由与交换技术",
+        "type":  "single",
+        "title":  "【题库增补·OSPF】在华为路由器上做如下配置后，一个 100Mbps 接口的 OSPF 开销变为（ ）\n[R1] ospf 1\n[R1-ospf-1] bandwidth-reference 1000",
+        "options":  [
+                        "A. 1",
+                        "B. 100",
+                        "C. 1000",
+                        "D. 10"
+                    ],
+        "answer":  "D",
+        "explanation":  "【考点：参考带宽修改】\nbandwidth-reference 的单位是 Mbit/s，默认 100。改为 1000 后，100Mbps 接口 cost = 1000/100 = 10，千兆口 cost 为 1。\nA 错：这是默认参考带宽下 100M 口的开销。B 错：这是 10Mbps 口在参考带宽 1000 时的开销。C 错：1000 是参考带宽本身。\n注意：全网路由器应统一参考带宽，否则开销不可比。",
+        "difficulty":  3
+    },
+    {
+        "subject":  "软考网络工程师",
+        "domain":  "路由与交换技术",
+        "type":  "single",
+        "title":  "【题库增补·OSPF】广播网段上 4 台路由器同时启动，参数如下：R1 优先级 100、Router ID 1.1.1.1；R2 优先级 1、Router ID 3.3.3.3；R3 优先级 0、Router ID 4.4.4.4；R4 优先级 1、Router ID 2.2.2.2。选举结束后 BDR 是（ ）",
+        "options":  [
+                        "A. R1",
+                        "B. R2",
+                        "C. R3",
+                        "D. R4"
+                    ],
+        "answer":  "B",
+        "explanation":  "【考点：DR/BDR 选举】\n优先级为 0 的 R3 不参与选举。其余 R1(100)、R2(1)、R4(1)：优先级最高的 R1 当选 DR；R2 与 R4 优先级相同，比 Router ID，3.3.3.3 大于 2.2.2.2，R2 当选 BDR。\nA 错：R1 是 DR。C 错：优先级 0 不能成为 DR/BDR。D 错：R4 的 Router ID 较小，落选。",
+        "difficulty":  3
+    },
+    {
+        "subject":  "软考网络工程师",
+        "domain":  "路由与交换技术",
+        "type":  "single",
+        "title":  "【题库增补·OSPF】按标准 OSPF 实现，两台路由器的邻居状态长时间停留在 ExStart/Exchange，最常见的原因是（ ）",
+        "options":  [
+                        "A. 两端 Hello 间隔不一致",
+                        "B. 两端接口所属区域号不一致",
+                        "C. 两端接口 MTU 不一致，导致 DD 报文交互失败",
+                        "D. 两端认证口令不一致"
+                    ],
+        "answer":  "C",
+        "explanation":  "【考点：邻居状态机故障定位】\nExStart/Exchange 阶段交互 DD 报文，MTU 不一致会使 DD 交互卡住（注：华为 VRP 默认 DD 报文中 MTU 填 0、不做校验，需接口下配置 ospf mtu-enable 才会因 MTU 不一致卡住；Router ID 重复同样会导致邻接异常）。\nA 错：Hello 参数不一致，邻居停在 Down 或 Init，进不到 ExStart。\nB 错：区域号不一致，Hello 即被丢弃，邻居无法建立。\nD 错：认证失败，报文被丢弃，同样建立不了邻居关系。",
+        "difficulty":  3
+    },
+    {
+        "subject":  "软考网络工程师",
+        "domain":  "路由与交换技术",
+        "type":  "single",
+        "title":  "【题库增补·OSPF】OSPF 邻居状态从无到有，正确的状态迁移顺序是（ ）",
+        "options":  [
+                        "A. Down → Init → ExStart → 2-Way → Exchange → Loading → Full",
+                        "B. Down → 2-Way → Init → ExStart → Exchange → Loading → Full",
+                        "C. Down → Init → 2-Way → Exchange → ExStart → Loading → Full",
+                        "D. Down → Init → 2-Way → ExStart → Exchange → Loading → Full"
+                    ],
+        "answer":  "D",
+        "explanation":  "【考点：OSPF 邻居状态机】\n正确顺序：Down → Init（收到 Hello，但其中没有自己的 Router ID）→ 2-Way（双向通信）→ ExStart（选主从）→ Exchange（交换 DD）→ Loading（LSR/LSU/LSAck 请求缺失 LSA）→ Full（同步完成）。\nA 错：2-Way 在 ExStart 之前。B 错：Init 在 2-Way 之前。C 错：ExStart 必须在 Exchange 之前。",
+        "difficulty":  1
+    },
+    {
+        "subject":  "软考网络工程师",
+        "domain":  "路由与交换技术",
+        "type":  "single",
+        "title":  "【题库增补·OSPF】路由器 R1 未手工配置 Router ID，接口 LoopBack0 地址 1.1.1.1/32，LoopBack1 地址 2.2.2.2/32，GE0/0/0 地址 10.1.1.1/24，GE0/0/1 地址 192.168.1.1/24。启动 OSPF 后 R1 的 Router ID 为（ ）",
+        "options":  [
+                        "A. 2.2.2.2",
+                        "B. 1.1.1.1",
+                        "C. 10.1.1.1",
+                        "D. 192.168.1.1"
+                    ],
+        "answer":  "A",
+        "explanation":  "【考点：Router ID 自动选举】\n未手工配置时，优先取最大的 LoopBack 接口 IP 地址；没有 LoopBack 才取最大的物理接口 IP。本题有 LoopBack，最大者为 2.2.2.2。\nB 错：1.1.1.1 不是 LoopBack 中最大的。C、D 错：物理接口地址只有在没有 LoopBack 时才参与，192.168.1.1 是干扰项。",
+        "difficulty":  3
+    },
+    {
+        "subject":  "软考网络工程师",
+        "domain":  "路由与交换技术",
+        "type":  "single",
+        "title":  "【题库增补·OSPF】ABR1 上配置如下：\n[ABR1] ospf 1 router-id 1.1.1.1\n[ABR1-ospf-1] area 1\n[ABR1-ospf-1-area-0.0.0.1] vlink-peer 2.2.2.2\n关于虚链路，下列说法错误的是（ ）",
+        "options":  [
+                        "A. 虚链路两端必须都是 ABR",
+                        "B. 需要在对端 ABR 上也配置指向本端 Router ID 的 vlink-peer",
+                        "C. 传输区域 Area 1 可以是 Stub 区域",
+                        "D. 虚链路可用于让没有物理连接到骨干的区域接入骨干，或修复被分割的骨干区域"
+                    ],
+        "answer":  "C",
+        "explanation":  "【考点：虚链路 virtual-link】\n虚链路必须穿越一个非骨干的普通区域（传输区域），该区域不能是 Stub。虚链路属于骨干区域的一部分，而骨干区域必须能传播 4、5 类 LSA；Stub 区域不允许 4、5 类 LSA，因此不能作为传输区域。所以 C 说法错误。\nA 对：两端都是 ABR。B 对：两端都要配置，各指向对端 Router ID。D 对：这是虚链路的两个典型用途。",
+        "difficulty":  4
+    },
+    {
+        "subject":  "软考网络工程师",
+        "domain":  "路由与交换技术",
+        "type":  "single",
+        "title":  "【题库增补·OSPF】Area 1 内有 172.16.17.0/24、172.16.18.0/24、172.16.19.0/24、172.16.20.0/24 四个网段。要在 ABR 上用一条汇总路由完整覆盖它们且范围最小，正确的配置是（ ）\n[ABR] ospf 1\n[ABR-ospf-1] area 1\n[ABR-ospf-1-area-0.0.0.1] abr-summary（ ）",
+        "options":  [
+                        "A. 172.16.16.0 255.255.252.0",
+                        "B. 172.16.16.0 255.255.248.0",
+                        "C. 172.16.20.0 255.255.252.0",
+                        "D. 172.16.16.0 255.255.240.0"
+                    ],
+        "answer":  "B",
+        "explanation":  "【考点：区域间路由汇总 abr-summary】\n第三字节 17=00010001，20=00010100，前 5 位 00010 相同，汇总掩码为 16+5=21 位，即 255.255.248.0，网络号 172.16.16.0，覆盖 16~23。\nA 错：/22 只覆盖 16~19，漏掉 20。C 错：172.16.20.0/22 只覆盖 20~23。D 错：/20 覆盖 16~31，范围过大，虽能覆盖但不是最小。",
+        "difficulty":  4
+    },
+    {
+        "subject":  "软考网络工程师",
+        "domain":  "路由与交换技术",
+        "type":  "single",
+        "title":  "【题库增补·OSPF】关于区域间汇总命令 abr-summary 和外部路由汇总命令 asbr-summary 的配置位置，正确的是（ ）",
+        "options":  [
+                        "A. abr-summary 在 ABR 的区域视图下配置，asbr-summary 在 ASBR 的 OSPF 进程视图下配置",
+                        "B. 两者都在接口视图下配置",
+                        "C. abr-summary 在系统视图下配置，asbr-summary 在区域视图下配置",
+                        "D. abr-summary 在 ASBR 的区域视图下配置，asbr-summary 在 ABR 的接口视图下配置"
+                    ],
+        "answer":  "A",
+        "explanation":  "【考点：路由汇总命令位置】\nabr-summary 针对区域间路由（3 类 LSA），在 ABR 的 area 视图下配置；asbr-summary 针对引入的外部路由（5/7 类 LSA），在 ASBR 的 OSPF 进程视图下配置。\nB、C、D 错：OSPF 汇总命令都不在接口视图或系统视图下配置。",
+        "difficulty":  2
+    },
+    {
+        "subject":  "软考网络工程师",
+        "domain":  "路由与交换技术",
+        "type":  "single",
+        "title":  "【题库增补·OSPF】NSSA 区域内的 ASBR 引入外部路由，在 NSSA 区域内以（ ）类 LSA 洪泛，经 ABR 转换后在其他区域以（ ）类 LSA 洪泛",
+        "options":  [
+                        "A. 5；7",
+                        "B. 7；7",
+                        "C. 5；5",
+                        "D. 7；5"
+                    ],
+        "answer":  "D",
+        "explanation":  "【考点：NSSA 与 7 类 LSA】\nNSSA 不允许 5 类 LSA，ASBR 产生 7 类 LSA，只在 NSSA 内洪泛；ABR（被选为转换者的那台）把 7 类转换为 5 类，再向骨干及其他区域洪泛。\nA 错：顺序反了。B 错：7 类不会出 NSSA。C 错：NSSA 内部没有 5 类。",
+        "difficulty":  3
+    },
+    {
+        "subject":  "软考网络工程师",
+        "domain":  "路由与交换技术",
+        "type":  "single",
+        "title":  "【题库增补·OSPF】要把 Area 2 配置为 Totally NSSA，在 ABR 的区域视图下应配置的命令是（ ）\n[ABR] ospf 1\n[ABR-ospf-1] area 2\n[ABR-ospf-1-area-0.0.0.2] （ ）",
+        "options":  [
+                        "A. stub no-summary",
+                        "B. nssa no-summary",
+                        "C. nssa default-route-advertise",
+                        "D. nssa translator-always"
+                    ],
+        "answer":  "B",
+        "explanation":  "【考点：Totally NSSA 配置】\nTotally NSSA = NSSA + 在 ABR 上过滤 3 类明细，命令为 nssa no-summary；区域内其他路由器仍只配 nssa。\nA 错：stub no-summary 得到的是 Totally Stub。C 错：该命令用于在 NSSA 内下发 7 类缺省路由，不过滤 3 类。D 错：它只影响 7 转 5 的转换者选举。",
+        "difficulty":  3
+    },
+    {
+        "subject":  "软考网络工程师",
+        "domain":  "路由与交换技术",
+        "type":  "single",
+        "title":  "【题库增补·OSPF】关于 Stub 区域，下列说法错误的是（ ）",
+        "options":  [
+                        "A. 骨干区域 Area 0 不能配置为 Stub 区域",
+                        "B. Stub 区域内所有路由器都必须配置 stub",
+                        "C. Stub 区域的 ABR 会向区域内通告一条 3 类缺省路由",
+                        "D. Stub 区域内的 ASBR 可以直接用 import-route 引入外部路由"
+                    ],
+        "answer":  "D",
+        "explanation":  "【考点：Stub 区域限制】\nStub 区域不允许 5 类 LSA，因此区域内不能存在 ASBR；需要引入外部路由的区域应使用 NSSA。\nA 对：骨干区域不能是 Stub。B 对：区域内 Hello 中的 E 位必须一致，所有路由器都要配 stub，否则邻居建立不起来。C 对：Stub 区域靠 ABR 下发的 3 类缺省路由访问外部。",
+        "difficulty":  4
+    },
+    {
+        "subject":  "软考网络工程师",
+        "domain":  "路由与交换技术",
+        "type":  "single",
+        "title":  "【题库增补·OSPF】NBMA 网络类型的接口上，OSPF 默认的 Hello 间隔和 Dead 间隔分别是（ ）",
+        "options":  [
+                        "A. 10 秒、40 秒",
+                        "B. 10 秒、30 秒",
+                        "C. 30 秒、120 秒",
+                        "D. 60 秒、240 秒"
+                    ],
+        "answer":  "C",
+        "explanation":  "【考点：OSPF 默认定时器】\n广播和点到点网络默认 Hello 10 秒、Dead 40 秒；NBMA 默认 Hello 30 秒、Dead 120 秒（Dead 为 Hello 的 4 倍）。\nA 错：这是广播和 P2P 的默认值。B、D 错：不是任何默认组合。",
+        "difficulty":  1
+    },
+    {
+        "subject":  "软考网络工程师",
+        "domain":  "路由与交换技术",
+        "type":  "single",
+        "title":  "【题库增补·OSPF】R1 与 R2 直连，配置如下，口令相同。结果是（ ）\nR1 GE0/0/0: ospf authentication-mode md5 1 cipher Huawei@123\nR2 GE0/0/0: ospf authentication-mode md5 2 cipher Huawei@123",
+        "options":  [
+                        "A. 邻居无法建立，因为两端 MD5 的 Key ID 不一致",
+                        "B. 邻居正常建立，Key ID 只有本地意义",
+                        "C. 邻居建立，但只能到 2-Way",
+                        "D. 邻居建立，但 LSA 无法洪泛"
+                    ],
+        "answer":  "A",
+        "explanation":  "【考点：OSPF 认证】\nMD5 认证报文携带 Key ID，接收方按 Key ID 查找密钥，Key ID 与口令都必须一致，否则报文被丢弃，邻居无法建立。\nB 错：Key ID 不是仅本地有意义。C 错：认证不通过时 Hello 就被丢弃，连 2-Way 都到不了。D 错：邻居都没建立，谈不上洪泛。",
+        "difficulty":  4
+    },
+    {
+        "subject":  "软考网络工程师",
+        "domain":  "路由与交换技术",
+        "type":  "single",
+        "title":  "【题库增补·OSPF】华为路由器上，前缀 10.9.0.0/16 同时从 RIP（优先级 100）和 OSPF 外部路由（OSPF ASE，优先级 150）学到，路由表中最终生效的是（ ）",
+        "options":  [
+                        "A. OSPF 外部路由",
+                        "B. 两条路由负载分担",
+                        "C. RIP 路由",
+                        "D. 谁的度量值（开销）小就选谁"
+                    ],
+        "answer":  "C",
+        "explanation":  "【考点：路由优先级】\n不同协议的路由先比较优先级，数值小者优先，与度量值无关。RIP 100 小于 OSPF ASE 150，故选 RIP。\nA 错：OSPF ASE 优先级数值更大。B 错：优先级不同不会负载分担。D 错：不同协议度量值不可比。",
+        "difficulty":  4
+    },
+    {
+        "subject":  "软考网络工程师",
+        "domain":  "路由与交换技术",
+        "type":  "single",
+        "title":  "【题库增补·OSPF】ASBR 引入的外部路由类型为 Type2，ASBR 通告的外部开销为 20，R1 到该 ASBR 的内部开销为 5，则 R1 路由表中该外部路由的开销为（ ）",
+        "options":  [
+                        "A. 5",
+                        "B. 20",
+                        "C. 25",
+                        "D. 100"
+                    ],
+        "answer":  "B",
+        "explanation":  "【考点：外部路由类型 Type1 与 Type2】\nType2 外部路由的开销只取 ASBR 通告的外部开销，不叠加内部路径开销，所以为 20（内部开销仅在外部开销相同时用于选路）。若是 Type1，则为 20+5=25。\nA 错：只算内部开销。C 错：这是 Type1 的算法。D 错：与题中数据无关。",
+        "difficulty":  4
+    },
+    {
+        "subject":  "软考网络工程师",
+        "domain":  "路由与交换技术",
+        "type":  "single",
+        "title":  "【题库增补·OSPF】同一广播网段上有 5 台路由器，已选出 DR 和 BDR，网络稳定后，整个网段上处于 Full 状态的邻接关系共有（ ）对",
+        "options":  [
+                        "A. 10",
+                        "B. 4",
+                        "C. 6",
+                        "D. 7"
+                    ],
+        "answer":  "D",
+        "explanation":  "【考点：邻接关系数量】\n5 台路由器：DR、BDR 和 3 台 DRother。DRother 只与 DR、BDR 形成 Full 邻接：3×2=6 对，再加 DR 与 BDR 之间 1 对，共 7 对；DRother 之间停在 2-Way。\nA 错：10 是 5 台两两全互联的对数 C(5,2)，没有 DR 机制时才如此。B 错：4 是只与 DR 相连的数量。C 错：漏算了 DR 与 BDR 之间的邻接。",
+        "difficulty":  5
+    },
+    {
+        "subject":  "软考网络工程师",
+        "domain":  "路由与交换技术",
+        "type":  "single",
+        "title":  "【题库增补·OSPF】R1 的接口 GE0/0/0 地址为 10.1.1.1，同网段邻居 R2 地址为 10.1.1.2，R1 上显示如下，对此判断正确的是（ ）\n<R1> display ospf peer\n Router ID: 2.2.2.2   Address: 10.1.1.2\n   State: 2-Way   Priority: 1\n   DR: 10.1.1.3   BDR: 10.1.1.4",
+        "options":  [
+                        "A. 正常：R1 与 R2 均为 DRother，两者之间停在 2-Way 是预期状态",
+                        "B. 异常：应升到 Full，原因是两者优先级相同",
+                        "C. 异常：R1 应当是 DR，因为它的接口地址最小",
+                        "D. 异常：说明两端 Hello 间隔不一致"
+                    ],
+        "answer":  "A",
+        "explanation":  "【考点：display ospf peer 读图与 DRother 关系】\nDR 是 10.1.1.3，BDR 是 10.1.1.4，R1(.1) 和 R2(.2) 都不是，即均为 DRother。DRother 之间只保持 2-Way，不进行 DD/LSA 交换，是正常现象。\nB 错：只有与 DR/BDR 之间才升到 Full。C 错：DR 选举看优先级和 Router ID，与接口地址小无关。D 错：Hello 不一致时邻居根本到不了 2-Way。",
+        "difficulty":  5
+    }
+]

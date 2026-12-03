@@ -1,0 +1,302 @@
+[
+  {
+    "subject": "软考网络工程师",
+    "domain": "华为VRP配置命令",
+    "type": "single",
+    "title": "【题库增补·ACL编号】在华为 VRP 中，基本 ACL 的编号范围是（ ）。",
+    "options": [
+      "A. 2000～2999",
+      "B. 3000～3999",
+      "C. 4000～4999",
+      "D. 1～99"
+    ],
+    "answer": "A",
+    "explanation": "【考点：ACL 分类与编号】\n华为 VRP 中基本 ACL 编号 2000～2999，高级 ACL 编号 3000～3999，二层 ACL 编号 4000～4999。\nB 错：3000～3999 是高级 ACL。\nC 错：4000～4999 是二层 ACL，按源/目的 MAC、以太网类型等二层信息匹配。\nD 错：1～99 是其他厂商设备常见的标准 ACL 编号，不是华为 VRP 的基本 ACL 编号。",
+    "difficulty": 1
+  },
+  {
+    "subject": "软考网络工程师",
+    "domain": "华为VRP配置命令",
+    "type": "single",
+    "title": "【题库增补·ACL类型选择】要在路由器上只放行去往某服务器 TCP 80 端口的流量，其余 TCP 流量拒绝，应选用的 ACL 是（ ）。",
+    "options": [
+      "A. 编号 2001 的基本 ACL",
+      "B. 编号 3001 的高级 ACL",
+      "C. 编号 4001 的二层 ACL",
+      "D. 编号 2999 的基本 ACL"
+    ],
+    "answer": "B",
+    "explanation": "【考点：基本 ACL 与高级 ACL 的区别】\n需要匹配协议类型和 TCP 目的端口，必须用高级 ACL（3000～3999），例如 rule permit tcp destination 10.1.1.1 0 destination-port eq 80。\nA、D 错：基本 ACL（2000～2999）主要以源 IP 地址为条件，不能指定 TCP 端口。\nC 错：二层 ACL 匹配 MAC 地址、以太网帧类型等二层信息，不能按 TCP 端口过滤。",
+    "difficulty": 2
+  },
+  {
+    "subject": "软考网络工程师",
+    "domain": "华为VRP配置命令",
+    "type": "single",
+    "title": "【题库增补·通配符掩码】若 ACL 规则要精确匹配 192.168.10.64/26 整个网段，rule 中应写的通配符掩码是（ ）。",
+    "options": [
+      "A. 0.0.0.31",
+      "B. 255.255.255.192",
+      "C. 0.0.0.63",
+      "D. 0.0.0.127"
+    ],
+    "answer": "C",
+    "explanation": "【考点：通配符掩码计算】\n/26 的子网掩码为 255.255.255.192，通配符掩码 = 255.255.255.255 - 255.255.255.192 = 0.0.0.63，即 rule permit source 192.168.10.64 0.0.0.63（主机位共 6 位，2^6 = 64 个地址）。\nA 错：0.0.0.31 对应 /27，只匹配 32 个地址。\nB 错：这是子网掩码，不是通配符掩码，含义相反。\nD 错：0.0.0.127 对应 /25，匹配 128 个地址，范围过大。",
+    "difficulty": 3
+  },
+  {
+    "subject": "软考网络工程师",
+    "domain": "华为VRP配置命令",
+    "type": "single",
+    "title": "【题库增补·地址范围通配符】要用一条规则匹配 172.16.32.0～172.16.47.255 的全部地址，正确的写法是 rule permit source 172.16.32.0（ ）。",
+    "options": [
+      "A. 0.0.7.255",
+      "B. 0.0.31.255",
+      "C. 0.0.16.255",
+      "D. 0.0.15.255"
+    ],
+    "answer": "D",
+    "explanation": "【考点：通配符掩码计算（跨第三个字节）】\n第三个字节从 32 到 47 共 16 个取值，且 32 是 16 的整数倍，所以第三字节通配符为 15，第四字节全部可变为 255，即 0.0.15.255，等价于 172.16.32.0/20。\nA 错：0.0.7.255 只覆盖第三字节 32～39。\nB 错：0.0.31.255 会覆盖 32～63，范围过大。\nC 错：0.0.16.255 忽略的是第三字节的第 5 位而不是低 4 位，匹配的是 32.x 和 48.x 两块，不是 32 到 47。",
+    "difficulty": 5
+  },
+  {
+    "subject": "软考网络工程师",
+    "domain": "华为VRP配置命令",
+    "type": "single",
+    "title": "【题库增补·规则匹配顺序】某路由器配置如下：\nacl number 3000\n rule 5 deny ip source 10.1.1.0 0.0.0.255 destination 10.2.2.0 0.0.0.255\n rule 10 permit ip\n该 ACL 被 traffic-filter 引用后，主机 10.1.1.8 访问 10.2.2.8，以及主机 10.1.3.8 访问 10.2.2.8 的处理结果分别是（ ）。",
+    "options": [
+      "A. 前者被拒绝，后者被允许",
+      "B. 两者均被拒绝",
+      "C. 两者均被允许",
+      "D. 前者被允许，后者被拒绝"
+    ],
+    "answer": "A",
+    "explanation": "【考点：ACL 规则匹配顺序】\nACL 按 rule 编号从小到大依次匹配，命中即停止。10.1.1.8 到 10.2.2.8 首先命中 rule 5（deny），被拒绝。10.1.3.8 不在 10.1.1.0/24 内，不命中 rule 5，继续匹配 rule 10（permit ip）被允许。\nB 错：rule 10 放行了所有未被前面规则拒绝的流量。\nC 错：10.1.1.8 先命中 deny 规则，不会被放行。\nD 错：把两个结果说反了。",
+    "difficulty": 3
+  },
+  {
+    "subject": "软考网络工程师",
+    "domain": "华为VRP配置命令",
+    "type": "single",
+    "title": "【题库增补·ACL说法辨析】关于华为 ACL 的说法，错误的是（ ）。",
+    "options": [
+      "A. rule 编号的默认步长为 5，便于以后在两条规则之间插入新规则",
+      "B. ACL 创建后无需应用到接口或业务模块，就会自动对所有转发流量生效",
+      "C. 在配置顺序（config）模式下，规则按 rule 编号由小到大依次匹配",
+      "D. 基本 ACL 主要依据报文的源 IP 地址进行匹配"
+    ],
+    "answer": "B",
+    "explanation": "【考点：ACL 基本概念】\nACL 本身只是一组匹配规则，必须被 traffic-filter、nat outbound、user-interface vty 下的 acl inbound、路由策略等业务调用后才生效。\nA 对：默认步长为 5，自动编号为 5、10、15…，可用 step 命令调整。\nC 对：命中一条规则即停止，所以规则顺序很重要。\nD 对：基本 ACL 以源 IP 为主要匹配条件。\n因此只有 B 错误。",
+    "difficulty": 4
+  },
+  {
+    "subject": "软考网络工程师",
+    "domain": "华为VRP配置命令",
+    "type": "single",
+    "title": "【题库增补·VTY访问控制】某设备配置如下：\nacl number 2001\n rule 5 permit source 10.0.0.0 0.0.0.255\nuser-interface vty 0 4\n acl 2001 inbound\n authentication-mode aaa\n其中 acl 2001 inbound 的作用是（ ）。",
+    "options": [
+      "A. 过滤本设备主动向外发起的 Telnet 连接",
+      "B. 过滤经过本设备转发的所有 Telnet 流量",
+      "C. 对远程登录本设备 VTY 的连接请求按 ACL 2001 过滤",
+      "D. 对 Console 口的本地登录进行过滤"
+    ],
+    "answer": "C",
+    "explanation": "【考点：远程管理限制】\n在 user-interface vty 视图下用 acl 编号 inbound 引用 ACL，是对从远端登录到本设备 VTY 的连接请求做过滤，常用来只允许管理网段登录。未命中规则时的处理方式按设备版本为准，工程上通常在 ACL 末尾显式写 deny 以便明确意图。\nA 错：主动向外发起连接对应的是 outbound 方向。\nB 错：经过设备转发的流量应由接口上的 traffic-filter 控制，与 VTY 无关。\nD 错：这里作用于 vty 0 4，不是 Console 口。",
+    "difficulty": 4
+  },
+  {
+    "subject": "软考网络工程师",
+    "domain": "华为VRP配置命令",
+    "type": "single",
+    "title": "【题库增补·EasyIP命令】已创建 acl 2000 匹配内网网段，要在出接口上使用 Easy IP 完成地址转换，应在接口视图下配置（ ）。",
+    "options": [
+      "A. nat static 2000",
+      "B. nat server 2000",
+      "C. nat address-group 2000",
+      "D. nat outbound 2000"
+    ],
+    "answer": "D",
+    "explanation": "【考点：Easy IP】\nEasy IP 在出接口视图执行 nat outbound 2000，不带 address-group，ACL 2000 匹配到的私网源地址被转换为该接口的 IP 地址，并转换端口。\nA 错：nat static 用于一对一静态映射，格式为 nat static global 公网地址 inside 私网地址。\nB 错：nat server 用于把内网服务器映射给外网访问，需要写 global 与 inside 地址。\nC 错：nat address-group 是在系统视图下定义公网地址池，不是应用命令。",
+    "difficulty": 1
+  },
+  {
+    "subject": "软考网络工程师",
+    "domain": "华为VRP配置命令",
+    "type": "single",
+    "title": "【题库增补·静态NAT】要在出接口视图把私网地址 192.168.1.5 固定映射为公网地址 202.1.1.5，应使用的命令是（ ）。",
+    "options": [
+      "A. nat static global 202.1.1.5 inside 192.168.1.5",
+      "B. nat static inside 202.1.1.5 global 192.168.1.5",
+      "C. nat outbound 192.168.1.5 202.1.1.5",
+      "D. nat address-group 202.1.1.5 192.168.1.5"
+    ],
+    "answer": "A",
+    "explanation": "【考点：静态 NAT】\n静态 NAT 是一对一固定映射，格式 nat static global 公网地址 inside 私网地址，在接口视图下配置。global 后面是公网地址，inside 后面是私网地址。\nB 错：把 global 与 inside 的地址对象写反了。\nC 错：nat outbound 后面接 ACL 编号，不是地址对。\nD 错：nat address-group 在系统视图下定义地址池，两个地址表示地址池的起止范围。",
+    "difficulty": 2
+  },
+  {
+    "subject": "软考网络工程师",
+    "domain": "华为VRP配置命令",
+    "type": "single",
+    "title": "【题库增补·动态NAT地址池】某路由器配置如下：\nnat address-group 1 202.1.1.10 202.1.1.20\ninterface GigabitEthernet0/0/1\n nat outbound 2000 address-group 1 no-pat\n在 no-pat 方式下，同一时刻最多能有（ ）台内网主机同时访问外网。",
+    "options": [
+      "A. 10",
+      "B. 11",
+      "C. 21",
+      "D. 65535"
+    ],
+    "answer": "B",
+    "explanation": "【考点：动态 NAT 地址池与 no-pat】\nno-pat 表示只转换 IP 地址、不转换端口，是私网地址与地址池地址的一对一动态映射。地址池 202.1.1.10 到 202.1.1.20 共 20 - 10 + 1 = 11 个地址，所以最多同时 11 台主机。\nA 错：忘了把起止两个端点都计入。\nC 错：21 是把末地址 20 直接加 1 的误算，没有减去首地址 10。\nD 错：65535 是端口数量级，no-pat 不使用端口复用，而不带 no-pat 时才通过端口复用让多台主机共享地址。",
+    "difficulty": 3
+  },
+  {
+    "subject": "软考网络工程师",
+    "domain": "华为VRP配置命令",
+    "type": "single",
+    "title": "【题库增补·NAT Server】路由器出接口配置如下：\ninterface GigabitEthernet0/0/1\n ip address 202.1.1.1 255.255.255.252\n nat server protocol tcp global 202.1.1.1 80 inside 192.168.1.10 8080\n该命令生效后的结果是（ ）。",
+    "options": [
+      "A. 外网访问 202.1.1.1 的 TCP 8080 端口，被转到 192.168.1.10 的 80 端口",
+      "B. 外网访问 202.1.1.1 的任意端口，都被转到 192.168.1.10",
+      "C. 外网访问 202.1.1.1 的 TCP 80 端口，被转到 192.168.1.10 的 8080 端口",
+      "D. 外网访问 202.1.1.1 的 UDP 80 端口，被转到 192.168.1.10 的 8080 端口"
+    ],
+    "answer": "C",
+    "explanation": "【考点：NAT Server】\nnat server protocol tcp global 公网地址 公网端口 inside 私网地址 私网端口：global 后是外网看到的地址和端口，inside 后是内网服务器真实的地址和端口。所以外网访问 202.1.1.1:80（TCP）被转到 192.168.1.10:8080。\nA 错：把 global 与 inside 的端口对应关系说反了。\nB 错：指定了协议和端口后只映射该端口；要映射全部端口需使用不带协议和端口的 nat server global ... inside ... 形式。\nD 错：命令中协议是 tcp，不是 udp。",
+    "difficulty": 3
+  },
+  {
+    "subject": "软考网络工程师",
+    "domain": "华为VRP配置命令",
+    "type": "single",
+    "title": "【题库增补·NAT应用接口】某路由器配置如下，GE0/0/0 连接内网，GE0/0/1 连接运营商，且已配置通往运营商的默认路由，但内网主机无法上网：\nacl number 2000\n rule 5 permit source 192.168.1.0 0.0.0.255\ninterface GigabitEthernet0/0/0\n ip address 192.168.1.254 255.255.255.0\n nat outbound 2000\ninterface GigabitEthernet0/0/1\n ip address 202.1.1.1 255.255.255.252\n最可能的原因和处理方法是（ ）。",
+    "options": [
+      "A. 应在 GE0/0/0 上改用 nat server",
+      "B. 应把 ACL 2000 中的 permit 改成 deny",
+      "C. 内网网关地址不能配置在 GE0/0/0 上",
+      "D. 应把 nat outbound 2000 配置在连接外网的 GE0/0/1 上"
+    ],
+    "answer": "D",
+    "explanation": "【考点：NAT 应用位置】\nnat outbound 必须配置在报文离开内网的出接口，也就是连接外网的 GE0/0/1。配在内网口 GE0/0/0 上不会对去往外网的报文做源地址转换。\nA 错：nat server 用于外网访问内网服务器，与内网主机上网无关。\nB 错：ACL 中 permit 表示参与转换的流量，改为 deny 反而不转换。\nC 错：路由器接内网的接口作为内网网关是正常做法。",
+    "difficulty": 4
+  },
+  {
+    "subject": "软考网络工程师",
+    "domain": "华为VRP配置命令",
+    "type": "single",
+    "title": "【题库增补·NAT与路由说法辨析】关于 NAT 与路由配合的说法，错误的是（ ）。",
+    "options": [
+      "A. 配置了 nat outbound 后，即使设备没有通往外网的路由，报文也会被转换并转发出去",
+      "B. 出口路由器仍需要一条通往运营商的默认路由或静态路由",
+      "C. 使用与出接口不同网段的地址池时，运营商侧要有指向这些公网地址的回程路由",
+      "D. Easy IP 把私网源地址转换为出接口的 IP 地址并转换端口"
+    ],
+    "answer": "A",
+    "explanation": "【考点：NAT 与默认路由、回程路由】\nNAT 只负责改写地址，报文能否转发仍取决于路由表。没有去往外网的路由，报文会在路由查找阶段被丢弃，不会被转发出去，所以 A 错误。\nB 对：内网到外网通常在出口路由器上配 ip route-static 0.0.0.0 0.0.0.0 下一跳。\nC 对：回包的目的地址是地址池中的公网地址，运营商需要能把它路由回来，常见做法是运营商静态指向或使用出接口同网段地址。\nD 对：这正是 Easy IP 的定义。",
+    "difficulty": 4
+  },
+  {
+    "subject": "软考网络工程师",
+    "domain": "华为VRP配置命令",
+    "type": "single",
+    "title": "【题库增补·Eth-Trunk LACP模式】在交换机上创建 Eth-Trunk 1 后，将其工作模式配置为 LACP 模式的命令是（ ）。",
+    "options": [
+      "A. mode manual load-balance",
+      "B. mode lacp",
+      "C. lacp enable",
+      "D. mode active"
+    ],
+    "answer": "B",
+    "explanation": "【考点：Eth-Trunk 工作模式】\n在 interface Eth-Trunk 1 视图下执行 mode lacp 即配置为 LACP 静态模式（部分版本和设备系列上命令写作 mode lacp-static，按设备版本为准）。\nA 错：mode manual load-balance 是手工负载分担模式，也是默认模式，不使用 LACP 报文。\nC 错：没有这样的 Eth-Trunk 视图命令。\nD 错：mode active 不是 Eth-Trunk 的模式命令。",
+    "difficulty": 3
+  },
+  {
+    "subject": "软考网络工程师",
+    "domain": "华为VRP配置命令",
+    "type": "single",
+    "title": "【题库增补·聚合口承载VLAN】两台交换机通过 Eth-Trunk 1 互连，需要让聚合链路承载 VLAN 10 和 VLAN 20，正确的做法是（ ）。",
+    "options": [
+      "A. 只在一个成员口上配置 port link-type trunk，其余成员口自动同步",
+      "B. 在 Eth-Trunk 1 视图配置 port link-type access",
+      "C. 在 interface Eth-Trunk 1 视图配置 port link-type trunk 与 port trunk allow-pass vlan 10 20",
+      "D. 不需要配置 link-type，只要创建 VLAN 即可"
+    ],
+    "answer": "C",
+    "explanation": "【考点：聚合口上的 VLAN 配置】\n聚合链路在逻辑上是一个接口，VLAN 相关配置应配置在 Eth-Trunk 接口视图：port link-type trunk 和 port trunk allow-pass vlan 10 20。\nA 错：成员口不会彼此同步，配置应在聚合口上完成。\nB 错：access 口只能承载一个 VLAN 的无标签流量。\nD 错：只创建 VLAN 不会让聚合口放行这些 VLAN。",
+    "difficulty": 3
+  },
+  {
+    "subject": "软考网络工程师",
+    "domain": "华为VRP配置命令",
+    "type": "single",
+    "title": "【题库增补·Eth-Trunk说法辨析】关于 Eth-Trunk 的说法，错误的是（ ）。",
+    "options": [
+      "A. 同一个 Eth-Trunk 的成员口，速率和双工模式应保持一致",
+      "B. LACP 模式通过交换 LACPDU 协商成员口的选中状态",
+      "C. 手工负载分担模式下，成员口之间不使用协议报文协商",
+      "D. 两端只要成员口数量相同，一端手工模式、一端 LACP 模式也能正常聚合"
+    ],
+    "answer": "D",
+    "explanation": "【考点：Eth-Trunk 常见故障】\n两端的工作模式必须一致：要么都是手工负载分担，要么都是 LACP。模式不一致会导致聚合失败或链路不稳定，与成员口数量是否相同无关。\nA 对：速率、双工不一致会使成员口无法正常加入或被判为不可用。\nB 对：LACP 通过 LACPDU 协商和监测。\nC 对：手工模式没有协议报文，不能发现一端故障后的对端配置不一致等问题。\n因此 D 错误。",
+    "difficulty": 4
+  },
+  {
+    "subject": "软考网络工程师",
+    "domain": "华为VRP配置命令",
+    "type": "single",
+    "title": "【题库增补·display eth-trunk】在 SW1 上查看聚合状态，输出节选如下：\n<SW1> display eth-trunk 1\nLeast Active-linknumber: 1\nOperate status: up    Number Of Up Port In Trunk: 1\nPortName                 Status\nGigabitEthernet0/0/1     Up\nGigabitEthernet0/0/2     Down\n对该输出的正确判断是（ ）。",
+    "options": [
+      "A. Eth-Trunk 1 仍为 Up，流量由 GE0/0/1 承载，聚合带宽下降",
+      "B. Eth-Trunk 1 整体 Down，所有流量中断",
+      "C. GE0/0/1 虽然 Up，但被 LACP 阻塞不转发",
+      "D. 两个成员口都 Down，需要重启设备"
+    ],
+    "answer": "A",
+    "explanation": "【考点：读 display eth-trunk 输出】\n输出中 Operate status 为 up，Up 的成员口数量为 1，大于等于最小活动链路数 1，所以聚合口仍然工作；GE0/0/1 为 Up 并承载流量，GE0/0/2 为 Down，聚合带宽减少。应检查 GE0/0/2 的线缆、对端接口、速率与双工是否一致。\nB 错：Up 成员数量满足最小活动链路数，聚合口不会整体 Down。\nC 错：输出中没有任何信息表明 GE0/0/1 被阻塞。\nD 错：只有 GE0/0/2 Down，且无需重启设备。",
+    "difficulty": 5
+  },
+  {
+    "subject": "软考网络工程师",
+    "domain": "华为VRP配置命令",
+    "type": "single",
+    "title": "【题库增补·LACP系统优先级】SW1 上配置了 lacp priority 100，SW2 保持默认的 LACP 系统优先级，则两端协商时（ ）。",
+    "options": [
+      "A. SW2 为主动端，因为默认值 32768 更大",
+      "B. SW1 为主动端，因为系统优先级数值越小优先级越高",
+      "C. 两端优先级相同，由接口编号决定",
+      "D. 两端各自独立选择活动链路，互不影响"
+    ],
+    "answer": "B",
+    "explanation": "【考点：LACP 系统优先级】\nLACP 系统优先级默认为 32768，数值越小优先级越高，优先级高的一端作为主动端，由它确定活动链路，对端跟随。SW1 的 100 小于 SW2 的 32768，所以 SW1 为主动端。\nA 错：数值大的反而优先级低。\nC 错：两端优先级并不相同；优先级相同时才比较系统 MAC 地址。\nD 错：LACP 需要一端选定活动链路，对端按其结果跟随。",
+    "difficulty": 3
+  },
+  {
+    "subject": "软考网络工程师",
+    "domain": "华为VRP配置命令",
+    "type": "single",
+    "title": "【题库增补·DHCP全局地址池】SW1 作为 VLAN 10 的网关并使用全局地址池为终端分配地址，配置如下：\ndhcp enable\nip pool vlan10\n gateway-list 192.168.10.254\n network 192.168.10.0 mask 255.255.255.0\ninterface Vlanif10\n ip address 192.168.10.254 255.255.255.0\n （  ）\n空缺处应补充的命令是：",
+    "options": [
+      "A. dhcp select interface",
+      "B. dhcp server enable",
+      "C. dhcp select global",
+      "D. dhcp select relay"
+    ],
+    "answer": "C",
+    "explanation": "【考点：DHCP 全局地址池】\n使用 ip pool 定义的全局地址池时，需要在 Vlanif 接口视图下配置 dhcp select global，终端才会从全局地址池获取地址。\nA 错：dhcp select interface 表示使用接口地址池，与题目中的全局地址池方式不同。\nB 错：dhcp server enable 不是这里应使用的接口命令。\nD 错：dhcp select relay 用于 DHCP 中继，本题 SW1 本身就是 DHCP 服务器。",
+    "difficulty": 4
+  },
+  {
+    "subject": "软考网络工程师",
+    "domain": "华为VRP配置命令",
+    "type": "single",
+    "title": "【题库增补·静态路由填空】拓扑：R1 的 GE0/0/1 地址为 10.1.1.1/30，与 R2 的 GE0/0/1（10.1.1.2/30）直连；R1 下接 192.168.10.0/24，R2 下接 192.168.20.0/24。要让 R1 访问 192.168.20.0/24，在 R1 上应补充的命令是（ ）。",
+    "options": [
+      "A. ip route-static 192.168.20.0 255.255.255.0 10.1.1.1",
+      "B. ip route-static 192.168.10.0 255.255.255.0 10.1.1.2",
+      "C. ip route-static 10.1.1.0 255.255.255.252 192.168.20.1",
+      "D. ip route-static 192.168.20.0 255.255.255.0 10.1.1.2"
+    ],
+    "answer": "D",
+    "explanation": "【考点：静态路由配置】\n格式为 ip route-static 目的网段 掩码 下一跳，下一跳应是直连链路上对端 R2 的地址 10.1.1.2。另外 R2 上还要有回程路由 ip route-static 192.168.10.0 255.255.255.0 10.1.1.1，否则只能去、不能回。\nA 错：下一跳写成了 R1 自己的接口地址。\nB 错：目的网段写成了 R1 本地的 192.168.10.0/24，应是对端网段 192.168.20.0/24。\nC 错：目的网段与下一跳都不合理，192.168.20.1 不是 R1 的直连下一跳。",
+    "difficulty": 3
+  }
+]

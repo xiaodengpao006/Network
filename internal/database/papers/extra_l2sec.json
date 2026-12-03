@@ -1,0 +1,302 @@
+[
+    {
+        "subject":  "软考网络工程师",
+        "domain":  "路由与交换技术",
+        "type":  "single",
+        "title":  "【题库增补·二层安全】在启用了 DHCP Snooping 的交换机上，从非信任接口收到的下列 DHCP 报文中，会被直接丢弃的是（ ）。",
+        "options":  [
+                        "A. DHCP Discover",
+                        "B. DHCP Offer",
+                        "C. DHCP Request",
+                        "D. 所有客户端发出的 DHCP 报文"
+                    ],
+        "answer":  "B",
+        "explanation":  "【考点：DHCP Snooping 信任/非信任接口】\n信任接口可以接收并转发服务器方向的应答报文（Offer/ACK/NAK）；非信任接口收到这类“服务器才会发出的报文”会丢弃，以防仿冒 DHCP 服务器。\nA、C 是客户端发出的报文，从非信任（接客户端）接口进入属于正常情况，不会被当作仿冒报文丢弃。\nD 错：客户端报文并不会因为接口非信任而被全部丢弃。\n所以选 B。",
+        "difficulty":  1
+    },
+    {
+        "subject":  "软考网络工程师",
+        "domain":  "路由与交换技术",
+        "type":  "single",
+        "title":  "【题库增补·二层安全】DHCP Snooping 动态绑定表的表项通常不包含（ ）。",
+        "options":  [
+                        "A. 客户端的 MAC 地址和获得的 IP 地址",
+                        "B. 客户端所属 VLAN 和接入接口",
+                        "C. DHCP 服务器的 MAC 地址与服务器优先级",
+                        "D. 地址租约时间（到期后表项老化）"
+                    ],
+        "answer":  "C",
+        "explanation":  "【考点：DHCP Snooping 绑定表】\n绑定表记录的是“客户端”的信息：MAC、IP、VLAN、接口、租约。表项随租约到期或客户端释放而老化删除。\nA、B、D 均是绑定表的典型内容。\nC 中的服务器 MAC 和服务器优先级并不是绑定表字段，服务器是否可信靠“信任接口”来判定，而不是靠表项。\n所以选 C。",
+        "difficulty":  4
+    },
+    {
+        "subject":  "软考网络工程师",
+        "domain":  "路由与交换技术",
+        "type":  "single",
+        "title":  "【题库增补·二层安全】关于 DHCP Option 82 的描述，错误的是（ ）。",
+        "options":  [
+                        "A. Option 82 称为中继代理信息选项，由中继或 Snooping 设备添加",
+                        "B. 它可以携带 Circuit ID 和 Remote ID 等子选项，标识客户端接入位置",
+                        "C. 服务器可据此按接入位置分配地址或限制每个端口的地址数量",
+                        "D. 它由 DHCP 客户端在 Discover 报文中自行填写，用于向服务器声明自己的主机名"
+                    ],
+        "answer":  "D",
+        "explanation":  "【考点：DHCP Option 82】\nOption 82 是由接入设备（中继或开启 Option 82 插入的 Snooping 交换机）在转发客户端报文时插入的，不是客户端自己填写。\nA 正确：它就是 Relay Agent Information 选项。\nB 正确：常见子选项为 Circuit ID（电路标识）和 Remote ID（远端标识）。\nC 正确：服务器可以按位置做地址分配策略。\nD 错误：客户端不填写它，其用途也是标识接入位置而不是主机名。\n本题问“错误的”，选 D。",
+        "difficulty":  4
+    },
+    {
+        "subject":  "软考网络工程师",
+        "domain":  "路由与交换技术",
+        "type":  "single",
+        "title":  "【题库增补·二层安全】某交换机配置如下，DHCP 服务器接在 GigabitEthernet0/0/1，PC 接在 GigabitEthernet0/0/2，二者都属于 VLAN 10，PC 始终获取不到地址。\n[SW] dhcp enable\n[SW] dhcp snooping enable\n[SW] vlan 10\n[SW-vlan10] dhcp snooping enable\n[SW] interface GigabitEthernet0/0/1\n[SW-GigabitEthernet0/0/1] port link-type access\n[SW-GigabitEthernet0/0/1] port default vlan 10\n[SW] interface GigabitEthernet0/0/2\n[SW-GigabitEthernet0/0/2] port link-type access\n[SW-GigabitEthernet0/0/2] port default vlan 10\n最可能的原因是（ ）。",
+        "options":  [
+                        "A. GigabitEthernet0/0/1 没有配置 dhcp snooping trusted，服务器返回的 Offer/ACK 在非信任接口被丢弃",
+                        "B. GigabitEthernet0/0/2 没有配置 dhcp snooping trusted，PC 发出的 Discover 被丢弃",
+                        "C. VLAN 10 中不能同时开启 DHCP Snooping，必须关闭后 PC 才能获取地址",
+                        "D. DHCP Snooping 只检查 Request 报文，Offer 不受影响，故原因在服务器本身"
+                    ],
+        "answer":  "A",
+        "explanation":  "【考点：DHCP Snooping 信任接口配置】\n配置只开启了 Snooping，没有任何接口被设为信任。连接合法服务器的 G0/0/1 属于非信任接口，服务器回的 Offer/ACK 到达该接口即被丢弃，PC 收不到应答。修正方法：在 G0/0/1 下配置 dhcp snooping trusted。\nB 错：客户端接口保持非信任是正确做法，Discover 来自客户端，不会因此被丢弃。\nC 错：在 VLAN 内开启 Snooping 正是常规配置。\nD 错：Snooping 会检查服务器应答类报文，丢弃的正是非信任接口上的 Offer/ACK。",
+        "difficulty":  5
+    },
+    {
+        "subject":  "软考网络工程师",
+        "domain":  "路由与交换技术",
+        "type":  "single",
+        "title":  "【题库增补·二层安全】动态 ARP 检测（DAI）在检查 ARP 报文时，主要依据的是（ ）。",
+        "options":  [
+                        "A. 设备的路由表",
+                        "B. DHCP Snooping 绑定表（或静态绑定表）",
+                        "C. 设备的 STP 拓扑信息",
+                        "D. 目的 MAC 地址的老化时间"
+                    ],
+        "answer":  "B",
+        "explanation":  "【考点：DAI 动态 ARP 检测】\nDAI 把收到的 ARP 报文中的源 IP、源 MAC 与接入接口、VLAN 同绑定表比对，不匹配的 ARP 报文被丢弃，从而防止 ARP 欺骗。绑定表来自 DHCP Snooping 动态学习或手工静态绑定。\nA 路由表用于三层转发，与 ARP 合法性检查无关。\nC STP 拓扑负责防环，不提供用户绑定关系。\nD 并不存在这样的检查依据。\n所以选 B。",
+        "difficulty":  2
+    },
+    {
+        "subject":  "软考网络工程师",
+        "domain":  "路由与交换技术",
+        "type":  "single",
+        "title":  "【题库增补·二层安全】ARP 欺骗之所以能够成功，根本原因是（ ）。",
+        "options":  [
+                        "A. ARP 请求报文使用广播方式发送",
+                        "B. ARP 缓存表项会老化",
+                        "C. ARP 协议没有认证机制，主机会接受并更新收到的伪造 ARP 应答",
+                        "D. 交换机 MAC 地址表容量有限"
+                    ],
+        "answer":  "C",
+        "explanation":  "【考点：ARP 欺骗原理】\nARP 是无状态且无认证的协议。攻击者发送伪造的 ARP 应答（例如声称网关 IP 对应攻击者的 MAC），受害主机会直接更新缓存，之后发往网关的流量就送到攻击者那里，形成中间人或断网。\nA 广播只是 ARP 请求的方式，不是欺骗成功的根因。\nB 老化机制与能否被欺骗无关。\nD MAC 表容量有限对应的是 MAC 泛洪攻击，不是 ARP 欺骗。",
+        "difficulty":  2
+    },
+    {
+        "subject":  "软考网络工程师",
+        "domain":  "路由与交换技术",
+        "type":  "single",
+        "title":  "【题库增补·二层安全】交换机接口 GigabitEthernet0/0/3 上配置了 ip source check user-bind enable，接入的主机手工设置了一个 IP 地址，该地址在 DHCP Snooping 绑定表和静态绑定表中均没有对应表项，则（ ）。",
+        "options":  [
+                        "A. 该主机的 IP 报文照常转发，IPSG 只记录日志",
+                        "B. 该主机只能访问同网段，不能跨网段",
+                        "C. 该主机的 ARP 报文被丢弃，IP 报文照常转发",
+                        "D. 该主机发出的普通 IP 报文因匹配不到绑定表项而被丢弃"
+                    ],
+        "answer":  "D",
+        "explanation":  "【考点：IPSG 源地址防护】\nIPSG 在接口上对 IP 报文按“源 IP + 源 MAC + 接口 + VLAN”等信息与绑定表比对，匹配不到表项的 IP 报文被丢弃。手工设置地址又没有静态绑定，表项不存在，所以被丢弃。\nA 错：IPSG 默认不是只记日志，而是实际过滤。\nB 错：丢弃与是否跨网段无关，同网段 IP 报文同样受检查。\nC 错：检查 ARP 报文的是 DAI，IPSG 检查的是 IP 报文。\n解决办法：为该主机配置静态绑定 user-bind static，或让它通过 DHCP 获取地址。",
+        "difficulty":  4
+    },
+    {
+        "subject":  "软考网络工程师",
+        "domain":  "路由与交换技术",
+        "type":  "single",
+        "title":  "【题库增补·二层安全】下列攻击与二层防护措施的对应关系中，错误的是（ ）。",
+        "options":  [
+                        "A. 私接路由器仿冒 DHCP 服务器：部署 IPSG",
+                        "B. ARP 欺骗：部署 DAI（动态 ARP 检测）",
+                        "C. 伪造源 IP 地址发送报文：部署 IPSG",
+                        "D. DHCP 饿死攻击（大量伪造客户端 MAC 申请地址）：限制接口 DHCP 报文速率和接口学习用户数"
+                    ],
+        "answer":  "A",
+        "explanation":  "【考点：二层攻击与防护对应关系】\n仿冒 DHCP 服务器应使用 DHCP Snooping 的信任接口机制：只有信任接口上的 Offer/ACK 才会被转发。IPSG 过滤的是源 IP 非法的 IP 报文，防不了仿冒服务器，所以 A 错误。\nB 正确：DAI 针对 ARP 欺骗。\nC 正确：IPSG 针对源地址欺骗。\nD 正确：饿死攻击可通过 DHCP 报文限速、限制接口最大绑定用户数以及检查报文 CHADDR 与源 MAC 是否一致来缓解。\n本题问“错误的”，选 A。",
+        "difficulty":  4
+    },
+    {
+        "subject":  "软考网络工程师",
+        "domain":  "路由与交换技术",
+        "type":  "single",
+        "title":  "【题库增补·二层安全】同一个端口隔离组内的两个接口之间（ ）。",
+        "options":  [
+                        "A. 二层可以互通，三层不可以",
+                        "B. 二层不能互通",
+                        "C. 只能单向通信",
+                        "D. 只有处于不同 VLAN 时才能互通"
+                    ],
+        "answer":  "B",
+        "explanation":  "【考点：端口隔离 port-isolate】\n同一隔离组内的接口之间二层数据不能互通，即使属于同一个 VLAN 也不行。不同隔离组的接口之间、以及隔离组内接口与未加入隔离组的接口之间不受影响。\nA 错：同组端口二层不通。\nC 错：隔离是双向的。\nD 错：隔离与 VLAN 是否相同无关，它在 VLAN 之外提供更细的二层隔离。",
+        "difficulty":  1
+    },
+    {
+        "subject":  "软考网络工程师",
+        "domain":  "路由与交换技术",
+        "type":  "single",
+        "title":  "【题库增补·二层安全】交换机上所有接口都属于 VLAN 10，其中 G0/0/4 为上行口，部分接口配置如下：\ninterface GigabitEthernet0/0/1\n port-isolate enable group 1\ninterface GigabitEthernet0/0/2\n port-isolate enable group 1\ninterface GigabitEthernet0/0/3\n port-isolate enable group 2\nG0/0/4 未配置端口隔离。下列说法正确的是（ ）。",
+        "options":  [
+                        "A. G0/0/1 的主机可以和 G0/0/2 的主机互通",
+                        "B. G0/0/1 的主机与 G0/0/3、G0/0/4 的主机均不能互通",
+                        "C. G0/0/1 的主机不能和 G0/0/2 的主机互通，但可以和 G0/0/3、G0/0/4 的主机互通",
+                        "D. G0/0/3 的主机只能和 G0/0/4 的主机互通"
+                    ],
+        "answer":  "C",
+        "explanation":  "【考点：端口隔离组的作用范围】\n隔离只发生在同一隔离组内部。G0/0/1 与 G0/0/2 同属 group 1，二层互相隔离。G0/0/3 属于 group 2，与 group 1 的接口不在同一组，可以互通。G0/0/4 未加入任何隔离组，与所有接口都能互通。\nA 错：同组隔离。\nB 错：不同组、未入组都不受限。\nD 错：G0/0/3 也可以和 G0/0/1、G0/0/2 互通。",
+        "difficulty":  3
+    },
+    {
+        "subject":  "软考网络工程师",
+        "domain":  "路由与交换技术",
+        "type":  "single",
+        "title":  "【题库增补·二层安全】华为交换机启用端口安全（port-security）后，如果没有手工指定违规动作，默认的处理动作是（ ）。",
+        "options":  [
+                        "A. protect",
+                        "B. shutdown",
+                        "C. error-down 并永久关闭接口",
+                        "D. restrict"
+                    ],
+        "answer":  "D",
+        "explanation":  "【考点：port-security 违规动作】\n华为设备端口安全的违规动作默认是 restrict：丢弃违规 MAC 的报文并产生告警。\nprotect 只丢弃报文、不告警，需要手工指定。\nshutdown 会把接口置为 error-down，也需要手工指定。\nC 不是一个独立的违规动作选项。\n所以选 D。",
+        "difficulty":  3
+    },
+    {
+        "subject":  "软考网络工程师",
+        "domain":  "路由与交换技术",
+        "type":  "single",
+        "title":  "【题库增补·二层安全】关于端口安全违规处理动作的描述，正确的是（ ）。",
+        "options":  [
+                        "A. protect 丢弃违规报文，且不产生告警",
+                        "B. restrict 会把接口置为 error-down 状态",
+                        "C. shutdown 只丢弃违规报文，接口保持 up",
+                        "D. 三种动作都会产生告警并关闭接口"
+                    ],
+        "answer":  "A",
+        "explanation":  "【考点：protect / restrict / shutdown 区别】\nprotect：丢弃违规 MAC 的报文，不告警。\nrestrict：丢弃违规报文并告警，接口保持 up。\nshutdown：接口被置为 error-down，同时告警，需要手工或自动恢复。\nB 把 restrict 说成关闭接口，错。\nC 把 shutdown 说成只丢包，错。\nD 过于笼统，错。\n所以选 A。",
+        "difficulty":  3
+    },
+    {
+        "subject":  "软考网络工程师",
+        "domain":  "路由与交换技术",
+        "type":  "single",
+        "title":  "【题库增补·二层安全】接口配置如下，已经学到两台 PC 的粘性 MAC，此时在该接口下通过 Hub 又接入第三台 PC。\ninterface GigabitEthernet0/0/5\n port-security enable\n port-security max-mac-num 2\n port-security mac-address sticky\n port-security protect-action protect\n则（ ）。",
+        "options":  [
+                        "A. 接口立即被置为 error-down，原有两台 PC 也断网",
+                        "B. 第三台 PC 的报文被丢弃且不告警，原有两台 PC 继续通信",
+                        "C. 第三台 PC 的 MAC 被学习，最早学到的 MAC 被删除",
+                        "D. 第三台 PC 的报文被正常转发，只产生告警"
+                    ],
+        "answer":  "B",
+        "explanation":  "【考点：max-mac-num 与 protect 动作】\n最大安全 MAC 数为 2，已被两条粘性 MAC 占满，第三个 MAC 属于违规。动作为 protect，所以只丢弃第三台的报文，不告警，接口保持 up，其他两台不受影响。\nA 是 shutdown 的行为。\nC 安全 MAC 不会因为新 MAC 出现而挤掉旧表项。\nD 是 restrict 的行为的一部分，但 restrict 也会丢弃报文，并非正常转发。",
+        "difficulty":  4
+    },
+    {
+        "subject":  "软考网络工程师",
+        "domain":  "路由与交换技术",
+        "type":  "single",
+        "title":  "【题库增补·二层安全】保存配置并重启设备后，端口安全产生的下列表项中仍会保留的是（ ）。",
+        "options":  [
+                        "A. 普通动态 MAC 表项",
+                        "B. 安全动态（secure dynamic）MAC 表项",
+                        "C. 粘性（sticky）MAC 表项",
+                        "D. 因漂移被删除的 MAC 表项"
+                    ],
+        "answer":  "C",
+        "explanation":  "【考点：粘性 MAC】\n粘性 MAC 会以配置形式保存，不会老化，保存配置后重启仍然存在，适合固定终端的绑定。\n安全动态 MAC 重启后丢失，需要重新学习。普通动态 MAC 表项同样在重启后丢失。\nD 已经被删除，重启后不会恢复。\n所以选 C。",
+        "difficulty":  3
+    },
+    {
+        "subject":  "软考网络工程师",
+        "domain":  "路由与交换技术",
+        "type":  "single",
+        "title":  "【题库增补·二层安全】交换机日志频繁提示同一个 MAC 地址在 GigabitEthernet0/0/1 与 GigabitEthernet0/0/2 之间来回学习（MAC 地址漂移），最可能的原因是（ ）。",
+        "options":  [
+                        "A. 路由表中存在重复路由",
+                        "B. DHCP 地址池耗尽",
+                        "C. 端口安全 max-mac-num 配置过小",
+                        "D. 网络中存在二层环路，或同一 MAC 同时出现在两个接口"
+                    ],
+        "answer":  "D",
+        "explanation":  "【考点：MAC 地址漂移】\n正常情况下一个 MAC 只会稳定出现在一个接口。若同一 MAC 的报文从不同接口交替到达，说明存在二层环路（报文被环路回灌），或者存在 MAC 仿冒、冗余链路接错等情况。\nA 路由问题在三层，不会改变二层 MAC 表。\nB 地址池耗尽表现为获取不到地址，不会造成漂移。\nC max-mac-num 太小会导致违规，而不是 MAC 来回迁移。\n处理方法：先排查并消除环路，再视情况配置漂移检测、接口 MAC 学习优先级等。",
+        "difficulty":  4
+    },
+    {
+        "subject":  "软考网络工程师",
+        "domain":  "路由与交换技术",
+        "type":  "single",
+        "title":  "【题库增补·二层安全】风暴抑制（storm control）典型针对的三类流量是（ ）。",
+        "options":  [
+                        "A. 广播、组播、未知单播",
+                        "B. 广播、组播、已知单播",
+                        "C. 广播、已知单播、OSPF 报文",
+                        "D. 仅广播"
+                    ],
+        "answer":  "A",
+        "explanation":  "【考点：风暴抑制对象】\n广播、组播和未知单播（目的 MAC 不在 MAC 表中）都会在 VLAN 内泛洪，环路或攻击时容易形成风暴，因此是风暴抑制的典型对象。\n已知单播只转发到明确的出接口，不会泛洪，不在典型三类之内，所以 B、C 错。\nD 只覆盖广播，不完整。",
+        "difficulty":  3
+    },
+    {
+        "subject":  "软考网络工程师",
+        "domain":  "路由与交换技术",
+        "type":  "single",
+        "title":  "【题库增补·二层安全】某千兆接口按带宽百分比配置广播风暴抑制，阈值为 5%，则该接口每秒最多允许通过的广播流量约为（ ）。",
+        "options":  [
+                        "A. 5 Mbit/s",
+                        "B. 500 Mbit/s",
+                        "C. 5 Gbit/s",
+                        "D. 50 Mbit/s"
+                    ],
+        "answer":  "D",
+        "explanation":  "【考点：风暴抑制阈值计算】\n千兆接口速率为 1000 Mbit/s，5% 即 1000 × 5% = 50 Mbit/s。\nA 是按 0.5% 算出的结果。B 是 50%。C 超过了接口自身带宽，不可能。\n超过阈值的广播流量会被丢弃，或按配置的动作处理。",
+        "difficulty":  3
+    },
+    {
+        "subject":  "软考网络工程师",
+        "domain":  "路由与交换技术",
+        "type":  "single",
+        "title":  "【题库增补·二层安全】关于 IEEE 802.1X，下列说法正确的是（ ）。",
+        "options":  [
+                        "A. 它工作在网络层，使用 IP 封装认证信息",
+                        "B. 它是基于端口的访问控制，客户端与接入设备之间用 EAPOL 传递认证信息，认证通过前端口只放行 EAPOL 报文",
+                        "C. 认证服务器必须是 DHCP 服务器",
+                        "D. 认证通过前端口放行所有业务流量，认证通过后才限速"
+                    ],
+        "answer":  "B",
+        "explanation":  "【考点：802.1X 简述】\n802.1X 是基于端口的网络访问控制，涉及三种角色：客户端（申请者）、接入设备（认证者）、认证服务器（通常是 RADIUS 服务器）。客户端与接入设备之间使用 EAPOL，认证通过前受控端口关闭，只放行 EAPOL。\nA 错：它工作在二层，不依赖 IP。\nC 错：认证服务器通常是 RADIUS，不是 DHCP。\nD 错：认证前业务流量不放行。",
+        "difficulty":  3
+    },
+    {
+        "subject":  "软考网络工程师",
+        "domain":  "路由与交换技术",
+        "type":  "single",
+        "title":  "【题库增补·二层安全】交换机全局配置了 stp bpdu-protection，接口 GigabitEthernet0/0/7 配置为边缘端口（stp edged-port enable）。若有人在该接口私接了一台交换机并发送 BPDU，则（ ）。",
+        "options":  [
+                        "A. 该接口变为根端口，参与根桥选举",
+                        "B. 该接口忽略 BPDU，继续作为边缘端口转发",
+                        "C. 该接口被立即关闭（error-down）",
+                        "D. 该接口自动恢复为非边缘端口并参与 STP 计算"
+                    ],
+        "answer":  "C",
+        "explanation":  "【考点：BPDU 保护与边缘端口】\n边缘端口连接终端，本不应收到 BPDU。启用 BPDU 保护后，边缘端口一旦收到 BPDU，就会被关闭，并产生告警，需要管理员处理或配置自动恢复。\nA 错：没有 BPDU 保护时，边缘端口收到 BPDU 会失去边缘属性并参与 STP 计算，不一定成为根端口；启用 BPDU 保护后端口直接被关闭。\nB 错：保护机制正是要避免继续使用边缘端口属性。\nD 错：这是没有启用 BPDU 保护时的表现（边缘端口收到 BPDU 会恢复为普通端口参与 STP 计算），而不是本题情形。",
+        "difficulty":  3
+    },
+    {
+        "subject":  "软考网络工程师",
+        "domain":  "路由与交换技术",
+        "type":  "single",
+        "title":  "【题库增补·二层安全】关于根保护（root protection）与环路保护（loop protection），下列说法正确的是（ ）。",
+        "options":  [
+                        "A. 根保护配置在指定端口上，环路保护配置在根端口或 Alternate 端口上",
+                        "B. 根保护配置在根端口上，环路保护配置在指定端口上",
+                        "C. 二者都只能配置在边缘端口上",
+                        "D. 根保护用于抑制广播风暴，环路保护用于阻止边缘端口收到 BPDU"
+                    ],
+        "answer":  "A",
+        "explanation":  "【考点：STP 根保护与环路保护】\n根保护：配置在指定端口，防止下游设备凭更优的 BPDU 抢占根桥位置。端口收到更优 BPDU 时进入 Discarding，一段时间内没有再收到后恢复。\n环路保护：配置在根端口或 Alternate 端口，防止因链路拥塞或单向链路导致 BPDU 收不到而使阻塞端口错误转发形成环路。\nB 把二者位置说反。\nC 错：二者都不配置在边缘端口上。\nD 错：风暴抑制属于 storm control，阻止边缘端口收 BPDU 是 BPDU 保护的功能。",
+        "difficulty":  5
+    }
+]

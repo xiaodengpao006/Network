@@ -1,0 +1,302 @@
+[
+  {
+    "subject": "软考网络工程师",
+    "domain": "计算机网络基础",
+    "type": "single",
+    "title": "【题库增补·FCAPS】网络管理的 FCAPS 模型中，字母 A 对应的管理功能是（ ）。",
+    "options": [
+      "A. 计费管理",
+      "B. 审计管理",
+      "C. 可用性管理",
+      "D. 授权管理"
+    ],
+    "answer": "A",
+    "explanation": "【考点：FCAPS 五大管理功能】\nFCAPS 依次是 Fault（故障）、Configuration（配置）、Accounting（计费）、Performance（性能）、Security（安全）。A 即 Accounting，对应计费管理，负责统计资源使用情况并据此核算费用。\nB 错：审计属于安全管理中的日志审计工作，不是 FCAPS 单列的一项。\nC 错：可用性通常是性能或故障管理关注的指标，不是 FCAPS 的字母。\nD 错：授权属于安全管理的内容。",
+    "difficulty": 1
+  },
+  {
+    "subject": "软考网络工程师",
+    "domain": "计算机网络基础",
+    "type": "single",
+    "title": "【题库增补·FCAPS】管理员通过网管系统周期性采集各接口的带宽利用率、时延和丢包率，并绘制趋势图用于容量规划，这项工作属于 FCAPS 中的（ ）。",
+    "options": [
+      "A. 故障管理",
+      "B. 配置管理",
+      "C. 性能管理",
+      "D. 安全管理"
+    ],
+    "answer": "C",
+    "explanation": "【考点：性能管理的典型工作】\n性能管理负责采集利用率、时延、丢包率、吞吐量等指标，分析趋势并支撑容量规划，所以选 C。\nA 错：故障管理关注告警、故障定位与恢复，不做长期趋势统计。\nB 错：配置管理关注设备配置的下发、备份与版本管理。\nD 错：安全管理关注访问控制、认证授权与日志审计。",
+    "difficulty": 3
+  },
+  {
+    "subject": "软考网络工程师",
+    "domain": "计算机网络基础",
+    "type": "single",
+    "title": "【题库增补·FCAPS】下列关于 FCAPS 各管理功能的说法中，错误的是（ ）。",
+    "options": [
+      "A. 配置管理包括设备配置的备份与版本恢复",
+      "B. 安全管理包括访问控制与日志审计",
+      "C. 计费管理负责记录资源使用情况并统计费用",
+      "D. 故障管理只负责事后修复，不包括告警监测与故障定位"
+    ],
+    "answer": "D",
+    "explanation": "【考点：FCAPS 各功能的工作范围】\nD 错：故障管理的典型工作正是告警的收集与监测、故障定位与隔离、故障恢复和记录，并不只是事后修复。\nA 对：配置备份、版本恢复属于配置管理。\nB 对：访问控制、认证授权、日志审计属于安全管理。\nC 对：记录使用量、统计费用属于计费管理。",
+    "difficulty": 3
+  },
+  {
+    "subject": "软考网络工程师",
+    "domain": "计算机网络基础",
+    "type": "single",
+    "title": "【题库增补·SNMP】SNMP 代理接收管理站请求报文所使用的 UDP 端口，以及管理站接收 Trap 报文所使用的 UDP 端口，分别是（ ）。",
+    "options": [
+      "A. 161 和 162",
+      "B. 162 和 161",
+      "C. 161 和 514",
+      "D. 69 和 162"
+    ],
+    "answer": "A",
+    "explanation": "【考点：SNMP 端口号】\n代理在 UDP 161 上监听 GetRequest、GetNextRequest、SetRequest 等请求；管理站在 UDP 162 上接收代理主动发来的 Trap。\nB 错：把两个端口颠倒了。\nC 错：514 是 Syslog 使用的 UDP 端口。\nD 错：69 是 TFTP 使用的 UDP 端口。",
+    "difficulty": 2
+  },
+  {
+    "subject": "软考网络工程师",
+    "domain": "计算机网络基础",
+    "type": "single",
+    "title": "【题库增补·SNMP】在 SNMP 体系中，运行在被管设备上、负责响应管理站请求并维护 MIB 数据的角色是（ ）。",
+    "options": [
+      "A. 网络管理站（NMS）",
+      "B. 代理（Agent）",
+      "C. 管理信息库（MIB）",
+      "D. 管理信息结构（SMI）"
+    ],
+    "answer": "B",
+    "explanation": "【考点：SNMP 的组成角色】\n代理（Agent）运行在路由器、交换机等被管设备上，读取本机的被管对象，响应管理站的请求，必要时主动发送 Trap。\nA 错：管理站是发出请求、处理告警的一方。\nC 错：MIB 是被管对象的集合（数据库），不是运行的进程。\nD 错：SMI 规定如何定义和命名被管对象，不负责响应请求。",
+    "difficulty": 2
+  },
+  {
+    "subject": "软考网络工程师",
+    "domain": "计算机网络基础",
+    "type": "single",
+    "title": "【题库增补·SNMP】下列关于 SNMP 各版本的说法中，错误的是（ ）。",
+    "options": [
+      "A. SNMPv1 与 SNMPv2c 使用团体名进行认证，团体名以明文传输",
+      "B. SNMPv3 基于用户的安全模型提供认证与加密",
+      "C. SNMPv2c 在 SNMPv1 基础上增加了 GetBulkRequest 和 InformRequest",
+      "D. SNMPv2c 在 SNMPv1 的基础上增加了报文加密功能"
+    ],
+    "answer": "D",
+    "explanation": "【考点：SNMP v1/v2c/v3 的安全差异】\nD 错：v2c 虽然扩展了操作类型，但安全机制仍沿用团体名，报文不加密；真正提供认证和加密的是 v3。\nA 对：v1、v2c 的团体名随报文明文发送，容易被抓包获取。\nB 对：v3 采用 USM（基于用户的安全模型），支持认证和加密。\nC 对：GetBulk 与 Inform 是 v2c 起新增的操作。",
+    "difficulty": 3
+  },
+  {
+    "subject": "软考网络工程师",
+    "domain": "计算机网络基础",
+    "type": "single",
+    "title": "【题库增补·SNMP】管理站需要从代理一次性读取一张包含数百行的接口表，并希望尽量减少请求与响应的交互次数，最适合使用的操作是（ ）。",
+    "options": [
+      "A. GetRequest",
+      "B. GetNextRequest",
+      "C. GetBulkRequest",
+      "D. SetRequest"
+    ],
+    "answer": "C",
+    "explanation": "【考点：GetBulk 的用途】\nGetBulkRequest 从 SNMPv2c 开始提供，一次请求可以返回多个后续对象，适合读取大表，能明显减少交互次数。\nA 错：GetRequest 需要逐个指定 OID，读大表要发很多次。\nB 错：GetNextRequest 每次只取下一个对象，同样交互次数多。\nD 错：SetRequest 用于修改对象的值，不用于读取。",
+    "difficulty": 3
+  },
+  {
+    "subject": "软考网络工程师",
+    "domain": "计算机网络基础",
+    "type": "single",
+    "title": "【题库增补·SNMP】关于 Trap 与 InformRequest，下列说法正确的是（ ）。",
+    "options": [
+      "A. Trap 是管理站发给代理的通知",
+      "B. InformRequest 从 SNMPv2c 起支持，接收方需回送 Response 确认，未确认可以重发",
+      "C. Trap 报文需要管理站回送确认",
+      "D. SNMPv1 同样支持 InformRequest"
+    ],
+    "answer": "B",
+    "explanation": "【考点：Trap 与 Inform 的区别】\nB 对：Inform 是带确认的告警通知，接收方收到后回 Response，发送方未收到确认可以重发，从 v2c 起提供。\nA 错：Trap 由代理主动发给管理站，方向相反。\nC 错：Trap 是不需要确认的通知，发出后不保证送达，这正是 Inform 出现的原因。\nD 错：SNMPv1 只有 GetRequest、GetNextRequest、SetRequest、GetResponse 和 Trap，没有 Inform。",
+    "difficulty": 5
+  },
+  {
+    "subject": "软考网络工程师",
+    "domain": "计算机网络基础",
+    "type": "single",
+    "title": "【题库增补·Syslog】Syslog 协议默认使用的传输层协议与端口是（ ）。",
+    "options": [
+      "A. UDP 161",
+      "B. UDP 162",
+      "C. UDP 514",
+      "D. UDP 69"
+    ],
+    "answer": "C",
+    "explanation": "【考点：Syslog 端口】\nSyslog 默认使用 UDP 514，设备把日志发给日志服务器。\nA 错：161 是 SNMP 代理接收请求的端口。\nB 错：162 是 SNMP 管理站接收 Trap 的端口。\nD 错：69 是 TFTP 的端口。",
+    "difficulty": 1
+  },
+  {
+    "subject": "软考网络工程师",
+    "domain": "计算机网络基础",
+    "type": "single",
+    "title": "【题库增补·Syslog】Syslog 消息的严重级别采用 0 到 7 共 8 级，数值 3 对应的级别是（ ）。",
+    "options": [
+      "A. Warning",
+      "B. Error",
+      "C. Critical",
+      "D. Notice"
+    ],
+    "answer": "B",
+    "explanation": "【考点：Syslog 严重级别】\n级别由高到低依次为：0 Emergency、1 Alert、2 Critical、3 Error、4 Warning、5 Notice、6 Informational、7 Debug。数值越小越严重，3 对应 Error。\nA 错：Warning 是 4。\nC 错：Critical 是 2。\nD 错：Notice 是 5。",
+    "difficulty": 3
+  },
+  {
+    "subject": "软考网络工程师",
+    "domain": "计算机网络基础",
+    "type": "single",
+    "title": "【题库增补·NetFlow】NetFlow 把具有相同关键字段的报文归为同一条流进行统计，下列属于 NetFlow v5 流关键字段的一组是（ ）。",
+    "options": [
+      "A. 源 IP、目的 IP、源端口、目的端口、协议类型、ToS、入接口",
+      "B. 源 MAC、目的 MAC、VLAN ID、以太网类型、入接口、出接口、帧长",
+      "C. 只有源 IP 与目的 IP",
+      "D. 报文长度、TTL、校验和、标志位、片偏移、选项、填充"
+    ],
+    "answer": "A",
+    "explanation": "【考点：NetFlow 的流与七元组思想】\nNetFlow v5 按源 IP、目的 IP、源端口、目的端口、协议类型、ToS（服务类型）和入接口这七个字段区分一条流，再统计这条流的报文数和字节数。\nB 错：这是二层字段的堆砌，NetFlow v5 的关键字段不以 MAC 为主。\nC 错：只用 IP 对无法区分同一主机对之间的不同应用。\nD 错：这些是 IP 首部中的其他字段，并不是划分流的关键字段。",
+    "difficulty": 4
+  },
+  {
+    "subject": "软考网络工程师",
+    "domain": "计算机网络基础",
+    "type": "single",
+    "title": "【题库增补·RMON】RMON 主要解决的问题是（ ）。",
+    "options": [
+      "A. 把设备日志集中发送到日志服务器保存",
+      "B. 按流导出 IP 流量信息用于计费与分析",
+      "C. 为管理站与代理之间的通信提供认证和加密",
+      "D. 由探针在被管网段本地采集统计数据并按阈值主动上报，减少管理站对 MIB 的持续轮询"
+    ],
+    "answer": "D",
+    "explanation": "【考点：RMON 的作用】\nRMON（远程监视）由探针或设备在本地持续统计网段流量，保存历史数据，并在超过阈值时主动上报，从而避免管理站不停轮询，节省管理流量。\nA 错：这是 Syslog 的作用。\nB 错：这是 NetFlow 的作用。\nC 错：认证与加密是 SNMPv3 的安全机制，与 RMON 无关。",
+    "difficulty": 3
+  },
+  {
+    "subject": "软考网络工程师",
+    "domain": "计算机网络基础",
+    "type": "single",
+    "title": "【题库增补·排错命令】在 Windows 主机上 ping 一台 Windows 服务器，收到如下回复：\n来自 10.2.2.2 的回复: 字节=32 时间=12ms TTL=124\n已知服务器发出应答报文时的初始 TTL 为 128，则应答报文在返回途中经过的路由器数量是（ ）。",
+    "options": [
+      "A. 3 台",
+      "B. 4 台",
+      "C. 124 台",
+      "D. 128 台"
+    ],
+    "answer": "B",
+    "explanation": "【考点：由 ping 回复的 TTL 推算跳数】\n每经过一台路由器，TTL 减 1。128 - 124 = 4，所以中间经过 4 台路由器。\nA 错：若经过 3 台，TTL 应为 125。\nC 错：124 是到达时剩余的 TTL，不是路由器数量。\nD 错：128 是初始 TTL，若按 128 台计算会使 TTL 减为 0 而被丢弃。",
+    "difficulty": 3
+  },
+  {
+    "subject": "软考网络工程师",
+    "domain": "计算机网络基础",
+    "type": "single",
+    "title": "【题库增补·排错命令】在主机上执行 tracert 10.9.9.9，结果如下：\n1    <1 ms    <1 ms    <1 ms  192.168.1.1\n2     3 ms     2 ms     3 ms  10.0.0.1\n3     *        *        *     请求超时。\n4     *        *        *     请求超时。\n关于该结果，正确的判断是（ ）。",
+    "options": [
+      "A. 目的主机已关机，所以后续各跳全部超时",
+      "B. 第 3 跳的路由器一定已经宕机",
+      "C. 只能说明第 3 跳起没有收到应答，原因可能是设备不回应 ICMP、被策略过滤、路由缺失或链路故障，需继续排查",
+      "D. 本机 DNS 配置错误导致后续各跳超时"
+    ],
+    "answer": "C",
+    "explanation": "【考点：tracert 每跳判读】\ntracert 靠逐跳增加 TTL 并接收 ICMP 超时报文来发现路径。出现 * 只表示这一跳没有按时返回应答，原因有多种：设备禁止回应 ICMP、防火墙过滤、回程路由缺失、链路中断等，需要结合第 2 跳之后的设备继续排查，所以选 C。\nA 错：目的主机是否在线无法从中间跳超时推出。\nB 错：“一定宕机”过于绝对，设备可能只是不回应。\nD 错：这里直接使用了 IP 地址，没有涉及域名解析，且前两跳已正常显示。",
+    "difficulty": 4
+  },
+  {
+    "subject": "软考网络工程师",
+    "domain": "计算机网络基础",
+    "type": "single",
+    "title": "【题库增补·排错命令】某主机执行 ipconfig /all，部分输出如下：\nDHCP 已启用 . . . . . : 是\n自动配置 IPv4 地址 . . : 169.254.37.8(首选)\n子网掩码 . . . . . . . : 255.255.0.0\n默认网关 . . . . . . . :\n关于该主机的情况，最合理的判断是（ ）。",
+    "options": [
+      "A. 主机没有收到 DHCP 服务器的应答，使用了自动私有地址，应优先排查到 DHCP 服务器的连通性",
+      "B. 该地址是 DHCP 服务器分配的正常地址",
+      "C. 该地址是管理员手工配置的静态地址",
+      "D. 该主机已经获得合法公网地址，可以直接访问 Internet"
+    ],
+    "answer": "A",
+    "explanation": "【考点：ipconfig /all 判读与 APIPA】\n169.254.0.0/16 是 Windows 在 DHCP 获取失败后自动配置的自动私有 IP 地址，同时没有默认网关，只能与同一链路上的同类主机通信。应检查链路、VLAN、DHCP 服务器或 DHCP 中继是否可达。\nB 错：DHCP 服务器分配的地址来自它的地址池，不会是 169.254 开头的地址。\nC 错：输出写的是“自动配置”，不是手工配置。\nD 错：169.254 开头不是公网地址，且没有网关，无法访问 Internet。",
+    "difficulty": 3
+  },
+  {
+    "subject": "软考网络工程师",
+    "domain": "计算机网络基础",
+    "type": "single",
+    "title": "【题库增补·排错命令】在 Web 服务器上执行 netstat -an，部分输出如下：\nTCP    0.0.0.0:80           0.0.0.0:0             LISTENING\nTCP    192.168.1.10:80      192.168.1.50:51234    ESTABLISHED\nTCP    192.168.1.10:80      192.168.1.51:49800    TIME_WAIT\n下列对输出的判读中，正确的是（ ）。",
+    "options": [
+      "A. 80 端口当前没有任何服务监听",
+      "B. 两个客户端都处于 ESTABLISHED 状态，正在传输数据",
+      "C. TIME_WAIT 表示 192.168.1.51 的 SYN 报文没有得到响应",
+      "D. 本机 80 端口处于监听状态，当前有 1 个已建立的连接，另有 1 个已关闭、正在等待超时回收的连接"
+    ],
+    "answer": "D",
+    "explanation": "【考点：netstat -an 的连接状态】\nLISTENING 表示端口在等待连接；ESTABLISHED 表示连接已建立；TIME_WAIT 表示连接已经关闭，主动关闭的一方要再保留一段时间（2MSL），以保证对端收到最后的 ACK 并让残留报文消失。所以 D 正确。\nA 错：第一行明确显示 80 端口在 LISTENING。\nB 错：只有 192.168.1.50 是 ESTABLISHED，另一条是 TIME_WAIT。\nC 错：SYN 发出后未得到应答对应的是客户端的 SYN_SENT 状态，与 TIME_WAIT 无关。",
+    "difficulty": 4
+  },
+  {
+    "subject": "软考网络工程师",
+    "domain": "计算机网络基础",
+    "type": "single",
+    "title": "【题库增补·Wireshark】下列关于 Wireshark 过滤器的说法中，错误的是（ ）。",
+    "options": [
+      "A. 捕获过滤器使用 BPF 语法，在抓包开始前设置，不匹配的报文不会被保存",
+      "B. 显示过滤器用于对已捕获的报文做进一步筛选，不显示的报文并没有被删除",
+      "C. net 192.168.1.0/24 and port 80 是合法的捕获过滤器表达式",
+      "D. 显示过滤器 ip.addr == 10.1.1.1 可以原样填入捕获过滤器框中使用"
+    ],
+    "answer": "D",
+    "explanation": "【考点：显示过滤器与捕获过滤器的区别】\nD 错：显示过滤器与捕获过滤器是两套语法。捕获过滤器（BPF）写法是 host 10.1.1.1，而 ip.addr == 10.1.1.1 是显示过滤器语法，填入捕获过滤器框会报语法错误。\nA 对：捕获过滤器在抓包前生效，决定哪些报文被保存。\nB 对：显示过滤器只改变显示，不丢弃数据。\nC 对：net、port 和 and 都是 BPF 的合法关键字。",
+    "difficulty": 4
+  },
+  {
+    "subject": "软考网络工程师",
+    "domain": "计算机网络基础",
+    "type": "single",
+    "title": "【题库增补·Wireshark】要在 Wireshark 中只显示 TCP 三次握手的第一个报文（纯 SYN 请求，不含 SYN+ACK），应使用的显示过滤器是（ ）。",
+    "options": [
+      "A. tcp.flags.syn == 1",
+      "B. tcp.flags.syn == 1 && tcp.flags.ack == 0",
+      "C. tcp.flags.syn == 1 || tcp.flags.ack == 0",
+      "D. tcp.port == syn"
+    ],
+    "answer": "B",
+    "explanation": "【考点：用显示过滤器识别握手报文】\n第一次握手只置 SYN 位，ACK 位为 0；第二次握手同时置 SYN 和 ACK。因此要筛出纯 SYN 必须同时要求 syn 为 1、ack 为 0，选 B。\nA 错：这样会把 SYN+ACK 也显示出来。\nC 错：使用了“或”，所有 SYN 报文（包括 SYN+ACK）和所有 ACK 位为 0 的报文都会显示，不是只显示纯 SYN。\nD 错：tcp.port 用于端口号，不是标志位名称，表达式无效。",
+    "difficulty": 4
+  },
+  {
+    "subject": "软考网络工程师",
+    "domain": "计算机网络基础",
+    "type": "single",
+    "title": "【题库增补·Wireshark】在 Wireshark 中看到如下 TCP 报文序列：\n1  10.1.1.10 → 10.1.1.20  49152 → 80 [SYN] Seq=0\n2  10.1.1.20 → 10.1.1.10  80 → 49152 [SYN, ACK] Seq=0 Ack=1\n3  10.1.1.10 → 10.1.1.20  49152 → 80 [ACK] Seq=1 Ack=1\n4  10.1.1.10 → 10.1.1.20  [TCP Retransmission] 49152 → 80 [PSH, ACK] Seq=1 Ack=1\n5  10.1.1.20 → 10.1.1.10  80 → 49152 [RST, ACK]\n对该序列最准确的判读是（ ）。",
+    "options": [
+      "A. 三次握手失败，服务器对 SYN 回复了 RST",
+      "B. 连接已通过 FIN 报文正常关闭",
+      "C. 三次握手已完成，客户端发送的数据因没有得到确认而重传，之后服务器发送 RST 终止了连接",
+      "D. 客户端发送 RST，是它主动放弃了连接"
+    ],
+    "answer": "C",
+    "explanation": "【考点：从报文判断握手、重传与 RST】\n前三个报文依次是 SYN、SYN+ACK、ACK，说明三次握手成功。第 4 个报文被标为 TCP Retransmission，是客户端对同一数据（Seq=1）的重传，说明之前的数据没有被确认。第 5 个报文由服务器（10.1.1.20）发出，带 RST，表示异常终止连接。\nA 错：服务器对 SYN 的回复是 SYN+ACK，不是 RST。\nB 错：序列中没有 FIN 报文。\nD 错：RST 的源地址是 10.1.1.20，即服务器，而不是客户端。",
+    "difficulty": 5
+  },
+  {
+    "subject": "软考网络工程师",
+    "domain": "计算机网络基础",
+    "type": "single",
+    "title": "【题库增补·Wireshark】抓包分析 DHCP 的 DORA 四步交互，下列说法中错误的是（ ）。",
+    "options": [
+      "A. ACK 报文由客户端发送给服务器，用于确认租约",
+      "B. Discover 报文通常以广播方式发送，源 IP 为 0.0.0.0，目的 IP 为 255.255.255.255，UDP 端口为 68 到 67",
+      "C. Offer 报文由服务器发出，携带向客户端建议分配的 IP 地址",
+      "D. Request 报文由客户端发出，表示选择并请求使用某个服务器提供的地址"
+    ],
+    "answer": "A",
+    "explanation": "【考点：DHCP DORA 过程】\nDORA 即 Discover、Offer、Request、ACK。A 错：ACK 是服务器发给客户端的，表示同意这次分配并确认租约，不是客户端发出的。\nB 对：客户端还没有地址，用 0.0.0.0 作源，广播到 255.255.255.255，客户端端口 68，服务器端口 67。\nC 对：Offer 由服务器回应 Discover，携带建议地址等参数。\nD 对：Request 由客户端发出，表示选定某个 Offer 并请求该地址。",
+    "difficulty": 4
+  }
+]

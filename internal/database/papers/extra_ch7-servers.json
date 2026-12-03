@@ -1,0 +1,302 @@
+[
+  {
+    "subject": "软考网络工程师",
+    "domain": "计算机网络基础",
+    "type": "single",
+    "title": "【题库增补·Linux文件权限】在 Linux 中对脚本执行 `chmod 754 run.sh` 后，`ls -l` 显示该文件的权限字段应为（ ）。",
+    "options": [
+      "A. -rwxr-xr--",
+      "B. -rwxr-xr-x",
+      "C. -rwxr--r--",
+      "D. -rw-r-xr-x"
+    ],
+    "answer": "A",
+    "explanation": "【考点：chmod 数字权限换算】\n数字权限按属主、属组、其他用户三组书写，r=4、w=2、x=1。7=4+2+1=rwx，5=4+1=r-x，4=r--，所以 754 对应 rwxr-xr--，前面的 - 表示普通文件。\nA 正确。\nB 是 755，其他用户多了 x。\nC 是 744，属组少了 x。\nD 是 655，属主少了 x，其他用户多了 x。",
+    "difficulty": 1
+  },
+  {
+    "subject": "软考网络工程师",
+    "domain": "计算机网络基础",
+    "type": "single",
+    "title": "【题库增补·umask默认权限】某 Linux 服务器当前 umask 值为 027，此时新建一个目录，其默认权限显示为（ ）。",
+    "options": [
+      "A. drwxr-xr-x",
+      "B. drwxr-x---",
+      "C. drwxr-----",
+      "D. drwxrwx---"
+    ],
+    "answer": "B",
+    "explanation": "【考点：umask 与新建目录默认权限】\n新建目录的初始权限为 777，新建普通文件的初始权限为 666，再把 umask 中为 1 的位去掉。目录：777 去掉 027 的位，属主保留 7，属组 7 去掉 2 得 5，其他用户 7 去掉 7 得 0，结果 750，即 drwxr-x---。（同一 umask 下新建文件为 640。）\nB 正确。\nA 是 755，对应 umask 022。\nC 是 740，属组没有 x，目录将无法进入，不是 027 的结果。\nD 是 770，对应 umask 007。",
+    "difficulty": 3
+  },
+  {
+    "subject": "软考网络工程师",
+    "domain": "计算机网络基础",
+    "type": "single",
+    "title": "【题库增补·ss查看监听端口】管理员在某服务器上执行 `ss -tlnp`，看到如下监听信息，下列判断正确的是（ ）。\nState  Recv-Q Send-Q Local Address:Port Peer Address:Port\nLISTEN 0      128    0.0.0.0:22         0.0.0.0:*\nLISTEN 0      128    127.0.0.1:3306     0.0.0.0:*",
+    "options": [
+      "A. 3306 端口在所有 IPv4 地址上监听，远程主机可直接连接",
+      "B. 22 端口只绑定在回环地址上，远程主机无法使用 SSH",
+      "C. 3306 端口只绑定在 127.0.0.1 上，只有本机进程能直接访问",
+      "D. 命令中的 -t 表示只显示 UDP 套接字，所以两行都是 UDP 监听"
+    ],
+    "answer": "C",
+    "explanation": "【考点：ss 命令参数与监听地址解读】\n`ss -tlnp` 中 -t 表示 TCP，-l 表示只显示监听状态，-n 表示不解析名称而显示数字，-p 表示显示所属进程。本地地址 0.0.0.0 表示监听本机所有 IPv4 地址，127.0.0.1 表示只监听回环地址。\nC 正确：3306 只绑定 127.0.0.1，外部主机无法直接连接。\nA 错误：3306 绑定的是 127.0.0.1，不是 0.0.0.0。\nB 错误：22 端口绑定 0.0.0.0，对外可达。\nD 错误：-t 是 TCP，UDP 对应 -u。",
+    "difficulty": 3
+  },
+  {
+    "subject": "软考网络工程师",
+    "domain": "计算机网络基础",
+    "type": "single",
+    "title": "【题库增补·systemctl服务管理】下列关于 `systemctl` 命令的说法中，错误的是（ ）。",
+    "options": [
+      "A. `systemctl status sshd` 可以查看 sshd 服务当前的运行状态",
+      "B. `systemctl restart sshd` 会先停止服务再重新启动",
+      "C. `systemctl enable --now sshd` 既设置开机自启又立即启动服务",
+      "D. `systemctl enable sshd` 会立即启动 sshd 服务"
+    ],
+    "answer": "D",
+    "explanation": "【考点：systemctl 的 start 与 enable 区别】\n`start` 管的是当前这一次运行，`enable` 管的是开机是否自动启动，两者互相独立。单独执行 `enable` 只建立开机自启的链接，不会马上启动服务；要同时做到，用 `enable --now`，或另外执行 `start`。\n本题选错误项，D 错误。\nA 正确，status 用于查看状态。\nB 正确，restart 即停止后再启动。\nC 正确，--now 让 enable 同时立即启动服务。",
+    "difficulty": 2
+  },
+  {
+    "subject": "软考网络工程师",
+    "domain": "计算机网络基础",
+    "type": "single",
+    "title": "【题库增补·iptables默认策略】某 Linux 主机执行 `iptables -L INPUT -n --line-numbers` 得到如下输出，此时外部主机新发起一个到本机 TCP 80 端口的连接，结果是（ ）。\nChain INPUT (policy DROP)\nnum  target  prot opt source     destination\n1    ACCEPT  tcp  --  0.0.0.0/0  0.0.0.0/0   tcp dpt:22\n2    ACCEPT  all  --  0.0.0.0/0  0.0.0.0/0   ctstate RELATED,ESTABLISHED",
+    "options": [
+      "A. 不匹配任何规则，按链的默认策略 DROP 被丢弃",
+      "B. 匹配第 1 条规则被放行",
+      "C. 匹配第 2 条规则被放行",
+      "D. 被 REJECT 并向对方返回 ICMP 端口不可达报文"
+    ],
+    "answer": "A",
+    "explanation": "【考点：iptables 规则匹配顺序与默认策略】\niptables 对数据包从上到下依次匹配链中的规则，命中即执行动作；一条都没命中，则执行链的默认策略（policy）。本例 INPUT 链策略为 DROP。\nA 正确：新建的 80 端口连接不是 22 端口，也不属于已建立或相关连接，两条规则都不命中，被默认策略丢弃，对方得不到任何回应。\nB 错误：第 1 条只放行目的端口 22 的 TCP 报文。\nC 错误：第 2 条只放行已建立或相关的连接，新连接状态为 NEW。\nD 错误：DROP 是静默丢弃，不会回应；回应 ICMP 不可达的是 REJECT。",
+    "difficulty": 4
+  },
+  {
+    "subject": "软考网络工程师",
+    "domain": "计算机网络基础",
+    "type": "single",
+    "title": "【题库增补·iptables源地址转换】Linux 网关使用 `iptables -t nat -A ... -j MASQUERADE` 让内网主机共享公网地址上网，该规则应添加在（ ）。",
+    "options": [
+      "A. filter 表的 INPUT 链",
+      "B. nat 表的 POSTROUTING 链",
+      "C. nat 表的 PREROUTING 链",
+      "D. filter 表的 OUTPUT 链"
+    ],
+    "answer": "B",
+    "explanation": "【考点：iptables 表与链的作用】\n源地址转换（SNAT 或 MASQUERADE）要在数据包路由决策之后、从出口接口发出之前修改源地址，所以放在 nat 表的 POSTROUTING 链。\nB 正确。\nA 错误：filter 表只做过滤，不做地址转换，INPUT 链处理发往本机的报文。\nC 错误：PREROUTING 用于路由前的目的地址转换（DNAT），例如端口映射。\nD 错误：filter 表的 OUTPUT 链用于过滤本机产生的报文，同样不做 NAT。",
+    "difficulty": 3
+  },
+  {
+    "subject": "软考网络工程师",
+    "domain": "计算机网络基础",
+    "type": "single",
+    "title": "【题库增补·firewalld区域】firewalld 预定义区域中，drop 区域与 block 区域的区别是（ ）。",
+    "options": [
+      "A. drop 区域放行所有入站流量，block 区域拒绝所有入站流量",
+      "B. drop 区域拒绝入站并回送 ICMP 禁止消息，block 区域静默丢弃",
+      "C. drop 区域直接丢弃入站数据包且不作回应，block 区域拒绝入站并回送 icmp-host-prohibited 类消息",
+      "D. 两者都完全信任来自该区域的流量，区别只是区域名称不同"
+    ],
+    "answer": "C",
+    "explanation": "【考点：firewalld 区域】\nfirewalld 把网络接口或源地址划入不同区域，每个区域有自己的信任级别。drop 区域丢弃全部入站数据包，不给任何回应，只允许出站连接；block 区域同样不允许入站新连接，但会回复 icmp-host-prohibited（IPv6 为 icmp6-adm-prohibited）告知对方被拒绝。\nC 正确。\nA 错误：放行全部流量的是 trusted 区域。\nB 把两者说反了。\nD 错误：两者都是限制性最强的区域，而不是信任区域。",
+    "difficulty": 4
+  },
+  {
+    "subject": "软考网络工程师",
+    "domain": "计算机网络基础",
+    "type": "single",
+    "title": "【题库增补·BIND反向解析】在 BIND 中为 192.168.10.0/24 网段建立反向解析区域，区域文件中有记录 `25 IN PTR www.example.com.`。该区域名及该记录的含义是（ ）。",
+    "options": [
+      "A. 区域名为 192.168.10.in-addr.arpa，表示 www.example.com 的 IP 地址是 25",
+      "B. 区域名为 10.168.192.in-addr.arpa，表示 www.example.com 是主机 25 的别名",
+      "C. 区域名为 192.168.10.in-addr.arpa，表示 192.168.10.25 反查得到 www.example.com",
+      "D. 区域名为 10.168.192.in-addr.arpa，表示 192.168.10.25 反查得到 www.example.com"
+    ],
+    "answer": "D",
+    "explanation": "【考点：反向区域命名与 PTR 记录】\n反向区域名由网络号的前三个字节倒序书写后加 `.in-addr.arpa`：192.168.10 倒序为 10.168.192，因此区域名是 10.168.192.in-addr.arpa。区域内记录的名称 25 会补全为 25.10.168.192.in-addr.arpa，即 192.168.10.25；PTR 记录把 IP 地址指向域名，因此是由 192.168.10.25 反查得到 www.example.com（域名末尾的点表示绝对域名）。\nD 正确。\nA、C 错误：区域名没有倒序。A 还把 PTR 的方向弄反。\nB 错误：区域名对，但 PTR 不是别名记录，别名是 CNAME。",
+    "difficulty": 3
+  },
+  {
+    "subject": "软考网络工程师",
+    "domain": "计算机网络基础",
+    "type": "single",
+    "title": "【题库增补·DNS资源记录辨析】下列关于 DNS 资源记录的说法中，错误的是（ ）。",
+    "options": [
+      "A. CNAME 记录把一个别名直接映射为 IPv6 地址",
+      "B. SOA 记录是区域的起始授权记录，每个区域有且仅有一条",
+      "C. MX 记录中的优先级数值越小，该邮件服务器越优先",
+      "D. NS 记录用来指出负责某个区域的权威名称服务器"
+    ],
+    "answer": "A",
+    "explanation": "【考点：DNS 资源记录类型】\nCNAME 记录把别名指向另一个规范域名，而不是直接指向 IP 地址；IPv4 地址用 A 记录，IPv6 地址用 AAAA 记录。本题选错误项，A 错误。\nB 正确：SOA 中含主名称服务器、管理员邮箱、序列号、刷新、重试、过期和最小 TTL 等字段。\nC 正确：MX 的优先级数值越小越优先。\nD 正确：NS 记录说明区域的权威服务器。",
+    "difficulty": 4
+  },
+  {
+    "subject": "软考网络工程师",
+    "domain": "计算机网络基础",
+    "type": "single",
+    "title": "【题库增补·named.conf辅助区域】BIND 的 named.conf 中有如下区域配置，对其理解正确的是（ ）。\nzone \"example.com\" IN {\n    type slave;\n    masters { 192.0.2.1; };\n    file \"slaves/example.com.zone\";\n};",
+    "options": [
+      "A. 本机是 example.com 的主服务器，192.0.2.1 是允许查询的客户端",
+      "B. 本机是 example.com 的辅助服务器，从 192.0.2.1 同步区域数据并保存到指定文件",
+      "C. 本机只把 example.com 的查询转发给 192.0.2.1，本机不保存区域数据",
+      "D. 本机是缓存服务器，只缓存 example.com 的查询结果"
+    ],
+    "answer": "B",
+    "explanation": "【考点：BIND 区域类型】\n`type slave` 表示辅助区域，`masters` 列出提供区域数据的主服务器地址，`file` 指定同步来的区域数据在本机的存放文件。辅助服务器通过区域传送从主服务器取得数据，区域传送使用 TCP 53。较新的 BIND 版本也可写作 secondary 和 primary（version dependent），含义相同。\nB 正确。\nA 错误：主服务器写 `type master`，数据来自本地区域文件。\nC 错误：只转发不存数据的区域类型是 forward。\nD 错误：这里明确保存了区域文件，不是单纯缓存。",
+    "difficulty": 3
+  },
+  {
+    "subject": "软考网络工程师",
+    "domain": "计算机网络基础",
+    "type": "single",
+    "title": "【题库增补·dhcpd.conf配置解读】ISC DHCP 服务器的 dhcpd.conf 中有如下配置，下列说法正确的是（ ）。\nsubnet 192.168.10.0 netmask 255.255.255.0 {\n    range 192.168.10.100 192.168.10.150;\n    option routers 192.168.10.1;\n    option domain-name-servers 192.168.10.2;\n    default-lease-time 600;\n    max-lease-time 7200;\n}\nhost pc1 {\n    hardware ethernet 00:0c:29:aa:bb:cc;\n    fixed-address 192.168.10.20;\n}",
+    "options": [
+      "A. 动态地址池 range 共包含 50 个可分配地址",
+      "B. option routers 用来给客户端指定 DNS 服务器地址",
+      "C. MAC 地址为 00:0c:29:aa:bb:cc 的主机总是获得 192.168.10.20，该地址在动态池范围之外",
+      "D. default-lease-time 600 表示默认租期为 600 分钟"
+    ],
+    "answer": "C",
+    "explanation": "【考点：dhcpd.conf 关键字】\n`host` 段中 `hardware ethernet` 按客户端 MAC 匹配，`fixed-address` 给它固定分配地址，这是 DHCP 地址保留。192.168.10.20 不在 100 到 150 的动态池内，二者互不冲突。\nC 正确。\nA 错误：100 到 150 含两端，共 150-100+1=51 个。\nB 错误：`option routers` 指定默认网关，DNS 服务器用 `option domain-name-servers`。\nD 错误：租期的单位是秒，600 秒即 10 分钟，max-lease-time 7200 秒即 2 小时。",
+    "difficulty": 4
+  },
+  {
+    "subject": "软考网络工程师",
+    "domain": "计算机网络基础",
+    "type": "single",
+    "title": "【题库增补·Apache虚拟主机】Apache 的配置中有如下两段，该配置实现的虚拟主机类型及区分依据是（ ）。\nListen 80\n<VirtualHost *:80>\n    ServerName www.a.com\n    DocumentRoot /var/www/a\n</VirtualHost>\n<VirtualHost *:80>\n    ServerName www.b.com\n    DocumentRoot /var/www/b\n</VirtualHost>",
+    "options": [
+      "A. 基于 IP 的虚拟主机，依据请求的目的 IP 地址区分",
+      "B. 基于端口的虚拟主机，依据请求的目的端口区分",
+      "C. 基于 MAC 的虚拟主机，依据客户端网卡地址区分",
+      "D. 基于域名的虚拟主机，依据 HTTP 请求头中的 Host 字段区分"
+    ],
+    "answer": "D",
+    "explanation": "【考点：Apache 虚拟主机的三种类型】\n两个 VirtualHost 都监听 *:80，IP 和端口相同，只有 ServerName 不同，说明是基于域名（名称）的虚拟主机。Apache 根据浏览器请求头中的 Host 字段，匹配相应的 ServerName 后选择对应 DocumentRoot。\nD 正确。\nA 错误：基于 IP 要写不同的具体 IP 地址。\nB 错误：基于端口要写不同的端口并配合 Listen。\nC 错误：Apache 没有基于客户端 MAC 的虚拟主机方式。",
+    "difficulty": 3
+  },
+  {
+    "subject": "软考网络工程师",
+    "domain": "计算机网络基础",
+    "type": "single",
+    "title": "【题库增补·Active Directory域控制器】在 Windows Server 的活动目录（AD）域环境中，保存域账户数据库并负责验证用户登录的服务器称为（ ）。",
+    "options": [
+      "A. 域控制器",
+      "B. 成员服务器",
+      "C. 独立服务器",
+      "D. 文件服务器"
+    ],
+    "answer": "A",
+    "explanation": "【考点：AD 域与域控制器】\n活动目录域服务（AD DS）保存域内用户、计算机和组等对象。安装 AD DS 角色并把服务器提升为域控制器后，由它对域用户登录进行身份验证并存放目录数据。\nA 正确。\nB 错误：成员服务器已加入域，但不保存域账户数据库。\nC 错误：独立服务器不加入域，使用本地账户。\nD 错误：文件服务器是按用途划分的角色，不负责域身份验证。",
+    "difficulty": 2
+  },
+  {
+    "subject": "软考网络工程师",
+    "domain": "计算机网络基础",
+    "type": "single",
+    "title": "【题库增补·组策略应用顺序】在 AD 域中，同一项设置在多个层级的 GPO 中配置且互相冲突，不做强制和阻止继承设置时，最终生效的是（ ）。",
+    "options": [
+      "A. 本地计算机策略中的设置",
+      "B. 最后应用的、离用户或计算机最近的 OU 上的 GPO 设置",
+      "C. 域级别 GPO 中的设置",
+      "D. 站点级别 GPO 中的设置"
+    ],
+    "answer": "B",
+    "explanation": "【考点：GPO 的处理顺序 LSDOU】\n组策略默认依次按本地（Local）、站点（Site）、域（Domain）、组织单位（OU）的顺序应用，后应用的覆盖先应用的冲突设置，所以默认情况下最靠近对象的 OU 上的设置最终生效。\nB 正确。\nA 错误：本地策略最先应用，优先级最低。\nC、D 错误：域和站点都先于 OU 应用，冲突时被 OU 的设置覆盖。\n补充：对上层 GPO 设置了“强制”或对下层 OU 设置了“阻止继承”时，结果会不同，本题已排除这些情形。",
+    "difficulty": 4
+  },
+  {
+    "subject": "软考网络工程师",
+    "domain": "计算机网络基础",
+    "type": "single",
+    "title": "【题库增补·DHCP服务器授权】某域环境中，管理员在 Windows Server 2016 成员服务器上安装了 DHCP 服务器角色并创建了作用域，但客户端始终无法获得地址，DHCP 管理控制台提示该服务器尚未授权。正确的处理是（ ）。",
+    "options": [
+      "A. 在每台客户端上手动配置静态 DNS 服务器地址",
+      "B. 删除该作用域后重新创建一个相同的作用域",
+      "C. 由具备相应权限的管理员在 Active Directory 中授权该 DHCP 服务器",
+      "D. 关闭服务器上的 Windows 防火墙，DHCP 服务便会自动授权"
+    ],
+    "answer": "C",
+    "explanation": "【考点：域环境中 DHCP 服务器授权】\n在 AD 域中，加入域的 Windows DHCP 服务器必须先在 Active Directory 中授权才会提供服务，这样可以防止未经许可的非法 DHCP 服务器给客户端发地址。授权需要由具备相应权限的管理员在 DHCP 管理控制台中完成。\nC 正确。\nA 错误：配静态 DNS 不能解决服务器未授权的问题。\nB 错误：作用域本身没有问题，重建没有意义。\nD 错误：防火墙与授权无关，关闭防火墙也不会自动授权，还会带来安全风险。",
+    "difficulty": 5
+  },
+  {
+    "subject": "软考网络工程师",
+    "domain": "计算机网络基础",
+    "type": "single",
+    "title": "【题库增补·Windows常用命令】下列 Windows 命令与其作用的对应关系中，错误的是（ ）。",
+    "options": [
+      "A. `gpupdate /force`：强制立即刷新组策略",
+      "B. `ipconfig /flushdns`：清除本机 DNS 解析缓存",
+      "C. `nslookup www.example.com`：查询该域名的 DNS 解析结果",
+      "D. `gpresult /r`：释放并重新获取 DHCP 分配的地址"
+    ],
+    "answer": "D",
+    "explanation": "【考点：Windows 排错命令】\n`gpresult /r` 用来显示组策略的结果集，也就是当前用户和计算机实际应用了哪些策略；重新获取 DHCP 地址要用 `ipconfig /release` 和 `ipconfig /renew`。本题选错误项，D 错误。\nA 正确，`gpupdate /force` 重新应用全部策略。\nB 正确，`ipconfig /flushdns` 清除 DNS 客户端缓存。\nC 正确，`nslookup` 是 DNS 查询工具。",
+    "difficulty": 3
+  },
+  {
+    "subject": "软考网络工程师",
+    "domain": "计算机网络基础",
+    "type": "single",
+    "title": "【题库增补·FTP主动与被动模式】关于 FTP 的工作模式，下列说法正确的是（ ）。",
+    "options": [
+      "A. 被动模式下，客户端发出 PASV 命令，服务器返回一个随机高端口，由客户端主动发起数据连接",
+      "B. 主动模式下，数据连接由客户端使用 20 端口主动向服务器发起",
+      "C. 主动模式下控制连接使用 TCP 20，数据连接使用 TCP 21",
+      "D. 被动模式下数据连接仍固定使用服务器的 20 端口"
+    ],
+    "answer": "A",
+    "explanation": "【考点：FTP 主动模式与被动模式】\nFTP 控制连接固定使用服务器 TCP 21。主动模式下，客户端用 PORT 命令告知自己的端口，由服务器用源端口 20 主动连接客户端，防火墙或 NAT 往往会阻断这条入站连接。被动模式下，客户端发出 PASV，服务器返回自己监听的随机高端口，控制连接和数据连接都由客户端发起，更容易穿越客户端侧防火墙。\nA 正确。\nB 错误：主动模式的数据连接由服务器从 20 端口发起。\nC 错误：控制连接是 21，数据连接才是 20，这里说反了。\nD 错误：被动模式使用服务器的随机高端口，不是固定 20。",
+    "difficulty": 4
+  },
+  {
+    "subject": "软考网络工程师",
+    "domain": "计算机网络基础",
+    "type": "single",
+    "title": "【题库增补·SFTP与FTPS】下列关于 SFTP 与 FTPS 的说法中，正确的是（ ）。",
+    "options": [
+      "A. SFTP 是在 FTP 之上叠加 SSL/TLS 加密的协议",
+      "B. SFTP 基于 SSH 协议，通常只用 TCP 22 一个端口；FTPS 是在 FTP 上增加 SSL/TLS 保护",
+      "C. FTPS 基于 SSH 协议，通常使用 TCP 22 端口",
+      "D. SFTP 与 FTPS 都以明文传输用户名和口令，区别只在于端口号"
+    ],
+    "answer": "B",
+    "explanation": "【考点：SFTP 与 FTPS 的区别】\nSFTP 是 SSH 文件传输协议，运行在 SSH 之上，命令和数据都在同一条加密通道里，通常只需 TCP 22。FTPS 是传统 FTP 加上 SSL/TLS 加密，仍保留 FTP 的控制连接和数据连接结构（显式模式通常用 21，隐式模式常见 990，version dependent）。两者名字相似，但不是同一种协议。\nB 正确。\nA 错误：这描述的是 FTPS，不是 SFTP。\nC 错误：基于 SSH 的是 SFTP。\nD 错误：两者都是加密传输。",
+    "difficulty": 5
+  },
+  {
+    "subject": "软考网络工程师",
+    "domain": "计算机网络基础",
+    "type": "single",
+    "title": "【题库增补·国产操作系统内核】统信 UOS、麒麟等国产桌面和服务器操作系统，其内核基础是（ ）。",
+    "options": [
+      "A. Windows NT 内核",
+      "B. UNIX System V 商业内核",
+      "C. Linux 内核",
+      "D. MS-DOS 内核"
+    ],
+    "answer": "C",
+    "explanation": "【考点：国产操作系统概念】\n统信 UOS、麒麟等国产操作系统都基于 Linux 内核发展而来，因此文件权限、服务管理、网络配置等运维思路与 Linux 相同。\nC 正确。\nA 错误：Windows NT 是微软系统的内核。\nB 错误：System V 是商业 UNIX 的一支，不是这些国产系统的基础。\nD 错误：MS-DOS 是早期单任务字符界面系统。",
+    "difficulty": 1
+  },
+  {
+    "subject": "软考网络工程师",
+    "domain": "计算机网络基础",
+    "type": "single",
+    "title": "【题库增补·国产Linux发行版运维】下列关于国产 Linux 类操作系统（如统信 UOS、麒麟）运维管理的说法中，错误的是（ ）。",
+    "options": [
+      "A. 文件和目录的访问控制仍使用 rwx 权限模型，可用 chmod、chown 修改",
+      "B. 可以在终端中使用 `ip addr`、`ip route` 等命令查看网络配置",
+      "C. 沿用 Linux 的目录结构，配置文件主要保存在 /etc 下",
+      "D. 因为是国产系统，不能使用命令行终端，只能通过图形界面管理"
+    ],
+    "answer": "D",
+    "explanation": "【考点：国产操作系统的管理思路】\n这类系统基于 Linux 内核，管理思路与 Linux 相同：有终端命令行，权限用 rwx 模型，配置文件主要放在 /etc 下，网络用 `ip` 等命令查看。命令行是基本的运维手段，图形界面只是补充。本题选错误项，D 错误。\nA、B、C 都符合 Linux 的通用做法，说法正确。",
+    "difficulty": 3
+  }
+]

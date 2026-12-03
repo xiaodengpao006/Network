@@ -1,0 +1,302 @@
+[
+    {
+        "subject":  "软考网络工程师",
+        "domain":  "路由与交换技术",
+        "type":  "single",
+        "title":  "【题库增补·VRRP与BFD联动】VRRP（虚拟路由冗余协议）的主要作用是（ ）。",
+        "options":  [
+                        "A. 把多台路由器虚拟成一个网关，主设备故障时由备份设备接替，实现网关冗余",
+                        "B. 在路由器之间动态交换路由信息，自动计算最短路径",
+                        "C. 把主机的 IP 地址解析成 MAC 地址",
+                        "D. 给终端主机自动分配 IP 地址和网关"
+                    ],
+        "answer":  "A",
+        "explanation":  "【考点：VRRP 的作用】\nVRRP 把一组路由器（或三层交换机）虚拟成一台虚拟路由器，主机只需把虚拟 IP 配成网关；Master 故障后 Backup 接替转发，网关对主机透明，避免单点故障。\nA 正确。\nB 是动态路由协议（OSPF、RIP 等）的作用。\nC 是 ARP 的作用。\nD 是 DHCP 的作用。",
+        "difficulty":  1
+    },
+    {
+        "subject":  "软考网络工程师",
+        "domain":  "路由与交换技术",
+        "type":  "single",
+        "title":  "【题库增补·VRRP与BFD联动】VRRP 通告报文使用的组播地址是（ ）。",
+        "options":  [
+                        "A. 224.0.0.5",
+                        "B. 224.0.0.18",
+                        "C. 224.0.0.2",
+                        "D. 224.0.0.9"
+                    ],
+        "answer":  "B",
+        "explanation":  "【考点：VRRP 报文基础】\nVRRP 通告封装在 IP 报文中（协议号 112），目的地址为组播 224.0.0.18，TTL 为 255。\nA 224.0.0.5 是 OSPF 全部路由器。\nC 224.0.0.2 是链路本地范围内所有路由器。\nD 224.0.0.9 是 RIPv2 使用的地址。",
+        "difficulty":  1
+    },
+    {
+        "subject":  "软考网络工程师",
+        "domain":  "路由与交换技术",
+        "type":  "single",
+        "title":  "【题库增补·VRRP与BFD联动】华为设备上，VRRP 备份组中路由器的默认优先级和默认通告间隔分别是（ ）。",
+        "options":  [
+                        "A. 优先级 255，通告间隔 3 秒",
+                        "B. 优先级 150，通告间隔 1 秒",
+                        "C. 优先级 100，通告间隔 1 秒",
+                        "D. 优先级 100，通告间隔 3 秒"
+                    ],
+        "answer":  "C",
+        "explanation":  "【考点：VRRP 默认参数】\n默认优先级 100，默认通告间隔 1 秒。\nA 错：255 只留给 IP 地址拥有者（虚拟 IP 与自己接口 IP 相同），不是默认值，3 秒也不是默认通告间隔。\nB 错：150 不是默认值。\nD 错：3 秒不是通告间隔；Master_Down_Interval 约为 3 倍通告间隔，容易混淆。",
+        "difficulty":  2
+    },
+    {
+        "subject":  "软考网络工程师",
+        "domain":  "路由与交换技术",
+        "type":  "single",
+        "title":  "【题库增补·VRRP与BFD联动】在华为设备上，静态路由的默认路由优先级（preference）值是（ ）。",
+        "options":  [
+                        "A. 0",
+                        "B. 10",
+                        "C. 100",
+                        "D. 60"
+                    ],
+        "answer":  "D",
+        "explanation":  "【考点：路由优先级默认值】\n华为：直连 0，OSPF 10，静态 60，RIP 100。\nA 是直连路由。\nB 是 OSPF（内部）。\nC 是 RIP。\n因此静态路由为 60，浮动静态路由就是把备份路由的 preference 配得比 60（或主路由的值）更大。",
+        "difficulty":  2
+    },
+    {
+        "subject":  "软考网络工程师",
+        "domain":  "路由与交换技术",
+        "type":  "single",
+        "title":  "【题库增补·VRRP与BFD联动】某路由器配置了两条静态默认路由：\nip route-static 0.0.0.0 0.0.0.0 10.1.1.2\nip route-static 0.0.0.0 0.0.0.0 10.2.2.2 preference 80\n两条链路都正常时，路由表中实际生效的默认路由是（ ）。",
+        "options":  [
+                        "A. 只有下一跳为 10.1.1.2 的路由生效，10.2.2.2 的路由作为备份不生效",
+                        "B. 两条路由同时生效，形成等价负载分担",
+                        "C. 只有下一跳为 10.2.2.2 的路由生效，因为 preference 值更大",
+                        "D. 两条路由因冲突都不生效"
+                    ],
+        "answer":  "A",
+        "explanation":  "【考点：浮动静态路由】\n第一条使用默认 preference 60，第二条为 80。preference 值越小越优先，所以第一条生效，第二条平时不进入活跃路由表，主路由消失后才接替。\nB 错：优先级不同不会负载分担。\nC 错：把方向弄反了，值越大越不优先。\nD 错：同一目的网络允许多条静态路由并存，只是按优先级选择。",
+        "difficulty":  2
+    },
+    {
+        "subject":  "软考网络工程师",
+        "domain":  "路由与交换技术",
+        "type":  "single",
+        "title":  "【题库增补·VRRP与BFD联动】某备份路由器 VRRP 优先级为 100，通告间隔为默认值 1 秒。它收不到 Master 的通告后，到自己转为 Master 的等待时间（Master_Down_Interval）约为（ ）。",
+        "options":  [
+                        "A. 3.00 秒",
+                        "B. 约 3.61 秒",
+                        "C. 约 1.61 秒",
+                        "D. 约 156 秒"
+                    ],
+        "answer":  "B",
+        "explanation":  "【考点：VRRP 故障倒换时延计算】\nMaster_Down_Interval = 3 × 通告间隔 + Skew_Time，Skew_Time = (256 − 优先级) / 256 秒。\n代入：3×1 + (256−100)/256 = 3 + 0.609 ≈ 3.61 秒。\nA 漏掉了 Skew_Time。\nC 把 3 倍误当成 1 倍。\nD 把 (256−100) 直接当成秒数，忘了除以 256。",
+        "difficulty":  3
+    },
+    {
+        "subject":  "软考网络工程师",
+        "domain":  "路由与交换技术",
+        "type":  "single",
+        "title":  "【题库增补·VRRP与BFD联动】同一 VRRP 备份组内，两台路由器的优先级相同且都正常工作时，选举 Master 的依据是（ ）。",
+        "options":  [
+                        "A. 先启动的路由器成为 Master",
+                        "B. 接口 MAC 地址小的成为 Master",
+                        "C. 接口 IP 地址大的成为 Master",
+                        "D. 随机选择，之后保持不变"
+                    ],
+        "answer":  "C",
+        "explanation":  "【考点：VRRP 选举规则】\n先比较优先级，大者为 Master；优先级相同则比较接口 IP 地址，大者为 Master。\nA、B、D 都不是 VRRP 的选举依据。",
+        "difficulty":  3
+    },
+    {
+        "subject":  "软考网络工程师",
+        "domain":  "路由与交换技术",
+        "type":  "single",
+        "title":  "【题库增补·VRRP与BFD联动】关于 VRRP 的描述，错误的是（ ）。",
+        "options":  [
+                        "A. Master 周期性发送 VRRP 通告报文",
+                        "B. Backup 平时只监听通告，不发送通告",
+                        "C. 虚拟 IP 与某台路由器真实接口 IP 相同时，该路由器优先级为 255 并成为 Master",
+                        "D. 华为设备默认工作在非抢占模式，Master 恢复后不会夺回角色"
+                    ],
+        "answer":  "D",
+        "explanation":  "【考点：VRRP 抢占模式】\n本题选错误项。华为设备默认是抢占模式（抢占延时默认 0），优先级更高的路由器恢复后会立即夺回 Master。D 错误。\nA、B、C 都是正确的：只有 Master 发通告；IP 地址拥有者优先级固定为 255。",
+        "difficulty":  3
+    },
+    {
+        "subject":  "软考网络工程师",
+        "domain":  "路由与交换技术",
+        "type":  "single",
+        "title":  "【题库增补·VRRP与BFD联动】SW1 与 SW2 同属 VRRP 备份组 1。SW1 配置：\nvrrp vrid 1 priority 120\nvrrp vrid 1 track interface GigabitEthernet0/0/3 reduced 30\nSW2 使用默认优先级并保持默认抢占。SW1 的上行接口 GE0/0/3 变 Down 后，结果是（ ）。",
+        "options":  [
+                        "A. SW1 优先级降为 90，低于 SW2 的 100，SW2 抢占成为 Master",
+                        "B. SW1 仍是 Master，因为 VRRP 不监视上行接口",
+                        "C. SW1 优先级变为 0，SW2 成为 Master",
+                        "D. SW1 优先级升为 150，继续做 Master"
+                    ],
+        "answer":  "A",
+        "explanation":  "【考点：VRRP 监视上行接口 track interface】\n接口 Down 后优先级减去 reduced 值：120 − 30 = 90，低于 SW2 的 100，SW2 在抢占模式下成为 Master。\nB 错：track interface 正是用来监视上行接口。\nC 错：不是直接降为 0，是减去指定值。\nD 错：不会增加。",
+        "difficulty":  3
+    },
+    {
+        "subject":  "软考网络工程师",
+        "domain":  "路由与交换技术",
+        "type":  "single",
+        "title":  "【题库增补·VRRP与BFD联动】SW1 配置了 vrrp vrid 1 priority 120 和 vrrp vrid 1 track interface GigabitEthernet0/0/3（未写 reduced），SW2 为默认优先级 100 且开启默认抢占。SW1 的 GE0/0/3 故障后，现象是（ ）。",
+        "options":  [
+                        "A. SW2 成为 Master，业务切换到 SW2",
+                        "B. SW1 优先级降为 110，仍高于 SW2，SW1 继续做 Master，上行故障没有触发切换",
+                        "C. SW1 变为 Initialize 状态",
+                        "D. SW1 优先级降为 0，SW2 成为 Master"
+                    ],
+        "answer":  "B",
+        "explanation":  "【考点：track interface 默认降低值】\n不写 reduced 时默认降低 10：120 − 10 = 110，仍大于 SW2 的 100，所以 SW1 仍为 Master，而它的上行已经断了，业务会黑洞。要想触发切换，reduced 必须大于两者优先级之差（本例至少 21）。\nA 忽略了降低值太小。\nC 错：track 只降低优先级，不改变 VRRP 状态机本身，SW1 仍是 Master（Initialize 只在 VRRP 所在接口 Down 或 VRRP 未启用时出现）。\nD 错：不会直接降到 0。",
+        "difficulty":  4
+    },
+    {
+        "subject":  "软考网络工程师",
+        "domain":  "路由与交换技术",
+        "type":  "single",
+        "title":  "【题库增补·VRRP与BFD联动】VRRP 备份组配置了抢占延时：vrrp vrid 1 preempt-mode timer delay 20。这个配置的作用是（ ）。",
+        "options":  [
+                        "A. 缩短主备切换的时间",
+                        "B. 把通告间隔改为 20 秒",
+                        "C. 原 Master 恢复、优先级重新更高时，等待 20 秒再抢回 Master，避免路由或表项尚未收敛时丢包",
+                        "D. 禁止任何路由器抢占 Master"
+                    ],
+        "answer":  "C",
+        "explanation":  "【考点：VRRP 抢占与延迟】\n抢占延时让优先级更高的路由器在满足抢占条件后，延迟一段时间再夺回 Master，给上行路由、ARP/MAC 表项和下游收敛留出时间，减少「Master 已回来但还不能转发」造成的丢包。\nA 错：它不影响故障时的切换速度。\nB 错：通告间隔由另外的命令设置。\nD 错：禁止抢占的命令是 preempt-mode disable。",
+        "difficulty":  3
+    },
+    {
+        "subject":  "软考网络工程师",
+        "domain":  "路由与交换技术",
+        "type":  "single",
+        "title":  "【题库增补·VRRP与BFD联动】与仅依靠 VRRP 通告超时相比，VRRP 与 BFD 联动（track bfd-session）的主要好处是（ ）。",
+        "options":  [
+                        "A. 增大备份组的优先级取值范围",
+                        "B. 避免网络出现环路",
+                        "C. 不再需要配置优先级也能选出 Master",
+                        "D. 能快速检测出 Master 或其上行链路的故障，缩短主备切换时间"
+                    ],
+        "answer":  "D",
+        "explanation":  "【考点：VRRP 与 BFD 联动】\n只靠 VRRP 通告超时，故障发现要 3 秒多。BFD 可以按毫秒级发送检测报文，会话 Down 后通过 track bfd-session 降低 Master 优先级，使 Backup 很快接替，切换时间大幅缩短。\nA、B、C 都不是联动的目的；优先级仍然是选举依据。",
+        "difficulty":  3
+    },
+    {
+        "subject":  "软考网络工程师",
+        "domain":  "路由与交换技术",
+        "type":  "single",
+        "title":  "【题库增补·VRRP与BFD联动】华为设备上，BFD 会话参数使用默认值（发送间隔 1000 ms、接收间隔 1000 ms、检测倍数 3）。双方参数一致时，故障检测时间约为（ ）。",
+        "options":  [
+                        "A. 3000 ms",
+                        "B. 1000 ms",
+                        "C. 300 ms",
+                        "D. 9000 ms"
+                    ],
+        "answer":  "A",
+        "explanation":  "【考点：BFD 检测时间】\n检测时间 = 检测倍数 × 协商后的报文间隔 = 3 × 1000 ms = 3000 ms。\nB 只算了一个间隔。\nC（300 ms）是误把间隔按 100 ms 计算。\nD 把倍数乘了两次。",
+        "difficulty":  3
+    },
+    {
+        "subject":  "软考网络工程师",
+        "domain":  "路由与交换技术",
+        "type":  "single",
+        "title":  "【题库增补·VRRP与BFD联动】BFD 会话两端参数：路由器 A 的发送间隔与接收间隔都是 100 ms，检测倍数 3；路由器 B 的发送间隔与接收间隔都是 300 ms，检测倍数 5。按 RFC 5880 的协商规则，A 检测 B 故障的时间为（ ）。",
+        "options":  [
+                        "A. 300 ms",
+                        "B. 1500 ms",
+                        "C. 900 ms",
+                        "D. 500 ms"
+                    ],
+        "answer":  "B",
+        "explanation":  "【考点：BFD 检测时间计算】\n本端检测时间 = 对端检测倍数 × max（对端发送间隔，本端接收间隔）。\n路由器 A 检测路由器 B：5 × max(300, 100) = 1500 ms（选项 B）。\n选项 C（900 ms）是路由器 B 检测路由器 A 的时间：3 × max(100, 300) = 900 ms。\n选项 A（300 ms）和选项 D（500 ms）是误用本端倍数或没有按协商取较大值。",
+        "difficulty":  5
+    },
+    {
+        "subject":  "软考网络工程师",
+        "domain":  "路由与交换技术",
+        "type":  "single",
+        "title":  "【题库增补·VRRP与BFD联动】NQA（网络质量分析）在静态路由主备切换中的常见用法是（ ）。",
+        "options":  [
+                        "A. 动态学习并生成 OSPF 路由",
+                        "B. 给终端分配 IP 地址",
+                        "C. 通过 ICMP 等测试例定时探测目的地址的可达性，并联动静态路由决定其是否生效",
+                        "D. 对二层环路进行阻塞"
+                    ],
+        "answer":  "C",
+        "explanation":  "【考点：NQA 简述】\nNQA 可以配置 ICMP、TCP、UDP 等测试例，周期性探测目的端，把结果交给静态路由（track nqa）或 VRRP 使用；探测到不通时静态路由失效，流量走浮动静态备份路径。\nA、B、D 分别是动态路由协议、DHCP、STP 的作用。",
+        "difficulty":  3
+    },
+    {
+        "subject":  "软考网络工程师",
+        "domain":  "路由与交换技术",
+        "type":  "single",
+        "title":  "【题库增补·VRRP与BFD联动】出口路由器配置：\nip route-static 0.0.0.0 0.0.0.0 10.1.1.2 track bfd-session isp1\nip route-static 0.0.0.0 0.0.0.0 10.2.2.2 preference 80\n当名为 isp1 的 BFD 会话变为 Down 时，结果是（ ）。",
+        "options":  [
+                        "A. 两条路由都被删除，需要手工恢复",
+                        "B. 第一条路由仍然生效，因为接口还是 Up",
+                        "C. 设备自动重启 BFD 进程",
+                        "D. 第一条路由失效并撤出路由表，流量切到 preference 为 80 的备份路由"
+                    ],
+        "answer":  "D",
+        "explanation":  "【考点：静态路由与 BFD 联动】\n静态路由绑定 BFD 会话后，会话 Down 时这条路由不再生效，较大 preference 的浮动静态路由接替转发；BFD 恢复 Up 后主路由重新生效。\nA 错：备份路由不受影响，也无需手工恢复。\nB 错：正是因为接口 Up 但链路中间不通，才需要 BFD。\nC 无此机制。",
+        "difficulty":  4
+    },
+    {
+        "subject":  "软考网络工程师",
+        "domain":  "路由与交换技术",
+        "type":  "single",
+        "title":  "【题库增补·VRRP与BFD联动】下列关于静态路由故障检测的叙述中，错误的是（ ）。",
+        "options":  [
+                        "A. 只要主链路中间的设备发生故障，静态路由的出接口就会变为 Down，路由会立即撤销，所以不需要 BFD 或 NQA",
+                        "B. BFD 可以为静态路由提供毫秒级的链路故障检测",
+                        "C. NQA 可以用 ICMP 等测试例探测目的地址，并联动静态路由",
+                        "D. 浮动静态路由通过把备份路由的 preference 值配得更大来实现主备"
+                    ],
+        "answer":  "A",
+        "explanation":  "【考点：静态路由故障检测】\n本题选错误项。静态路由本身不会探测链路，如果中间的设备或链路故障而本端接口仍是 Up，路由不会撤销，流量会被黑洞，这正是要用 BFD 或 NQA 联动的原因。A 错误。\nB、C、D 都正确。",
+        "difficulty":  4
+    },
+    {
+        "subject":  "软考网络工程师",
+        "domain":  "路由与交换技术",
+        "type":  "single",
+        "title":  "【题库增补·VRRP与BFD联动】管理员想让 ISP2 作为备份出口，在主默认路由（默认 preference 60）之外又配置：\nip route-static 0.0.0.0 0.0.0.0 10.2.2.2 preference 40\n实际结果是（ ）。",
+        "options":  [
+                        "A. ISP2 路由作为备份，平时不生效",
+                        "B. ISP2 路由优先级更高，反而成为主用路径，原路由成为备份",
+                        "C. 两条路由负载分担",
+                        "D. 命令被拒绝，因为 preference 不能小于 60"
+                    ],
+        "answer":  "B",
+        "explanation":  "【考点：浮动静态路由的 preference 方向】\npreference 值越小优先级越高，40 小于 60，ISP2 路径成为主用，原来的主路径变成备份。备份路由应当配比主路由更大的值，例如 80。\nA、C 与优先级规则不符。\nD 错：preference 可配置范围为 1~255，40 是合法值，命令不会被拒绝。",
+        "difficulty":  3
+    },
+    {
+        "subject":  "软考网络工程师",
+        "domain":  "路由与交换技术",
+        "type":  "single",
+        "title":  "【题库增补·VRRP与BFD联动】双核心交换机 SW1、SW2 配置两个 VRRP 组做负载分担：VRID 1 中 SW1 优先级 120、SW2 为 100；VRID 2 中 SW2 优先级 120、SW1 为 100。SW1 只在 VRID 1 上配置了监视自己上行接口（reduced 30），SW2 只在 VRID 2 上监视自己的上行接口（reduced 30），均为默认抢占。此时 SW1 的上行接口故障，两个组的 Master 分别是（ ）。",
+        "options":  [
+                        "A. VRID 1 为 SW1，VRID 2 为 SW2",
+                        "B. VRID 1 为 SW2，VRID 2 为 SW1",
+                        "C. VRID 1 为 SW2，VRID 2 为 SW2",
+                        "D. 两个组都保持原来的 Master 不变"
+                    ],
+        "answer":  "C",
+        "explanation":  "【考点：多备份组负载分担与 track 联动】\nSW1 上行故障：VRID 1 优先级 120 − 30 = 90 < SW2 的 100，SW2 成为 VRID 1 的 Master。VRID 2 本来 Master 就是 SW2（120），SW2 上行正常，保持不变。结果所有流量都经 SW2。\nA 没有发生切换，上行故障的 SW1 仍转发会黑洞。\nB 错：VRID 2 的 Master 不会变到 SW1。\nD 同 A。",
+        "difficulty":  5
+    },
+    {
+        "subject":  "软考网络工程师",
+        "domain":  "路由与交换技术",
+        "type":  "single",
+        "title":  "【题库增补·VRRP与BFD联动】某备份组通告间隔配置为 2 秒，备份路由器优先级为 100，Master 突然断电（没有来得及发出优先级 0 的通告）。备份路由器转为 Master 的等待时间约为（ ）。",
+        "options":  [
+                        "A. 6.00 秒",
+                        "B. 2.61 秒",
+                        "C. 3.61 秒",
+                        "D. 6.61 秒"
+                    ],
+        "answer":  "D",
+        "explanation":  "【考点：VRRP 故障倒换时延计算】\nMaster_Down_Interval = 3 × 2 + (256 − 100)/256 = 6 + 0.61 ≈ 6.61 秒。\nA 漏了 Skew_Time。\nB 把 3 倍当成了 1 倍。\nC 用的是 1 秒间隔的结果。",
+        "difficulty":  4
+    }
+]
