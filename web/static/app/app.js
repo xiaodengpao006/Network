@@ -283,7 +283,7 @@ const app = createApp({
       getLocalKVTimestamp, setLocalKVTimestamp, wrapTimedKV, unwrapTimedKV, parseJsonSafe,
       pushUserKVState, flushPendingKVStates, deleteCloudKVState
     } = window.RKQuiz.createKvSync({
-      API_BASE,
+      API_BASE: '/api',
       getToken: () => token.value,
       readScopedJson,
       writeScopedJson,
