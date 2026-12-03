@@ -21,9 +21,9 @@
   <style>[v-cloak]{display:none!important}</style>
   <link rel="stylesheet" href="/static/vendor/katex.min.css">
   <!-- 全站抽离样式表（Aurora Bento Design System · 零构建原生模块） -->
-  <link rel="stylesheet" href="/static/app/styles.css?v=1.8.5">
+  <link rel="stylesheet" href="/static/app/styles.css?v=1.8.6">
   <!-- 静态预编译 Tailwind v3 CSS（完全消除 407KB 运行时 JIT 引擎与 DOM 扫描） -->
-  <link rel="stylesheet" href="/static/app/tailwind-built.css?v=1.8.5">
+  <link rel="stylesheet" href="/static/app/tailwind-built.css?v=1.8.6">
   <script src="/static/vendor/vue.global.prod.js" defer></script>
   <script src="/static/vendor/marked.min.js" defer></script>
   <script src="/static/vendor/katex.min.js" defer></script>
@@ -38,11 +38,11 @@
         if (saved === 'sepia') {
           document.documentElement.classList.add('rk-sepia');
           document.documentElement.setAttribute('data-theme', 'sepia');
-          if (themeMeta) themeMeta.setAttribute('content', '#ECE1C8');
+          if (themeMeta) themeMeta.setAttribute('content', '#EFE7D8');
         } else if (saved === 'green') {
           document.documentElement.classList.add('rk-green');
           document.documentElement.setAttribute('data-theme', 'green');
-          if (themeMeta) themeMeta.setAttribute('content', '#C6E2CA');
+          if (themeMeta) themeMeta.setAttribute('content', '#E3ECE4');
         } else if (saved === 'dark') {
           document.documentElement.classList.add('dark');
           document.documentElement.setAttribute('data-theme', 'dark');
@@ -53,7 +53,7 @@
         }
         var ew = Math.max(0, Math.min(50, parseInt(localStorage.getItem('rk_eye_warmth') || '0', 10) || 0));
         var eb = Math.max(65, Math.min(100, parseInt(localStorage.getItem('rk_eye_brightness') || '100', 10) || 100));
-        document.documentElement.style.setProperty('--rk-warm-alpha', (ew * 0.009).toFixed(3));
+        document.documentElement.style.setProperty('--rk-warm-alpha', (ew * 0.005).toFixed(3));
         document.documentElement.style.setProperty('--rk-dim-alpha', ((100 - eb) * 0.008).toFixed(3));
         var fsz = localStorage.getItem('rk_kb_font') || 'base';
         if (fsz !== 'sm' && fsz !== 'lg') fsz = 'base';
@@ -1814,16 +1814,11 @@
 
         <!-- 进制换算与子网划分演练 (Calc) -->
         <div v-if="currentTab === 'calc'" class="space-y-6">
-          <!-- 演练场顶部 Banner -->
-          <div class="bg-slate-900 rounded-xl p-5 text-white border border-slate-800 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div>
-              <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded bg-slate-800 text-slate-300 font-semibold text-xs border border-slate-700 mb-2">
-                基础换算与专项演练
-              </div>
-              <h2 class="text-base font-bold tracking-tight text-white">进制换算与子网划分演练</h2>
-              <p class="text-xs text-slate-300 mt-1 leading-relaxed">
-                掌握 <strong>8421 分解法</strong> 与 <strong>块大小（256-掩码）法</strong>，快速计算网络地址、广播地址与可用主机范围。
-              </p>
+          <!-- 演练场紧凑标题栏 -->
+          <div class="bg-slate-900 rounded-xl px-4 py-3 text-white border border-slate-800 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-2.5">
+            <div class="flex items-center gap-2.5 flex-wrap">
+              <span class="px-2 py-0.5 rounded bg-slate-800 text-slate-300 font-semibold text-[11px] border border-slate-700">专项演练</span>
+              <h2 class="text-[15px] font-bold tracking-tight text-white">进制换算与子网划分演练</h2>
             </div>
             <div class="flex items-center gap-2 shrink-0 flex-wrap">
               <button @click="genCalcQuiz" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-xs font-bold transition cursor-pointer">
@@ -4491,21 +4486,25 @@
                 <lucide-icon name="clock" class="w-3.5 h-3.5"></lucide-icon> 艾宾浩斯到期复习 ({{ srsList.length }})
               </button>
             </div>
-            <div class="flex items-center gap-2">
+            <div class="flex items-center gap-2 flex-wrap">
               <button @click="startAIDiagnosis" title="AI 全科智能会诊：综合错题本、六大知识域盲区归因与考前抢分策略"
                 class="px-3.5 py-2 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-md shadow-indigo-500/20 cursor-pointer active:scale-95">
                 <span><lucide-icon name="stethoscope" class="w-3.5 h-3.5 inline-block align-[-2px]"></lucide-icon></span>
                 <span>AI 错题全科会诊</span>
               </button>
               <!-- 导出个人错题与笔记 Markdown -->
-              <button @click="exportWrongBookMarkdown" title="导出错题题干、答案、解析与个人笔记为 .md 文档"
-                class="px-3.5 py-2 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 rounded-xl text-xs font-bold transition flex items-center gap-1.5 border border-emerald-200 dark:border-emerald-800/60 cursor-pointer shadow-xs">
+              <button @click="exportWrongBookMarkdown" :disabled="wrongBookList.length === 0"
+                title="导出错题题干、答案、解析与个人笔记为 .md 文档"
+                :class="wrongBookList.length > 0 ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 border-emerald-200 dark:border-emerald-800/60 shadow-xs' : 'bg-transparent text-slate-400 dark:text-zinc-500 border-slate-200 dark:border-white/10 opacity-60 cursor-not-allowed'"
+                class="px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 border cursor-pointer">
                 <span><lucide-icon name="download" class="w-3.5 h-3.5 inline-block align-[-2px]"></lucide-icon></span>
                 <span>导出错题笔记 (.md)</span>
               </button>
               <!-- 导出 A4 考前冲刺背诵小抄 -->
-              <button @click="triggerA4Print('wrong')" title="格式化为双栏 A4 排版并呼出系统打印或导出为 PDF"
-                class="px-3.5 py-2 bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 rounded-xl text-xs font-bold transition flex items-center gap-1.5 border border-indigo-200 dark:border-indigo-800/60 cursor-pointer shadow-xs">
+              <button @click="triggerA4Print('wrong')" :disabled="wrongBookList.length === 0"
+                title="格式化为双栏 A4 排版并呼出系统打印或导出为 PDF"
+                :class="wrongBookList.length > 0 ? 'bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 border-indigo-200 dark:border-indigo-800/60 shadow-xs' : 'bg-transparent text-slate-400 dark:text-zinc-500 border-slate-200 dark:border-white/10 opacity-60 cursor-not-allowed'"
+                class="px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 border cursor-pointer">
                 <span><lucide-icon name="printer" class="w-3.5 h-3.5 inline-block align-[-2px]"></lucide-icon></span>
                 <span>导出考前冲刺小抄 (A4 排版打印 / PDF)</span>
               </button>
@@ -4536,12 +4535,22 @@
               </div>
             </div>
 
-            <div v-if="wrongBookList.length === 0" class="glass-card p-12 text-center text-slate-400 flex flex-col items-center">
+            <div v-if="wrongBookList.length === 0" class="glass-card p-10 text-center text-slate-400 flex flex-col items-center">
               <div class="w-12 h-12 rounded-2xl bg-emerald-500/10 text-emerald-500 flex items-center justify-center mb-3">
                 <lucide-icon name="check-circle-2" class="w-6 h-6"></lucide-icon>
               </div>
               <div class="font-semibold text-base text-slate-700 dark:text-slate-200">太棒了！错题本目前空空如也</div>
               <div class="text-xs text-slate-400 mt-1">做错的题目会自动收录至此，做对 2 次即可毕业自动移出</div>
+              <div class="mt-5 flex items-center justify-center gap-2.5 flex-wrap">
+                <button type="button" @click="practiceMode = 'normal'; currentTab = 'practice'"
+                  class="btn-primary h-9 px-4 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer">
+                  <lucide-icon name="book-open" class="w-3.5 h-3.5"></lucide-icon><span>去章节刷题</span>
+                </button>
+                <button type="button" @click="currentTab = 'exam'"
+                  class="btn-secondary h-9 px-4 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer">
+                  <lucide-icon name="trophy" class="w-3.5 h-3.5 text-amber-500"></lucide-icon><span>开始全真模考</span>
+                </button>
+              </div>
             </div>
 
             <div v-for="(item, idx) in wrongBookList" :key="item.id"
@@ -4700,17 +4709,14 @@
         </div>
 
         <!-- 5. 英语特训 (English) -->
-        <div v-if="currentTab === 'english'" class="space-y-6">
-          <div class="bg-slate-900 text-white p-5 rounded-xl border border-slate-800 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div>
-              <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 font-semibold text-xs border border-indigo-500/40 mb-2">
-                上午场 71~75 题 5 分必拿突破
-              </div>
-              <h2 class="text-base font-bold">网络工程专业英语 · RFC 与真题完形突破</h2>
-              <p class="text-xs text-slate-300 mt-1">杜绝死背生僻单词拼写，聚焦官方考试要求的 RFC 标准文献阅读与“见词知意”技术专业术语积累。</p>
+        <div v-if="currentTab === 'english'" class="space-y-4">
+          <div class="bg-slate-900 text-white px-4 py-3 rounded-xl border border-slate-800 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-2.5">
+            <div class="flex items-center gap-2.5 flex-wrap">
+              <span class="px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 font-semibold text-[11px] border border-indigo-500/40">71~75 题突破</span>
+              <h2 class="text-[15px] font-bold">网络工程专业英语 · RFC 与真题完形</h2>
             </div>
             <!-- 子标签切换 -->
-            <div class="flex items-center gap-2 bg-slate-800 p-1 rounded-xl border border-slate-700">
+            <div class="flex items-center gap-2 bg-slate-800 p-1 rounded-xl border border-slate-700 shrink-0">
               <button @click="englishSubTab = 'terms'"
                 :class="englishSubTab === 'terms' ? 'bg-indigo-600 text-white font-bold' : 'text-slate-300 hover:text-white'"
                 class="px-3.5 py-1.5 rounded-lg text-xs transition cursor-pointer">
@@ -4743,11 +4749,34 @@
                 </button>
               </div>
 
-              <!-- 搜索输入框 -->
-              <div class="relative sm:w-64">
-                <input v-model="englishSearchTerm" type="text" placeholder="搜索术语、中文释义或考点..."
-                  class="w-full pl-8 pr-3 py-1.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-white/10 text-slate-800 dark:text-zinc-200 rounded-xl text-xs focus:ring-2 focus:ring-indigo-500 focus:bg-white dark:focus:bg-slate-900 focus:outline-none transition">
-                <span class="absolute left-2.5 top-2 text-slate-400 text-xs"><lucide-icon name="search" class="w-3.5 h-3.5 inline-block align-[-2px]"></lucide-icon></span>
+              <!-- 搜索输入框与内联发音控制条（不再悬浮遮挡卡片正文） -->
+              <div class="flex items-center gap-2 flex-wrap">
+                <div class="relative flex-1 sm:flex-none sm:w-56">
+                  <input v-model="englishSearchTerm" type="text" placeholder="搜索术语、中文释义或考点..."
+                    class="w-full pl-8 pr-3 py-1.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-white/10 text-slate-800 dark:text-zinc-200 rounded-xl text-xs focus:ring-2 focus:ring-indigo-500 focus:bg-white dark:focus:bg-slate-900 focus:outline-none transition">
+                  <span class="absolute left-2.5 top-2 text-slate-400 text-xs"><lucide-icon name="search" class="w-3.5 h-3.5 inline-block align-[-2px]"></lucide-icon></span>
+                </div>
+                <div class="flex items-center gap-1.5 flex-wrap text-xs">
+                  <button type="button" @click="toggleClickSpeak"
+                    :class="isClickSpeakEnabled ? 'text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 border-emerald-500/25 font-bold' : 'text-slate-500 dark:text-slate-400 bg-slate-900/5 dark:bg-white/10 border-transparent'"
+                    class="px-2 py-1 rounded-lg border transition cursor-pointer">
+                    {{ isClickSpeakEnabled ? '点词发音开' : '点词已关' }}
+                  </button>
+                  <button type="button" v-if="isClickSpeakEnabled" @click="toggleSpeechRate"
+                    class="px-2 py-1 rounded-lg bg-slate-900/5 dark:bg-white/10 hover:bg-slate-900/10 dark:hover:bg-white/20 text-indigo-700 dark:text-indigo-300 font-mono font-bold transition cursor-pointer"
+                    title="切换朗读语速">
+                    {{ speechRate < 0.85 ? '0.75x慢' : '0.9x' }}
+                  </button>
+                  <button type="button" v-if="isClickSpeakEnabled" @click="toggleSpeakFullName"
+                    :class="isSpeakFullName ? 'bg-indigo-500/15 dark:bg-indigo-500/30 text-indigo-700 dark:text-indigo-200 border-indigo-400/40' : 'bg-slate-900/5 dark:bg-white/10 text-slate-600 dark:text-slate-400 border-transparent'"
+                    class="px-2 py-1 rounded-lg border font-bold transition cursor-pointer inline-flex items-center gap-1"
+                    title="开启后，点缩写词会先读缩写，再连读它的英文全称"><lucide-icon name="book-open" class="w-3.5 h-3.5"></lucide-icon>{{ isSpeakFullName ? '连读全称' : '仅读词' }}</button>
+                  <button type="button" @click="openVocabQuiz"
+                    class="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-700 dark:text-amber-300 font-bold transition cursor-pointer inline-flex items-center gap-1"
+                    title="打开生词本与1分钟闪卡复测">
+                    <lucide-icon name="library" class="w-3.5 h-3.5"></lucide-icon>生词本 ({{ vocabBook.length }})
+                  </button>
+                </div>
               </div>
             </div>
 
@@ -5184,15 +5213,11 @@
         </div>
 
         <!-- 11. 信息安全专属：安全攻防与防火墙策略实验台 (sec-lab) -->
-        <div v-if="currentTab === 'sec-lab'" class="space-y-5">
-          <div class="rc-hero p-6 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
-              <div class="flex items-center gap-2 flex-wrap">
-                <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-xs font-bold text-emerald-200"><lucide-icon name="shield" class="w-3.5 h-3.5 inline-block align-[-2px] mr-0.5"></lucide-icon> 信息安全实操靶场 · {{ secLabScenarios.length }} 关</span>
-                <span class="px-2.5 py-0.5 rounded-full bg-white/10 border border-white/15 text-xs font-bold text-emerald-300">已通关 {{ secLabPassedCount }} / {{ secLabScenarios.length }} 关</span>
-              </div>
-              <h2 class="text-xl font-bold mt-2">安全攻防、防火墙策略与合规命令实验台</h2>
-              <p class="text-xs text-slate-300 mt-1">覆盖华为 USG 安全策略、iptables/NAT 转发、Snort 入侵检测、OpenSSL 证书签发、Linux SSH/PAM/umask 加固、Web 防护与 PDCERF 应急取证（通关进度自动持久化）。</p>
+        <div v-if="currentTab === 'sec-lab'" class="space-y-4">
+          <div class="rc-hero px-5 py-3.5 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <div class="flex items-center gap-2.5 flex-wrap">
+              <span class="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-[11px] font-bold text-emerald-200"><lucide-icon name="shield" class="w-3.5 h-3.5 inline-block align-[-2px] mr-0.5"></lucide-icon> 信安靶场 · {{ secLabPassedCount }}/{{ secLabScenarios.length }} 关</span>
+              <h2 class="text-[15.5px] font-bold">安全攻防、防火墙策略与合规命令实验台</h2>
             </div>
             <button @click="currentTab = 'sec-crypto'" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition shrink-0 cursor-pointer">
               切换密码学演练台 →
@@ -5257,13 +5282,12 @@
 
         <!-- 12. 协议可视化与互动实验室 (visual-lab) -->
         <div v-if="currentTab === 'visual-lab'"
-          :class="['vl-wrap space-y-6', kbFontSize === 'sm' ? 'vl-font-sm' : (kbFontSize === 'lg' ? 'vl-font-lg' : 'vl-font-base')]">
-          <div class="rc-hero p-6 text-white flex flex-col gap-4">
-            <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
-              <div>
-                <span class="px-2.5 py-0.5 rounded-full bg-purple-500/20 border border-purple-400/30 text-xs font-bold text-purple-200"><lucide-icon name="film" class="w-3.5 h-3.5 inline-block align-[-2px] mr-0.5"></lucide-icon> 互动动画实验室 · 17大核心模型</span>
-                <h2 class="text-xl font-bold mt-2">网络协议动态可视化与动手实验室</h2>
-                <p class="text-xs text-slate-300 mt-1">支持拓扑光点动画、中文语音带读、随堂闯关、VLSM切蛋糕、TCP拥塞折线、DHCP与DNS。</p>
+          :class="['vl-wrap space-y-4', kbFontSize === 'sm' ? 'vl-font-sm' : (kbFontSize === 'lg' ? 'vl-font-lg' : 'vl-font-base')]">
+          <div class="rc-hero px-5 py-3.5 text-white flex flex-col gap-2.5">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-2.5">
+              <div class="flex items-center gap-2.5 flex-wrap">
+                <span class="px-2 py-0.5 rounded-full bg-purple-500/20 border border-purple-400/30 text-[11px] font-bold text-purple-200"><lucide-icon name="film" class="w-3.5 h-3.5 inline-block align-[-2px] mr-0.5"></lucide-icon> 17 大模型</span>
+                <h2 class="text-[15.5px] font-bold">网络协议动态可视化与动手实验室</h2>
               </div>
               <div class="flex items-center gap-2 flex-wrap shrink-0">
                 <div class="flex items-center gap-1 bg-white/10 rounded-xl p-0.5 text-xs font-bold">
@@ -6271,35 +6295,35 @@
         </div>
       </main>
 
-      <!-- 知识库与实验室专属：点词发音 & 生词本快捷悬浮条（桌面端非实操/非做题页显示，移动端与 VRP 终端避免遮挡） -->
-      <div v-if="(currentTab === 'english' || (['knowledge', 'calc', 'visual-lab', 'sec-crypto', 'sec-lab'].includes(currentTab) && isClickSpeakEnabled && lastSpokenInfo && knowledgeSubTab !== 'flashcards')) && !isZenMode"
+      <!-- 知识库与实验室专属：点词发音 & 生词本快捷悬浮条（英语页已内联至搜索栏，仅在其他实验室点击发音后按需出现且兼容浅/深色对比度） -->
+      <div v-if="['knowledge', 'calc', 'visual-lab', 'sec-crypto', 'sec-lab'].includes(currentTab) && isClickSpeakEnabled && lastSpokenInfo && knowledgeSubTab !== 'flashcards' && !isZenMode"
         class="hidden md:flex fixed bottom-5 left-4 z-30 no-print items-center gap-1.5 px-2.5 py-1.5 rounded-2xl glass-overlay text-xs text-slate-700 dark:text-slate-200 max-w-[calc(100vw-2rem)]">
         <button @click="toggleClickSpeak"
-          :class="isClickSpeakEnabled ? 'text-emerald-400 font-bold' : 'text-slate-400'"
-          class="px-1.5 py-0.5 rounded-lg hover:bg-white/10 transition cursor-pointer flex items-center gap-1 shrink-0">
+          :class="isClickSpeakEnabled ? 'text-emerald-700 dark:text-emerald-400 font-bold' : 'text-slate-500 dark:text-slate-400'"
+          class="px-1.5 py-0.5 rounded-lg hover:bg-slate-900/5 dark:hover:bg-white/10 transition cursor-pointer flex items-center gap-1 shrink-0">
           <span>{{ isClickSpeakEnabled ?'点词/符号':'已关闭'}}</span>
         </button>
         <button v-if="isClickSpeakEnabled" @click="toggleSpeechRate"
-          class="px-1.5 py-0.5 rounded-lg bg-white/10 hover:bg-white/20 text-indigo-300 font-mono font-bold transition cursor-pointer shrink-0"
+          class="px-1.5 py-0.5 rounded-lg bg-slate-900/5 dark:bg-white/10 hover:bg-slate-900/10 dark:hover:bg-white/20 text-indigo-700 dark:text-indigo-300 font-mono font-bold transition cursor-pointer shrink-0"
           title="切换朗读语速">
           {{ speechRate < 0.85 ? '0.75x慢' : '0.9x' }}
         </button>
         <button v-if="isClickSpeakEnabled" @click="toggleSpeakFullName"
-          :class="isSpeakFullName ? 'bg-indigo-500/30 text-indigo-200 border border-indigo-400/40' : 'bg-white/10 text-slate-400 border border-transparent'"
+          :class="isSpeakFullName ? 'bg-indigo-500/15 dark:bg-indigo-500/30 text-indigo-700 dark:text-indigo-200 border border-indigo-400/40' : 'bg-slate-900/5 dark:bg-white/10 text-slate-600 dark:text-slate-400 border border-transparent'"
           class="px-1.5 py-0.5 rounded-lg font-bold transition cursor-pointer shrink-0"
           title="开启后，点缩写词会先读缩写，再连读它的英文全称"><lucide-icon name="book-open" class="w-3.5 h-3.5 inline-block align-[-2px]"></lucide-icon>{{ isSpeakFullName ? '连读全称开' : '仅读词' }}
         </button>
         <button @click="openVocabQuiz"
-          class="px-2 py-0.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 font-bold transition cursor-pointer shrink-0"
+          class="px-2 py-0.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-700 dark:text-amber-300 font-bold transition cursor-pointer shrink-0"
           title="打开生词本与1分钟闪卡复测">
           <lucide-icon name="library" class="w-3.5 h-3.5 inline-block align-[-2px] mr-0.5"></lucide-icon> 生词本 ({{ vocabBook.length }})
         </button>
-        <span v-if="lastSpokenInfo && isClickSpeakEnabled" class="truncate text-slate-300 border-l border-white/15 pl-2 font-mono flex items-center gap-1.5">
-          <strong class="text-white">{{ lastSpokenInfo.word }}</strong>
-          <span v-if="lastSpokenInfo.meaning" class="text-emerald-300 truncate max-w-[220px]">· {{ lastSpokenInfo.meaning }}</span>
+        <span v-if="lastSpokenInfo && isClickSpeakEnabled" class="truncate text-slate-600 dark:text-slate-300 border-l border-slate-300/60 dark:border-white/15 pl-2 font-mono flex items-center gap-1.5">
+          <strong class="text-slate-900 dark:text-white">{{ lastSpokenInfo.word }}</strong>
+          <span v-if="lastSpokenInfo.meaning" class="text-emerald-700 dark:text-emerald-300 truncate max-w-[220px]">· {{ lastSpokenInfo.meaning }}</span>
           <button v-if="lastSpokenInfo.meaning" @click="toggleVocabBook(lastSpokenInfo.word, lastSpokenInfo.meaning)"
-            :class="isInVocabBook(lastSpokenInfo.word) ? 'text-amber-300' : 'text-slate-400 hover:text-amber-200'"
-            class="px-1.5 py-0.5 rounded bg-white/10 font-sans font-bold cursor-pointer shrink-0 inline-flex items-center gap-1"
+            :class="isInVocabBook(lastSpokenInfo.word) ? 'text-amber-700 dark:text-amber-300' : 'text-slate-600 dark:text-slate-400 hover:text-amber-700 dark:hover:text-amber-200'"
+            class="px-1.5 py-0.5 rounded bg-slate-900/5 dark:bg-white/10 font-sans font-bold cursor-pointer shrink-0 inline-flex items-center gap-1"
             :title="isInVocabBook(lastSpokenInfo.word) ? '移出生词本' : '加入生词本'">
             <lucide-icon name="star" class="w-3 h-3"></lucide-icon>
             <span>{{ isInVocabBook(lastSpokenInfo.word) ? '已藏' : '收藏' }}</span>
@@ -7301,11 +7325,11 @@
   <div id="rk-eyecare-dim" aria-hidden="true"></div>
 
   <!-- Vue 3 前端核心响应式架构（离线全站零外部 CDN · 顺序 defer 加载） -->
-  <script src="/static/app/data-presets.js?v=1.8.5" defer></script>
-  <script src="/static/app/quiz-case-utils.js?v=1.8.5" defer></script>
-  <script src="/static/app/vrp-engine.js?v=1.8.5" defer></script>
-  <script src="/static/app/lucide-icons.js?v=1.8.5" defer></script>
-  <script src="/static/app/components.js?v=1.8.5" defer></script>
-  <script src="/static/app/app.js?v=1.8.5" defer></script>
+  <script src="/static/app/data-presets.js?v=1.8.6" defer></script>
+  <script src="/static/app/quiz-case-utils.js?v=1.8.6" defer></script>
+  <script src="/static/app/vrp-engine.js?v=1.8.6" defer></script>
+  <script src="/static/app/lucide-icons.js?v=1.8.6" defer></script>
+  <script src="/static/app/components.js?v=1.8.6" defer></script>
+  <script src="/static/app/app.js?v=1.8.6" defer></script>
 </body>
 </html>

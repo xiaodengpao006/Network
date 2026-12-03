@@ -1034,7 +1034,7 @@ const app = createApp({
       if (typeof document === 'undefined' || !document.documentElement) return;
       const w = Math.max(0, Math.min(50, Number(warmth) || 0));
       const b = Math.max(65, Math.min(100, Number(brightness) || 100));
-      document.documentElement.style.setProperty('--rk-warm-alpha', (w * 0.009).toFixed(3));
+      document.documentElement.style.setProperty('--rk-warm-alpha', (w * 0.005).toFixed(3));
       document.documentElement.style.setProperty('--rk-dim-alpha', ((100 - b) * 0.008).toFixed(3));
     }
     applyEyeCareVars();
