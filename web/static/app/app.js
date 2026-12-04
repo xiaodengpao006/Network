@@ -8195,8 +8195,21 @@ const app = createApp({
         }
       });
 
-      // PWA Service Worker 极速离线与主屏幕安装注册
+      // PWA Service Worker 极速离线与主屏幕安装注册 + 新旧版本切换自动提示刷新
       if ('serviceWorker' in navigator) {
+        const hadSwController = !!navigator.serviceWorker.controller;
+        let swRefreshing = false;
+        navigator.serviceWorker.addEventListener('controllerchange', () => {
+          if (!hadSwController || swRefreshing) return;
+          swRefreshing = true;
+          if (examState.isStarted || paperExamState.isStarted) {
+            showToast('系统已发布新版本，当前模考不受影响，交卷后刷新页面即可生效', 'info', 5000);
+            return;
+          }
+          showToast('发现系统新版本，正在自动刷新同步...', 'info', 2000);
+          try { flushPendingKVStates(); } catch (_) {}
+          setTimeout(() => window.location.reload(), 1200);
+        });
         window.addEventListener('load', () => {
           navigator.serviceWorker.register('/sw.js').catch(() => {});
         });
