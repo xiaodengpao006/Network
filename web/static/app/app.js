@@ -1826,6 +1826,19 @@ const app = createApp({
     // [已模块化] formulaList 已从 /static/app/data-presets.js 注入
     const isFormulaBeginnerMode = ref(true);
     const expandedFormulaIds = ref({});
+    const formulaCategoryFilter = ref('all');
+    const filteredFormulaList = computed(() => {
+      const cat = formulaCategoryFilter.value;
+      if (!cat || cat === 'all') return formulaList;
+      const groups = {
+        net: ['物理层', '链路层', '传输层', '网络时延', '通信基础'],
+        route: ['IP子网', '网络层', '路由计算'],
+        hw: ['硬件计算', '硬件基础', '存储计算', '存储阵列', '存储系统'],
+        sec: ['信安风评', '密码计算', '软件工程']
+      };
+      const allow = groups[cat] || [];
+      return formulaList.filter(f => allow.includes(f.tag));
+    });
     const isFormulaReciteMode = ref(false);
     const revealedFormulaIds = ref({});
     const formulaClozeIdx = ref(0);
@@ -8394,7 +8407,7 @@ const app = createApp({
       mathCoachTab, coachK, coachPipeStages, coachPipeN, coachHit, coachTc, coachTm, coachBwMhz, coachSnrDb, coachDistKm, coachRateMbps,
       coachRel1, coachRel2, coachRel3, reliabilityStepResult,
       hammingSteps, pipelineStepResult, cacheStepResult, shannonStepResult, minFrameStepResult,
-      formulaList, isFormulaBeginnerMode, expandedFormulaIds, isFormulaReciteMode, revealedFormulaIds, formulaClozeIdx, formulaClozePicked, formulaClozeStreak, pickFormulaCloze, nextFormulaCloze,
+      formulaList, formulaCategoryFilter, filteredFormulaList, isFormulaBeginnerMode, expandedFormulaIds, isFormulaReciteMode, revealedFormulaIds, formulaClozeIdx, formulaClozePicked, formulaClozeStreak, pickFormulaCloze, nextFormulaCloze,
       calcSubTab, visualLabGroup, filteredVisualLabModels, visualLabTab, visualAutoTimer, switchVisualLabTab, toggleVisualAutoPlay, isVisualVoiceGuide, speakZh,
       encapStep, encapPayload, fwdStep, tcpMode, tcpStep,
       swndProto, swndCustomSize, swndBase, swndNext, swndLostIdx, swndLog, swndSize, resetSwnd, swndStepNext,

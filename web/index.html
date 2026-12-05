@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>峰的练习系统 v1.9.14 · 网络工程师备考平台</title>
+  <title>峰的练习系统 v1.9.15 · 网络工程师备考平台</title>
 
   <!-- PWA 原生应用与移动端全屏无边框沉浸配置 -->
   <link rel="manifest" href="/manifest.json">
@@ -204,7 +204,7 @@
 
         <!-- 极简底部版权 -->
         <footer class="mt-8 text-center text-xs text-slate-600 font-mono">
-          <span>峰的练习系统 v1.9.14 · 专注软考网络工程师 & 信息安全工程师备考</span>
+          <span>峰的练习系统 v1.9.15 · 专注软考网络工程师 & 信息安全工程师备考</span>
         </footer>
       </div>
     </div>
@@ -231,7 +231,7 @@
               <div class="min-w-0 hidden sm:block">
                 <div class="flex items-center gap-2">
                   <span class="text-[14.5px] font-bold tracking-[-0.02em] text-slate-900 dark:text-white leading-none">峰的练习系统</span>
-                  <span class="px-1.5 py-0.5 rounded-md text-[10.5px] font-mono font-semibold bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 border border-indigo-500/20 leading-none">v1.9.14</span>
+                  <span class="px-1.5 py-0.5 rounded-md text-[10.5px] font-mono font-semibold bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 border border-indigo-500/20 leading-none">v1.9.15</span>
                 </div>
                 <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1 leading-none hidden xl:block">
                   {{ activeExamTrack === 'security' ? '密码安全 · 攻防演练 · 等保合规' : '知识精讲 · 华为实操 · 仿真模考' }}
@@ -1795,7 +1795,7 @@
             <div class="flex items-center justify-between gap-2 flex-wrap">
               <div>
                 <h3 class="text-base font-bold text-slate-900 dark:text-zinc-100"><lucide-icon name="ruler" class="w-3.5 h-3.5 inline-block align-[-2px] mr-0.5"></lucide-icon> 软考高频必考公式速查 ({{ formulaList.length }} 条)</h3>
-                <p class="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">每条公式均含白话原理、真题例算与防坑提醒，点「<lucide-icon name="book-open" class="w-3.5 h-3.5 inline-block align-[-2px] mr-0.5"></lucide-icon> 精讲」看全文、点右侧去手算实操</p>
+                <p class="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">按考纲模块筛选浏览，默认展示公式与白话原理，点击下方展开真题例算与防坑提醒</p>
               </div>
               <button @click="currentTab = 'calc'; calcSubTab = 'formulas'"
                 class="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition cursor-pointer">
@@ -1803,10 +1803,27 @@
               </button>
             </div>
 
+            <!-- 考纲学科分类筛选胶囊 -->
+            <div class="flex items-center gap-1.5 flex-wrap text-xs">
+              <button v-for="fc in [
+                { k: 'all', l: '全部 (' + formulaList.length + ')' },
+                { k: 'net', l: '物理·链路·传输' },
+                { k: 'route', l: 'IP子网·路由' },
+                { k: 'hw', l: '硬件·存储' },
+                { k: 'sec', l: '信安·软工' }
+              ]" :key="fc.k"
+                type="button"
+                @click="formulaCategoryFilter = fc.k"
+                :class="formulaCategoryFilter === fc.k ? 'bg-indigo-600 text-white font-semibold shadow-xs' : 'bg-slate-100 dark:bg-white/[0.06] text-slate-600 dark:text-zinc-300 hover:bg-slate-200/70 dark:hover:bg-white/[0.1]'"
+                class="px-3 py-1 rounded-xl transition cursor-pointer">
+                {{ fc.l }}
+              </button>
+            </div>
+
             <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-              <div v-for="f in formulaList" :key="f.id"
-                class="p-4 rounded-xl border border-slate-200/80 dark:border-white/[0.08] bg-slate-50/60 dark:bg-white/[0.025] space-y-2 flex flex-col justify-between">
-                <div class="space-y-1.5">
+              <div v-for="f in filteredFormulaList" :key="f.id"
+                class="p-4 rounded-xl border border-slate-200/80 dark:border-white/[0.08] bg-slate-50/60 dark:bg-white/[0.025] space-y-2.5 flex flex-col justify-between">
+                <div class="space-y-2">
                   <div class="flex items-center justify-between gap-2">
                     <div class="flex items-center gap-2 min-w-0">
                       <span class="px-2 py-0.5 rounded bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 text-xs font-bold shrink-0">{{ f.tag }}</span>
@@ -1817,12 +1834,24 @@
                       <lucide-icon name="book-open" class="w-3.5 h-3.5 inline-block align-[-2px] mr-0.5"></lucide-icon> 精讲
                     </button>
                   </div>
-                  <div class="px-3 py-2 rounded-lg bg-white dark:bg-black/40 border border-slate-200/70 dark:border-white/10 font-mono text-xs sm:text-sm font-bold text-indigo-700 dark:text-indigo-300 overflow-x-auto">
-                    {{ f.formula }}
+                  <div class="px-3 py-2 rounded-lg bg-white dark:bg-black/40 border border-slate-200/70 dark:border-white/10 font-mono text-xs sm:text-sm font-bold text-indigo-700 dark:text-indigo-300 overflow-x-auto whitespace-pre-wrap leading-relaxed"
+                    v-html="formatFormulaHtml((f.formula || '').replace(/\s+·\s+/g, '\n'))">
                   </div>
-                  <p class="text-xs text-slate-700 dark:text-zinc-200 leading-relaxed"><strong><lucide-icon name="lightbulb" class="w-3.5 h-3.5 inline-block align-[-2px] mr-0.5"></lucide-icon> 白话记法：</strong>{{ f.plain }}</p>
-                  <p class="text-xs text-slate-600 dark:text-zinc-300 leading-relaxed"><strong><lucide-icon name="pencil" class="w-3.5 h-3.5 inline-block align-[-2px] mr-0.5"></lucide-icon> 真题例算：</strong>{{ f.example }}</p>
-                  <p class="text-xs text-rose-600 dark:text-rose-400 leading-relaxed">{{ f.trap }}</p>
+                  <p class="text-xs text-slate-700 dark:text-zinc-200 leading-relaxed">
+                    <strong><lucide-icon name="lightbulb" class="w-3.5 h-3.5 inline-block align-[-2px] mr-0.5"></lucide-icon> 白话记法：</strong><span v-html="formatFormulaHtml(f.plain)"></span>
+                  </p>
+                  <div v-if="expandedFormulaIds[f.id]" class="pt-1.5 border-t border-slate-200/70 dark:border-white/[0.08] space-y-1.5 animate-fadeIn">
+                    <p class="text-xs text-slate-600 dark:text-zinc-300 leading-relaxed">
+                      <strong><lucide-icon name="pencil" class="w-3.5 h-3.5 inline-block align-[-2px] mr-0.5"></lucide-icon> 真题例算：</strong><span v-html="formatFormulaHtml(f.example)"></span>
+                    </p>
+                    <p class="text-xs text-rose-600 dark:text-rose-400 leading-relaxed" v-html="formatFormulaHtml(f.trap)"></p>
+                  </div>
+                </div>
+                <div class="pt-1 flex items-center justify-between text-[11.5px]">
+                  <button type="button" @click="expandedFormulaIds[f.id] = !expandedFormulaIds[f.id]"
+                    class="text-indigo-600 dark:text-indigo-400 hover:underline font-medium cursor-pointer inline-flex items-center gap-1">
+                    <span>{{ expandedFormulaIds[f.id] ? '收起例算与坑点 ▴' : '展开真题例算与防坑提醒 ▾' }}</span>
+                  </button>
                 </div>
               </div>
             </div>
@@ -7300,14 +7329,14 @@
   <div id="rk-eyecare-dim" aria-hidden="true"></div>
 
   <!-- Vue 3 前端核心响应式架构（离线全站零外部 CDN · 顺序 defer 加载） -->
-  <script src="/static/app/data-presets.js?v=1.9.14" defer></script>
-  <script src="/static/app/quiz-case-utils.js?v=1.9.14" defer></script>
-  <script src="/static/app/markdown-utils.js?v=1.9.14" defer></script>
-  <script src="/static/app/kv-sync.js?v=1.9.14" defer></script>
-  <script src="/static/app/exam-engine.js?v=1.9.14" defer></script>
-  <script src="/static/app/vrp-engine.js?v=1.9.14" defer></script>
-  <script src="/static/app/lucide-icons.js?v=1.9.14" defer></script>
-  <script src="/static/app/components.js?v=1.9.14" defer></script>
-  <script src="/static/app/app.js?v=1.9.14" defer></script>
+  <script src="/static/app/data-presets.js?v=1.9.15" defer></script>
+  <script src="/static/app/quiz-case-utils.js?v=1.9.15" defer></script>
+  <script src="/static/app/markdown-utils.js?v=1.9.15" defer></script>
+  <script src="/static/app/kv-sync.js?v=1.9.15" defer></script>
+  <script src="/static/app/exam-engine.js?v=1.9.15" defer></script>
+  <script src="/static/app/vrp-engine.js?v=1.9.15" defer></script>
+  <script src="/static/app/lucide-icons.js?v=1.9.15" defer></script>
+  <script src="/static/app/components.js?v=1.9.15" defer></script>
+  <script src="/static/app/app.js?v=1.9.15" defer></script>
 </body>
 </html>

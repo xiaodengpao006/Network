@@ -375,7 +375,7 @@
       clozePrompt: 'TCP 受窗口限制的最大吞吐量 = W ÷ ( ? )', clozeAns: 'RTT', clozeOpts: ['RTT', 'MSS', 'MTU', '2MSL']
     },
     {
-      id: 'f19', tag: '路由计算', name: 'OSPF 接口开销 Cost', formula: 'Cost = 参考带宽(默认 100Mbps) / 接口带宽',
+      id: 'f19', tag: '路由计算', name: 'OSPF 接口开销 Cost', formula: 'Cost = ⌊参考带宽(默认100Mbps) / 接口带宽⌋（最小为 1）',
       articleId: 'routing-ospf-deepdive-1',
       prereq: 'OSPF 靠累加沿途出接口的开销（Cost）挑最短路径，开销越小路越优；默认参考带宽为 100 Mbps。',
       whyNeed: '百兆口和千兆口速度差 10 倍，必须把带宽换算成“越小越好”的开销值，才能用 Dijkstra 算法算最短路径。',
