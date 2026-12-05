@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>峰的练习系统 v1.9.12 · 网络工程师备考平台</title>
+  <title>峰的练习系统 v1.9.13 · 网络工程师备考平台</title>
 
   <!-- PWA 原生应用与移动端全屏无边框沉浸配置 -->
   <link rel="manifest" href="/manifest.json">
@@ -204,7 +204,7 @@
 
         <!-- 极简底部版权 -->
         <footer class="mt-8 text-center text-xs text-slate-600 font-mono">
-          <span>峰的练习系统 v1.9.12 · 专注软考网络工程师 & 信息安全工程师备考</span>
+          <span>峰的练习系统 v1.9.13 · 专注软考网络工程师 & 信息安全工程师备考</span>
         </footer>
       </div>
     </div>
@@ -231,7 +231,7 @@
               <div class="min-w-0 hidden sm:block">
                 <div class="flex items-center gap-2">
                   <span class="text-[14.5px] font-bold tracking-[-0.02em] text-slate-900 dark:text-white leading-none">峰的练习系统</span>
-                  <span class="px-1.5 py-0.5 rounded-md text-[10.5px] font-mono font-semibold bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 border border-indigo-500/20 leading-none">v1.9.12</span>
+                  <span class="px-1.5 py-0.5 rounded-md text-[10.5px] font-mono font-semibold bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 border border-indigo-500/20 leading-none">v1.9.13</span>
                 </div>
                 <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1 leading-none hidden xl:block">
                   {{ activeExamTrack === 'security' ? '密码安全 · 攻防演练 · 等保合规' : '知识精讲 · 华为实操 · 仿真模考' }}
@@ -3083,44 +3083,30 @@
             <aside v-if="isCaseSidebarOpen"
               :style="{ width: caseLeftWidth + 'px' }"
               class="hidden lg:flex shrink-0 rc-card p-4 space-y-3 lg:sticky lg:top-20 h-auto lg:h-[calc(100dvh-6.5rem)] flex-col overflow-hidden">
-              <div class="flex items-center justify-between pb-2 border-b border-slate-200 dark:border-white/[0.08] shrink-0">
-                <div>
-                  <h2 class="text-sm font-bold text-slate-900 dark:text-zinc-100">下午案例真题库</h2>
-                  <p class="text-xs text-slate-400 dark:text-zinc-500">共 {{ cases.length }} 套 · 点击右侧即刻作答</p>
+              <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-200/80 dark:border-white/[0.08] shrink-0">
+                <div class="flex items-center gap-2 min-w-0">
+                  <h2 class="text-sm font-bold text-slate-900 dark:text-zinc-100 truncate">下午案例题库</h2>
+                  <span class="text-[11px] font-mono px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-white/[0.06] text-slate-500 dark:text-zinc-400 shrink-0">{{ cases.length }}套</span>
                 </div>
-                <div class="flex items-center gap-1.5">
-                  <button @click="openAfternoonPaperLobby(selectedCaseYear)" class="text-xs px-2 py-1 rounded-lg bg-amber-500/15 text-amber-600 dark:text-amber-400 hover:bg-amber-500/25 font-bold cursor-pointer" title="按考期整套 4 题 75 分限时模考">
-                    整套75分模考
-                  </button>
-                  <button @click="currentTab = 'lab'" class="text-xs px-2 py-1 rounded-lg bg-indigo-500/10 text-indigo-500 dark:text-indigo-400 hover:bg-indigo-500/20 font-semibold cursor-pointer">
-                    VRP实操
-                  </button>
-                  <button @click="toggleCaseSidebar" class="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 rounded-lg text-xs cursor-pointer" title="收起左侧题单，开启专注全屏答题">
-                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-                  </button>
-                </div>
+                <button @click="toggleCaseSidebar" class="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-zinc-200 hover:bg-slate-100 dark:hover:bg-white/[0.06] rounded-lg text-xs cursor-pointer transition shrink-0" title="收起左侧题单，开启专注全屏答题">
+                  <lucide-icon name="x" class="w-4 h-4"></lucide-icon>
+                </button>
               </div>
 
-              <!-- 按考期年份快速筛选 -->
-              <div class="flex items-center gap-1 flex-wrap text-xs shrink-0">
-                <button @click="selectedCaseYear = ''"
-                  :class="selectedCaseYear === '' ? 'bg-indigo-600 text-white font-bold' : 'bg-slate-100 dark:bg-white/[0.06] text-slate-600 dark:text-zinc-400 hover:bg-slate-200 dark:hover:bg-white/[0.1]'"
-                  class="px-2 py-0.5 rounded-md transition cursor-pointer">
-                  全部
-                </button>
-                <button v-for="yr in caseYears" :key="yr"
-                  @click="selectedCaseYear = yr"
-                  :class="selectedCaseYear === yr ? 'bg-indigo-600 text-white font-bold' : 'bg-slate-100 dark:bg-white/[0.06] text-slate-600 dark:text-zinc-400 hover:bg-slate-200 dark:hover:bg-white/[0.1]'"
-                  class="px-2 py-0.5 rounded-md transition cursor-pointer">
-                  {{ yr }}
-                </button>
+              <!-- 单行考期年份下拉筛选，释放纵向题单空间 -->
+              <div class="shrink-0">
+                <select v-model="selectedCaseYear" aria-label="按考期筛选案例"
+                  class="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.04] text-xs font-medium text-slate-700 dark:text-zinc-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 cursor-pointer">
+                  <option value="">全部考期真题（{{ cases.length }} 套）</option>
+                  <option v-for="yr in caseYears" :key="yr" :value="yr">{{ yr }}</option>
+                </select>
               </div>
 
               <!-- 紧凑滚动题单 -->
               <div class="space-y-1.5 overflow-y-auto pr-1 flex-1 min-h-0">
                 <div v-for="c in filteredCases" :key="c.id"
                   @click="selectCase(c.id)"
-                  :class="activeCaseId === c.id ? 'bg-indigo-600/15 border-indigo-500 text-indigo-700 dark:text-indigo-200 font-semibold' : 'border-transparent text-slate-700 dark:text-zinc-300 hover:bg-slate-100 dark:hover:bg-white/[0.04]'"
+                  :class="activeCaseId === c.id ? 'bg-indigo-600/12 border-indigo-500 text-indigo-700 dark:text-indigo-200 font-semibold' : 'border-transparent text-slate-700 dark:text-zinc-300 hover:bg-slate-100 dark:hover:bg-white/[0.04]'"
                   class="p-2.5 rounded-xl border-l-4 transition cursor-pointer space-y-1">
                   <div class="flex items-center justify-between text-xs">
                     <span class="font-mono text-amber-600 dark:text-amber-400 font-bold">{{ c.year }} · 试题{{ c.paper_number }}</span>
@@ -3128,6 +3114,19 @@
                   </div>
                   <div class="text-xs leading-snug line-clamp-2">{{ c.title }}</div>
                 </div>
+              </div>
+
+              <!-- 底部快捷双入口 -->
+              <div class="pt-2.5 border-t border-slate-200/80 dark:border-white/[0.08] grid grid-cols-2 gap-2 shrink-0">
+                <button @click="openAfternoonPaperLobby(selectedCaseYear)"
+                  class="px-2 py-1.5 rounded-xl bg-amber-500/12 text-amber-700 dark:text-amber-300 hover:bg-amber-500/20 text-[11.5px] font-semibold cursor-pointer transition text-center whitespace-nowrap"
+                  title="按考期整套 4 题 75 分限时模考">
+                  整套75分模考
+                </button>
+                <button @click="currentTab = 'lab'"
+                  class="px-2 py-1.5 rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 hover:bg-indigo-500/20 text-[11.5px] font-semibold cursor-pointer transition text-center whitespace-nowrap">
+                  VRP 实操
+                </button>
               </div>
             </aside>
 
@@ -3161,33 +3160,37 @@
                   {{ activeCase.title }}
                 </h1>
               </div>
-              <div class="flex items-center gap-2 flex-wrap pt-1">
-                <button @click="callCaseAI('topo')" :disabled="isCaseAILoading"
-                  class="px-3 py-1.5 rounded-lg bg-indigo-600/15 hover:bg-indigo-600/25 text-indigo-600 dark:text-indigo-300 border border-indigo-500/30 text-xs font-semibold flex items-center gap-1.5 transition shrink-0 cursor-pointer">
-                  <span><lucide-icon name="map" class="w-3.5 h-3.5 inline-block align-[-2px]"></lucide-icon></span>
-                  <span>AI 拓扑深度解构</span>
-                </button>
-                <button @click="callCaseAI('cli')" :disabled="isCaseAILoading"
-                  class="px-3 py-1.5 rounded-lg bg-emerald-600/15 hover:bg-emerald-600/25 text-emerald-600 dark:text-emerald-300 border border-emerald-500/30 text-xs font-semibold flex items-center gap-1.5 transition shrink-0 cursor-pointer">
-                  <span><lucide-icon name="zap" class="w-3.5 h-3.5 inline-block align-[-2px]"></lucide-icon></span>
-                  <span>华为 CLI 答疑</span>
-                </button>
-                <button @click="toggleCaseSidebar" class="hidden md:flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-white/10 hover:bg-slate-100 dark:hover:bg-white/[0.06] text-xs text-slate-700 dark:text-zinc-300 font-semibold cursor-pointer transition">
-                  <svg class="w-3.5 h-3.5 text-amber-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
-                  <span>{{ isCaseSidebarOpen ? '专注答题' : '展开题单' }}</span>
-                </button>
-                <!-- 下午考场 120 分钟限时倒计时器 -->
-                <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-mono"
-                  :class="caseExamSeconds < 900 ? 'bg-rose-500/15 border-rose-500/40 text-rose-500 animate-pulse' : 'bg-slate-100 dark:bg-white/[0.06] border-slate-200 dark:border-white/10 text-slate-700 dark:text-zinc-200'">
-                  <span class="inline-flex items-center gap-1"><lucide-icon name="timer" class="w-3.5 h-3.5"></lucide-icon> {{ formatExamTime(caseExamSeconds) }}</span>
-                  <button @click="toggleCaseTimer" class="px-1.5 py-0.5 rounded bg-indigo-600 text-white text-xs font-sans font-bold cursor-pointer">
-                    {{ isCaseTimerRunning ? '暂停' : '计时' }}
+              <div class="flex items-center justify-between gap-2 flex-wrap pt-1">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <button @click="callCaseAI('topo')" :disabled="isCaseAILoading"
+                    class="px-3 py-1.5 rounded-xl bg-indigo-500/10 hover:bg-indigo-500/18 text-indigo-600 dark:text-indigo-300 border border-indigo-500/20 text-xs font-semibold flex items-center gap-1.5 transition shrink-0 cursor-pointer">
+                    <lucide-icon name="map" class="w-3.5 h-3.5"></lucide-icon>
+                    <span>AI 拓扑解构</span>
                   </button>
-                  <button v-if="caseExamSeconds < 7200" @click="resetCaseTimer" class="text-slate-400 hover:text-rose-400 cursor-pointer" title="重置120分钟">↺</button>
+                  <button @click="callCaseAI('cli')" :disabled="isCaseAILoading"
+                    class="px-3 py-1.5 rounded-xl bg-indigo-500/10 hover:bg-indigo-500/18 text-indigo-600 dark:text-indigo-300 border border-indigo-500/20 text-xs font-semibold flex items-center gap-1.5 transition shrink-0 cursor-pointer">
+                    <lucide-icon name="terminal" class="w-3.5 h-3.5"></lucide-icon>
+                    <span>华为 CLI 答疑</span>
+                  </button>
                 </div>
-                <button @click="resetCaseAnswers" class="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-white/[0.06] hover:bg-rose-500/15 hover:text-rose-500 text-slate-600 dark:text-zinc-300 text-xs font-semibold transition shrink-0 cursor-pointer">
-                  清空重练
-                </button>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <!-- 下午考场 120 分钟限时倒计时器 -->
+                  <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-xl border text-xs font-mono"
+                    :class="caseExamSeconds < 900 ? 'bg-rose-500/15 border-rose-500/40 text-rose-500 animate-pulse' : 'bg-slate-50 dark:bg-white/[0.04] border-slate-200 dark:border-white/10 text-slate-700 dark:text-zinc-200'">
+                    <span class="inline-flex items-center gap-1"><lucide-icon name="timer" class="w-3.5 h-3.5"></lucide-icon> {{ formatExamTime(caseExamSeconds) }}</span>
+                    <button @click="toggleCaseTimer" class="px-2 py-0.5 rounded-lg bg-slate-800 dark:bg-indigo-600 text-white text-[11px] font-sans font-semibold cursor-pointer">
+                      {{ isCaseTimerRunning ? '暂停' : '计时' }}
+                    </button>
+                    <button v-if="caseExamSeconds < 7200" @click="resetCaseTimer" class="text-slate-400 hover:text-rose-500 cursor-pointer" title="重置120分钟">↺</button>
+                  </div>
+                  <button @click="toggleCaseSidebar" class="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-white/10 hover:bg-slate-100 dark:hover:bg-white/[0.06] text-xs text-slate-600 dark:text-zinc-300 font-medium cursor-pointer transition">
+                    <lucide-icon name="panel-left" class="w-3.5 h-3.5"></lucide-icon>
+                    <span>{{ isCaseSidebarOpen ? '专注答题' : '展开题单' }}</span>
+                  </button>
+                  <button @click="resetCaseAnswers" class="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-white/10 hover:bg-rose-500/10 hover:border-rose-300 hover:text-rose-600 text-slate-600 dark:text-zinc-300 text-xs font-medium transition shrink-0 cursor-pointer">
+                    清空重练
+                  </button>
+                </div>
               </div>
             </div>
 
@@ -3196,24 +3199,24 @@
  :title="caseAIPromptType ==='cli'?'华为 VRP 命令行填空精讲': (caseAIPromptType ==='topo'?'案例网络拓扑与背景架构深度解构':'架构师案例深度答疑')":result="caseAIResult":loading="isCaseAILoading":history-count="caseAIChatHistory.length"v-model="caseCustomQuestion"placeholder="针对本案例追问 AI（如：为什么这题的 OSPF 不能配在 Area 0？华为该配置命令有什么坑？）"submit-text="追问案例":render-fn="renderMarkdown"@stop="stopCaseAI"@clear="clearAIConversation('case', activeCase && activeCase.id)"@submit="callCaseAI('custom', caseCustomQuestion)">
             </ai-assistant-panel>
 
-            <!-- 一、试题背景与拓扑说明（舒展 Word 排版，告别 text-xs 拥挤感） -->
+            <!-- 一、试题背景与拓扑说明（72ch 最佳阅读宽度） -->
             <section class="space-y-4">
               <h2 class="text-base font-bold text-slate-900 dark:text-zinc-100 pl-3 border-l-4 border-indigo-500">
                 一、试题背景与网络拓扑
               </h2>
-              <div class="kb-prose dark:prose-invert !max-w-none !p-0 leading-8 text-slate-700 dark:text-zinc-300"
+              <div class="kb-prose dark:prose-invert max-w-[72ch] !p-0 leading-8 text-slate-700 dark:text-zinc-300"
                 v-html="renderMarkdown(activeCase.background)">
               </div>
 
-              <div v-if="activeCase.topology_text" class="pt-2">
+              <div v-if="activeCase.topology_text" class="pt-2 max-w-[82ch]">
                 <div class="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-2">逻辑拓扑结构参考：</div>
                 <pre class="obsidian-surface !rounded-2xl text-emerald-300 p-4 font-mono text-xs overflow-x-auto leading-relaxed select-all">{{ activeCase.topology_text }}</pre>
               </div>
             </section>
 
-            <!-- 吸顶可折叠题干/拓扑速查条（自适应浅色柔纸与深色模式，做下方小问无需滑回顶部） -->
+            <!-- 吸顶可折叠题干/拓扑速查条 -->
             <div :class="isZenMode ? 'top-2' : 'top-16 md:top-20'"
-              class="sticky z-20 px-3 py-2 rounded-xl bg-white/95 dark:bg-zinc-900/95 backdrop-blur-md border border-indigo-200 dark:border-indigo-500/30 text-slate-900 dark:text-white shadow-lg">
+              class="sticky z-20 px-3.5 py-2 rounded-xl bg-slate-50/95 dark:bg-zinc-900/95 backdrop-blur-md border border-slate-200/85 dark:border-white/10 text-slate-700 dark:text-slate-200 shadow-sm">
               <div class="flex items-center justify-between gap-2">
                 <button @click="showStickyCaseStem = !showStickyCaseStem" class="flex-1 flex items-center gap-2 text-left text-xs font-bold cursor-pointer">
                   <span><lucide-icon name="pin" class="w-3.5 h-3.5 inline-block align-[-2px]"></lucide-icon></span>
@@ -7301,14 +7304,14 @@
   <div id="rk-eyecare-dim" aria-hidden="true"></div>
 
   <!-- Vue 3 前端核心响应式架构（离线全站零外部 CDN · 顺序 defer 加载） -->
-  <script src="/static/app/data-presets.js?v=1.9.12" defer></script>
-  <script src="/static/app/quiz-case-utils.js?v=1.9.12" defer></script>
-  <script src="/static/app/markdown-utils.js?v=1.9.12" defer></script>
-  <script src="/static/app/kv-sync.js?v=1.9.12" defer></script>
-  <script src="/static/app/exam-engine.js?v=1.9.12" defer></script>
-  <script src="/static/app/vrp-engine.js?v=1.9.12" defer></script>
-  <script src="/static/app/lucide-icons.js?v=1.9.12" defer></script>
-  <script src="/static/app/components.js?v=1.9.12" defer></script>
-  <script src="/static/app/app.js?v=1.9.12" defer></script>
+  <script src="/static/app/data-presets.js?v=1.9.13" defer></script>
+  <script src="/static/app/quiz-case-utils.js?v=1.9.13" defer></script>
+  <script src="/static/app/markdown-utils.js?v=1.9.13" defer></script>
+  <script src="/static/app/kv-sync.js?v=1.9.13" defer></script>
+  <script src="/static/app/exam-engine.js?v=1.9.13" defer></script>
+  <script src="/static/app/vrp-engine.js?v=1.9.13" defer></script>
+  <script src="/static/app/lucide-icons.js?v=1.9.13" defer></script>
+  <script src="/static/app/components.js?v=1.9.13" defer></script>
+  <script src="/static/app/app.js?v=1.9.13" defer></script>
 </body>
 </html>
