@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>峰的练习系统 v1.9.7 · 网络工程师备考平台</title>
+  <title>峰的练习系统 v1.9.8 · 网络工程师备考平台</title>
 
   <!-- PWA 原生应用与移动端全屏无边框沉浸配置 -->
   <link rel="manifest" href="/manifest.json">
@@ -204,7 +204,7 @@
 
         <!-- 极简底部版权 -->
         <footer class="mt-8 text-center text-xs text-slate-600 font-mono">
-          <span>峰的练习系统 v1.9.7 · 专注软考网络工程师 & 信息安全工程师备考</span>
+          <span>峰的练习系统 v1.9.8 · 专注软考网络工程师 & 信息安全工程师备考</span>
         </footer>
       </div>
     </div>
@@ -231,7 +231,7 @@
               <div class="min-w-0 hidden sm:block">
                 <div class="flex items-center gap-2">
                   <span class="text-[14.5px] font-bold tracking-[-0.02em] text-slate-900 dark:text-white leading-none">峰的练习系统</span>
-                  <span class="px-1.5 py-0.5 rounded-md text-[10.5px] font-mono font-semibold bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 border border-indigo-500/20 leading-none">v1.9.7</span>
+                  <span class="px-1.5 py-0.5 rounded-md text-[10.5px] font-mono font-semibold bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 border border-indigo-500/20 leading-none">v1.9.8</span>
                 </div>
                 <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1 leading-none hidden xl:block">
                   {{ activeExamTrack === 'security' ? '密码安全 · 攻防演练 · 等保合规' : '知识精讲 · 华为实操 · 仿真模考' }}
@@ -1162,7 +1162,7 @@
                     <div class="flex items-center justify-between mb-4 flex-wrap gap-2">
                       <div>
                         <h3 class="text-[13.5px] font-semibold text-slate-900 dark:text-white">六大核心知识域掌握度</h3>
-                        <p class="text-xs text-slate-400 mt-0.5">点击任意知识域直接进入专项刷题</p>
+                        <p class="text-xs text-slate-400 mt-0.5">基于真实作答统计（≥ 5 题计入达标评估）· 点击专项刷题</p>
                       </div>
                       <span class="text-[11.5px] font-mono px-2 py-0.5 rounded-md bg-white/70 dark:bg-slate-800/80 text-slate-500 dark:text-slate-300 border border-slate-200/70 dark:border-white/10">
                         目标线 ≥ 60%
@@ -1172,14 +1172,15 @@
                       <div v-for="dom in officialDomains" :key="dom"
                         @click="jumpToPractice(dom)"
                         class="group cursor-pointer space-y-1.5">
-                        <div class="flex items-center justify-between text-[12.5px]">
-                          <span class="font-medium text-slate-700 dark:text-slate-200 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition">
+                        <div class="flex items-center justify-between text-[12.5px] gap-2">
+                          <span class="font-medium text-slate-700 dark:text-slate-200 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition truncate">
                             {{ dom }}
                           </span>
-                          <div class="flex items-center gap-2 font-mono tabular-nums">
+                          <div class="flex items-center gap-2 font-mono tabular-nums shrink-0">
                             <span class="text-xs font-semibold"
-                              :class="getDomainAccuracy(dom) >= 60 ? 'text-emerald-600 dark:text-emerald-400' : (getDomainAccuracy(dom) > 0 ? 'text-rose-500' : 'text-slate-400')">
-                              {{ getDomainAccuracy(dom) > 0 ? getDomainAccuracy(dom) + '%' : '未开始' }}
+                              :class="getDomainStat(dom).total === 0 ? 'text-slate-400' : (getDomainStat(dom).total < 5 ? 'text-amber-600 dark:text-amber-400' : (getDomainStat(dom).accuracy >= 60 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-500'))">
+                              <template v-if="getDomainStat(dom).total === 0">未开始</template>
+                              <template v-else>{{ getDomainStat(dom).accuracy }}% <span class="text-[11px] font-normal opacity-80">({{ getDomainStat(dom).correct }}/{{ getDomainStat(dom).total }}题{{ getDomainStat(dom).total < 5 ? '·样本少' : '' }})</span></template>
                             </span>
                             <span class="text-[11px] text-indigo-500 opacity-0 group-hover:opacity-100 transition inline-flex items-center gap-0.5">
                               <span>去练</span><lucide-icon name="arrow-right" class="w-3 h-3"></lucide-icon>
@@ -1188,8 +1189,8 @@
                         </div>
                         <div class="w-full h-2 rounded-full bg-slate-200/80 dark:bg-slate-800 overflow-hidden">
                           <div class="h-full rounded-full transition-all duration-500"
-                            :class="getDomainAccuracy(dom) >= 60 ? 'bg-gradient-to-r from-indigo-500 to-sky-400' : 'bg-rose-500'"
-                            :style="{ width: getDomainAccuracy(dom) + '%' }">
+                            :class="getDomainStat(dom).total < 5 ? 'bg-amber-400/85' : (getDomainStat(dom).accuracy >= 60 ? 'bg-gradient-to-r from-indigo-500 to-sky-400' : 'bg-rose-500')"
+                            :style="{ width: getDomainStat(dom).accuracy + '%' }">
                           </div>
                         </div>
                       </div>
@@ -7263,14 +7264,14 @@
   <div id="rk-eyecare-dim" aria-hidden="true"></div>
 
   <!-- Vue 3 前端核心响应式架构（离线全站零外部 CDN · 顺序 defer 加载） -->
-  <script src="/static/app/data-presets.js?v=1.9.7" defer></script>
-  <script src="/static/app/quiz-case-utils.js?v=1.9.7" defer></script>
-  <script src="/static/app/markdown-utils.js?v=1.9.7" defer></script>
-  <script src="/static/app/kv-sync.js?v=1.9.7" defer></script>
-  <script src="/static/app/exam-engine.js?v=1.9.7" defer></script>
-  <script src="/static/app/vrp-engine.js?v=1.9.7" defer></script>
-  <script src="/static/app/lucide-icons.js?v=1.9.7" defer></script>
-  <script src="/static/app/components.js?v=1.9.7" defer></script>
-  <script src="/static/app/app.js?v=1.9.7" defer></script>
+  <script src="/static/app/data-presets.js?v=1.9.8" defer></script>
+  <script src="/static/app/quiz-case-utils.js?v=1.9.8" defer></script>
+  <script src="/static/app/markdown-utils.js?v=1.9.8" defer></script>
+  <script src="/static/app/kv-sync.js?v=1.9.8" defer></script>
+  <script src="/static/app/exam-engine.js?v=1.9.8" defer></script>
+  <script src="/static/app/vrp-engine.js?v=1.9.8" defer></script>
+  <script src="/static/app/lucide-icons.js?v=1.9.8" defer></script>
+  <script src="/static/app/components.js?v=1.9.8" defer></script>
+  <script src="/static/app/app.js?v=1.9.8" defer></script>
 </body>
 </html>

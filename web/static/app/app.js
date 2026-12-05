@@ -7760,12 +7760,20 @@ const app = createApp({
       ];
     });
 
-    function getDomainAccuracy(domainName) {
+    function getDomainStat(domainName) {
       const list = stats.domain_accuracy || [];
-      const exact = list.find(d => d.domain === domainName);
-      if (exact) return Math.round(exact.accuracy);
-      const fuzzy = list.find(d => d.domain.includes(domainName.slice(0, 3)) || domainName.includes(d.domain.slice(0, 3)));
-      return fuzzy ? Math.round(fuzzy.accuracy) : 0;
+      const hit = list.find(d => d.domain === domainName) ||
+        list.find(d => d.domain && (d.domain.includes(domainName.slice(0, 3)) || domainName.includes(d.domain.slice(0, 3))));
+      if (!hit) return { total: 0, correct: 0, accuracy: 0 };
+      return {
+        total: Number(hit.total || 0),
+        correct: Number(hit.correct || 0),
+        accuracy: Math.round(Number(hit.accuracy || 0))
+      };
+    }
+
+    function getDomainAccuracy(domainName) {
+      return getDomainStat(domainName).accuracy;
     }
 
     // 软考官方六大核心知识域横向条形进度图表渲染 (带底轨与及格状态)
@@ -8402,7 +8410,7 @@ const app = createApp({
       showFlashcardModal, flashcardIdx, isFlashcardFlipped, examFlashcards, flashcardMastery, flashcardMasteredCount, flashcardVisibleDots, markFlashcard, openFlashcards, nextFlashcard, prevFlashcard, randomFlashcard,
       exportWrongBookMarkdown, exportPersonalStudyArchive, exportStudyWeeklyReport, downloadDBBackup, kbReadProgress,
       tabBtnClass, getOptionKey, getOptionStyle, shouldShowOptionBadge, getOptionBadge,
-      practiceSheetBtnClass, examSheetBtnClass, renderMarkdown, renderStemMarkdown, formatOptionHtml, officialDomains, getDomainAccuracy
+      practiceSheetBtnClass, examSheetBtnClass, renderMarkdown, renderStemMarkdown, formatOptionHtml, officialDomains, getDomainAccuracy, getDomainStat
     };
   }
 });
