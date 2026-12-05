@@ -3274,8 +3274,12 @@ const app = createApp({
       pushUserKVState('kb_last_article', kbLastArticleState, delayMs);
     }
 
+    const RESTORABLE_TABS = new Set(['dashboard', 'practice', 'knowledge', 'case', 'lab', 'sec-lab', 'exam', 'calc', 'english', 'review', 'visual-lab']);
+    let userNavigatedTab = false;
+    let programmaticTabTarget = '';
+
     function normalizeModulePositions(raw) {
-      const base = { kb_net: '', kb_sec: '', case_id: '', lab_id: '', sec_lab_idx: -1, practice_domain: '', updatedAt: 0 };
+      const base = { kb_net: '', kb_sec: '', case_id: '', lab_id: '', sec_lab_idx: -1, practice_domain: '', last_tab: '', updatedAt: 0 };
       if (!raw || typeof raw !== 'object') return base;
       if (typeof raw.kb_net === 'string') base.kb_net = raw.kb_net;
       if (typeof raw.kb_sec === 'string') base.kb_sec = raw.kb_sec;
@@ -3285,6 +3289,7 @@ const app = createApp({
         base.sec_lab_idx = raw.sec_lab_idx;
       }
       if (typeof raw.practice_domain === 'string') base.practice_domain = raw.practice_domain;
+      if (typeof raw.last_tab === 'string' && RESTORABLE_TABS.has(raw.last_tab)) base.last_tab = raw.last_tab;
       if (typeof raw.updatedAt === 'number') base.updatedAt = raw.updatedAt;
       return base;
     }
@@ -3341,6 +3346,10 @@ const app = createApp({
         const preferred = getPreferredKbArticleId(filteredKnowledgeArticles.value);
         if (preferred) activeArticleID.value = preferred;
       }
+      if (!userNavigatedTab && pos.last_tab && RESTORABLE_TABS.has(pos.last_tab) && currentTab.value !== pos.last_tab) {
+        programmaticTabTarget = pos.last_tab;
+        currentTab.value = pos.last_tab;
+      }
     }
     function getPreferredKbArticleId(list) {
       const candidates = Array.isArray(list) ? list : [];
@@ -3375,25 +3384,29 @@ const app = createApp({
       });
     }
     let kbScrollTimer = null;
+    function syncKbScrollProgressNow() {
+      if (currentTab.value !== 'knowledge' || knowledgeSubTab.value !== 'articles' || !activeArticleID.value) return;
+      const aid = activeArticleID.value;
+      const el = kbProseRef.value || document.querySelector('.kb-prose');
+      if (!aid || !el) return;
+      const top = el.getBoundingClientRect().top + window.scrollY;
+      const scrollable = Math.max(0, el.scrollHeight - window.innerHeight * 0.6);
+      if (scrollable <= 80) return;
+      const rawRatio = (window.scrollY - top) / scrollable;
+      const ratio = Math.max(0, Math.min(1, Math.round(rawRatio * 1000) / 1000));
+      kbReadProgress.value = Math.round(ratio * 100);
+      if (!kbLastArticleState.scroll) kbLastArticleState.scroll = {};
+      if (Math.abs((kbLastArticleState.scroll[aid] || 0) - ratio) >= 0.01) {
+        kbLastArticleState.scroll[aid] = ratio;
+        saveKbLastArticleState(1200);
+      }
+    }
     const onKbScrollSave = () => {
       if (currentTab.value !== 'knowledge' || knowledgeSubTab.value !== 'articles' || !activeArticleID.value) return;
       if (kbScrollTimer) clearTimeout(kbScrollTimer);
       kbScrollTimer = setTimeout(() => {
         kbScrollTimer = null;
-        const aid = activeArticleID.value;
-        const el = kbProseRef.value || document.querySelector('.kb-prose');
-        if (!aid || !el || currentTab.value !== 'knowledge') return;
-        const top = el.getBoundingClientRect().top + window.scrollY;
-        const scrollable = Math.max(0, el.scrollHeight - window.innerHeight * 0.6);
-        if (scrollable <= 80) return;
-        const rawRatio = (window.scrollY - top) / scrollable;
-        const ratio = Math.max(0, Math.min(1, Math.round(rawRatio * 1000) / 1000));
-        kbReadProgress.value = Math.round(ratio * 100);
-        if (!kbLastArticleState.scroll) kbLastArticleState.scroll = {};
-        if (Math.abs((kbLastArticleState.scroll[aid] || 0) - ratio) >= 0.02) {
-          kbLastArticleState.scroll[aid] = ratio;
-          saveKbLastArticleState(1200);
-        }
+        syncKbScrollProgressNow();
       }, 400);
     };
 
@@ -4464,6 +4477,8 @@ const app = createApp({
 
     // 统一清理会话态：登出、api() 与 streamAIRequest 遇 401 时共用，避免上一个用户的状态残留
     function resetSessionState() {
+      userNavigatedTab = false;
+      programmaticTabTarget = '';
       if (examState.timerInterval) {
         clearInterval(examState.timerInterval);
         examState.timerInterval = null;
@@ -7917,6 +7932,14 @@ const app = createApp({
         window.scrollTo({ top: 0, behavior: 'auto' });
       }
       ensureTabDataLoaded(newTab);
+      if (programmaticTabTarget && newTab === programmaticTabTarget) {
+        programmaticTabTarget = '';
+      } else {
+        userNavigatedTab = true;
+        if (RESTORABLE_TABS.has(newTab)) {
+          saveModulePosition({ last_tab: newTab }, 800);
+        }
+      }
       if (newTab === 'dashboard') {
         nowTimestamp.value = Date.now();
         nextTick(() => {
@@ -8045,16 +8068,25 @@ const app = createApp({
       }, 60);
     };
 
+    const flushAllBeforeLeave = () => {
+      if (kbScrollTimer) {
+        clearTimeout(kbScrollTimer);
+        kbScrollTimer = null;
+      }
+      syncKbScrollProgressNow();
+      flushPendingKVStates();
+    };
+
     const onDocVisibilityChangeFlush = () => {
       if (document.visibilityState === 'hidden') {
-        flushPendingKVStates();
+        flushAllBeforeLeave();
       }
     };
 
     onMounted(() => {
       viewportWidth.value = window.innerWidth;
       window.addEventListener('resize', onViewportResize);
-      window.addEventListener('pagehide', flushPendingKVStates);
+      window.addEventListener('pagehide', flushAllBeforeLeave);
       window.addEventListener('scroll', onKbScrollSave, { passive: true });
       document.addEventListener('visibilitychange', onDocVisibilityChangeFlush);
       loadHeroLayoutMemory();
@@ -8218,7 +8250,7 @@ const app = createApp({
 
     onUnmounted(() => {
       window.removeEventListener('resize', onViewportResize);
-      window.removeEventListener('pagehide', flushPendingKVStates);
+      window.removeEventListener('pagehide', flushAllBeforeLeave);
       window.removeEventListener('scroll', onKbScrollSave);
       document.removeEventListener('visibilitychange', onDocVisibilityChangeFlush);
       if (kbScrollTimer) {
