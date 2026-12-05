@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>峰的练习系统 v1.9.11 · 网络工程师备考平台</title>
+  <title>峰的练习系统 v1.9.12 · 网络工程师备考平台</title>
 
   <!-- PWA 原生应用与移动端全屏无边框沉浸配置 -->
   <link rel="manifest" href="/manifest.json">
@@ -204,7 +204,7 @@
 
         <!-- 极简底部版权 -->
         <footer class="mt-8 text-center text-xs text-slate-600 font-mono">
-          <span>峰的练习系统 v1.9.11 · 专注软考网络工程师 & 信息安全工程师备考</span>
+          <span>峰的练习系统 v1.9.12 · 专注软考网络工程师 & 信息安全工程师备考</span>
         </footer>
       </div>
     </div>
@@ -231,7 +231,7 @@
               <div class="min-w-0 hidden sm:block">
                 <div class="flex items-center gap-2">
                   <span class="text-[14.5px] font-bold tracking-[-0.02em] text-slate-900 dark:text-white leading-none">峰的练习系统</span>
-                  <span class="px-1.5 py-0.5 rounded-md text-[10.5px] font-mono font-semibold bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 border border-indigo-500/20 leading-none">v1.9.11</span>
+                  <span class="px-1.5 py-0.5 rounded-md text-[10.5px] font-mono font-semibold bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 border border-indigo-500/20 leading-none">v1.9.12</span>
                 </div>
                 <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1 leading-none hidden xl:block">
                   {{ activeExamTrack === 'security' ? '密码安全 · 攻防演练 · 等保合规' : '知识精讲 · 华为实操 · 仿真模考' }}
@@ -6312,40 +6312,71 @@
         </div>
       </main>
 
-      <!-- 知识库与实验室专属：点词发音 & 生词本快捷悬浮条（英语页已内联至搜索栏，仅在其他实验室点击发音后按需出现且兼容浅/深色对比度） -->
+      <!-- 知识库与实验室专属：点词发音 & 生词本快捷悬浮条（支持一键缩成迷你胶囊与暂闭，不遮挡正文与表格） -->
       <div v-if="['knowledge', 'calc', 'visual-lab', 'sec-crypto', 'sec-lab'].includes(currentTab) && isClickSpeakEnabled && lastSpokenInfo && knowledgeSubTab !== 'flashcards' && !isZenMode"
-        class="hidden md:flex fixed bottom-5 left-4 z-30 no-print items-center gap-1.5 px-2.5 py-1.5 rounded-2xl glass-overlay text-xs text-slate-700 dark:text-slate-200 max-w-[calc(100vw-2rem)]">
-        <button @click="toggleClickSpeak"
-          :class="isClickSpeakEnabled ? 'text-emerald-700 dark:text-emerald-400 font-bold' : 'text-slate-500 dark:text-slate-400'"
-          class="px-1.5 py-0.5 rounded-lg hover:bg-slate-900/5 dark:hover:bg-white/10 transition cursor-pointer flex items-center gap-1 shrink-0">
-          <span>{{ isClickSpeakEnabled ?'点词/符号':'已关闭'}}</span>
-        </button>
-        <button v-if="isClickSpeakEnabled" @click="toggleSpeechRate"
-          class="px-1.5 py-0.5 rounded-lg bg-slate-900/5 dark:bg-white/10 hover:bg-slate-900/10 dark:hover:bg-white/20 text-indigo-700 dark:text-indigo-300 font-mono font-bold transition cursor-pointer shrink-0"
-          title="切换朗读语速">
-          {{ speechRate < 0.85 ? '0.75x慢' : '0.9x' }}
-        </button>
-        <button v-if="isClickSpeakEnabled" @click="toggleSpeakFullName"
-          :class="isSpeakFullName ? 'bg-indigo-500/15 dark:bg-indigo-500/30 text-indigo-700 dark:text-indigo-200 border border-indigo-400/40' : 'bg-slate-900/5 dark:bg-white/10 text-slate-600 dark:text-slate-400 border border-transparent'"
-          class="px-1.5 py-0.5 rounded-lg font-bold transition cursor-pointer shrink-0"
-          title="开启后，点缩写词会先读缩写，再连读它的英文全称"><lucide-icon name="book-open" class="w-3.5 h-3.5 inline-block align-[-2px]"></lucide-icon>{{ isSpeakFullName ? '连读全称开' : '仅读词' }}
-        </button>
-        <button @click="openVocabQuiz"
-          class="px-2 py-0.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-700 dark:text-amber-300 font-bold transition cursor-pointer shrink-0"
-          title="打开生词本与1分钟闪卡复测">
-          <lucide-icon name="library" class="w-3.5 h-3.5 inline-block align-[-2px] mr-0.5"></lucide-icon> 生词本 ({{ vocabBook.length }})
-        </button>
-        <span v-if="lastSpokenInfo && isClickSpeakEnabled" class="truncate text-slate-600 dark:text-slate-300 border-l border-slate-300/60 dark:border-white/15 pl-2 font-mono flex items-center gap-1.5">
-          <strong class="text-slate-900 dark:text-white">{{ lastSpokenInfo.word }}</strong>
-          <span v-if="lastSpokenInfo.meaning" class="text-emerald-700 dark:text-emerald-300 truncate max-w-[220px]">· {{ lastSpokenInfo.meaning }}</span>
-          <button v-if="lastSpokenInfo.meaning" @click="toggleVocabBook(lastSpokenInfo.word, lastSpokenInfo.meaning)"
-            :class="isInVocabBook(lastSpokenInfo.word) ? 'text-amber-700 dark:text-amber-300' : 'text-slate-600 dark:text-slate-400 hover:text-amber-700 dark:hover:text-amber-200'"
-            class="px-1.5 py-0.5 rounded bg-slate-900/5 dark:bg-white/10 font-sans font-bold cursor-pointer shrink-0 inline-flex items-center gap-1"
-            :title="isInVocabBook(lastSpokenInfo.word) ? '移出生词本' : '加入生词本'">
-            <lucide-icon name="star" class="w-3 h-3"></lucide-icon>
-            <span>{{ isInVocabBook(lastSpokenInfo.word) ? '已藏' : '收藏' }}</span>
+        class="hidden md:flex fixed bottom-5 left-4 z-30 no-print items-center gap-1.5 rounded-2xl glass-overlay text-xs text-slate-700 dark:text-slate-200 transition-all duration-200"
+        :class="isSpeakBarCollapsed ? 'px-2.5 py-1.5 shadow-md' : 'px-2.5 py-1.5 max-w-[min(560px,calc(100vw-2rem))]'">
+        <!-- 收起态：迷你胶囊 -->
+        <template v-if="isSpeakBarCollapsed">
+          <button type="button" @click="toggleSpeakBarCollapsed"
+            class="inline-flex items-center gap-1.5 font-semibold text-indigo-600 dark:text-indigo-300 hover:text-indigo-700 dark:hover:text-indigo-200 cursor-pointer"
+            title="展开点词发音与生词本工具条">
+            <lucide-icon name="volume-2" class="w-3.5 h-3.5 shrink-0"></lucide-icon>
+            <span class="font-mono max-w-[96px] truncate">{{ lastSpokenInfo.word }}</span>
+            <lucide-icon name="chevron-right" class="w-3.5 h-3.5 opacity-70 shrink-0"></lucide-icon>
           </button>
-        </span>
+          <button type="button" @click="lastSpokenInfo = null"
+            class="w-5 h-5 rounded-md inline-flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-900/5 dark:hover:bg-white/10 cursor-pointer"
+            title="暂闭当前浮条">
+            <lucide-icon name="x" class="w-3 h-3"></lucide-icon>
+          </button>
+        </template>
+        <!-- 展开态：完整快捷工具条 -->
+        <template v-else>
+          <button @click="toggleClickSpeak"
+            :class="isClickSpeakEnabled ? 'text-emerald-700 dark:text-emerald-400 font-bold' : 'text-slate-500 dark:text-slate-400'"
+            class="px-1.5 py-0.5 rounded-lg hover:bg-slate-900/5 dark:hover:bg-white/10 transition cursor-pointer flex items-center gap-1 shrink-0">
+            <span>{{ isClickSpeakEnabled ?'点词/符号':'已关闭'}}</span>
+          </button>
+          <button v-if="isClickSpeakEnabled" @click="toggleSpeechRate"
+            class="px-1.5 py-0.5 rounded-lg bg-slate-900/5 dark:bg-white/10 hover:bg-slate-900/10 dark:hover:bg-white/20 text-indigo-700 dark:text-indigo-300 font-mono font-bold transition cursor-pointer shrink-0"
+            title="切换朗读语速">
+            {{ speechRate < 0.85 ? '0.75x慢' : '0.9x' }}
+          </button>
+          <button v-if="isClickSpeakEnabled" @click="toggleSpeakFullName"
+            :class="isSpeakFullName ? 'bg-indigo-500/15 dark:bg-indigo-500/30 text-indigo-700 dark:text-indigo-200 border border-indigo-400/40' : 'bg-slate-900/5 dark:bg-white/10 text-slate-600 dark:text-slate-400 border border-transparent'"
+            class="px-1.5 py-0.5 rounded-lg font-bold transition cursor-pointer shrink-0"
+            title="开启后，点缩写词会先读缩写，再连读它的英文全称"><lucide-icon name="book-open" class="w-3.5 h-3.5 inline-block align-[-2px]"></lucide-icon>{{ isSpeakFullName ? '连读全称开' : '仅读词' }}
+          </button>
+          <button @click="openVocabQuiz"
+            class="px-2 py-0.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-700 dark:text-amber-300 font-bold transition cursor-pointer shrink-0"
+            title="打开生词本与1分钟闪卡复测">
+            <lucide-icon name="library" class="w-3.5 h-3.5 inline-block align-[-2px] mr-0.5"></lucide-icon> 生词本 ({{ vocabBook.length }})
+          </button>
+          <span v-if="lastSpokenInfo && isClickSpeakEnabled" class="truncate text-slate-600 dark:text-slate-300 border-l border-slate-300/60 dark:border-white/15 pl-2 font-mono flex items-center gap-1.5 min-w-0">
+            <strong class="text-slate-900 dark:text-white shrink-0">{{ lastSpokenInfo.word }}</strong>
+            <span v-if="lastSpokenInfo.meaning" class="text-emerald-700 dark:text-emerald-300 truncate max-w-[160px]">· {{ lastSpokenInfo.meaning }}</span>
+            <button v-if="lastSpokenInfo.meaning" @click="toggleVocabBook(lastSpokenInfo.word, lastSpokenInfo.meaning)"
+              :class="isInVocabBook(lastSpokenInfo.word) ? 'text-amber-700 dark:text-amber-300' : 'text-slate-600 dark:text-slate-400 hover:text-amber-700 dark:hover:text-amber-200'"
+              class="px-1.5 py-0.5 rounded bg-slate-900/5 dark:bg-white/10 font-sans font-bold cursor-pointer shrink-0 inline-flex items-center gap-1"
+              :title="isInVocabBook(lastSpokenInfo.word) ? '移出生词本' : '加入生词本'">
+              <lucide-icon name="star" class="w-3 h-3"></lucide-icon>
+              <span>{{ isInVocabBook(lastSpokenInfo.word) ? '已藏' : '收藏' }}</span>
+            </button>
+          </span>
+          <div class="flex items-center gap-0.5 pl-1 border-l border-slate-300/60 dark:border-white/15 shrink-0">
+            <button type="button" @click="toggleSpeakBarCollapsed"
+              class="w-6 h-6 rounded-lg inline-flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-900/5 dark:hover:bg-white/10 cursor-pointer"
+              title="收起为迷你胶囊">
+              <lucide-icon name="chevron-left" class="w-3.5 h-3.5"></lucide-icon>
+            </button>
+            <button type="button" @click="lastSpokenInfo = null"
+              class="w-6 h-6 rounded-lg inline-flex items-center justify-center text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-slate-900/5 dark:hover:bg-white/10 cursor-pointer"
+              title="暂闭浮条（下次点词再弹出）">
+              <lucide-icon name="x" class="w-3.5 h-3.5"></lucide-icon>
+            </button>
+          </div>
+        </template>
       </div>
 
       <!-- 生词本 & 1分钟闪卡复测弹窗（Aurora Bento 毛玻璃浮层） -->
@@ -7270,14 +7301,14 @@
   <div id="rk-eyecare-dim" aria-hidden="true"></div>
 
   <!-- Vue 3 前端核心响应式架构（离线全站零外部 CDN · 顺序 defer 加载） -->
-  <script src="/static/app/data-presets.js?v=1.9.11" defer></script>
-  <script src="/static/app/quiz-case-utils.js?v=1.9.11" defer></script>
-  <script src="/static/app/markdown-utils.js?v=1.9.11" defer></script>
-  <script src="/static/app/kv-sync.js?v=1.9.11" defer></script>
-  <script src="/static/app/exam-engine.js?v=1.9.11" defer></script>
-  <script src="/static/app/vrp-engine.js?v=1.9.11" defer></script>
-  <script src="/static/app/lucide-icons.js?v=1.9.11" defer></script>
-  <script src="/static/app/components.js?v=1.9.11" defer></script>
-  <script src="/static/app/app.js?v=1.9.11" defer></script>
+  <script src="/static/app/data-presets.js?v=1.9.12" defer></script>
+  <script src="/static/app/quiz-case-utils.js?v=1.9.12" defer></script>
+  <script src="/static/app/markdown-utils.js?v=1.9.12" defer></script>
+  <script src="/static/app/kv-sync.js?v=1.9.12" defer></script>
+  <script src="/static/app/exam-engine.js?v=1.9.12" defer></script>
+  <script src="/static/app/vrp-engine.js?v=1.9.12" defer></script>
+  <script src="/static/app/lucide-icons.js?v=1.9.12" defer></script>
+  <script src="/static/app/components.js?v=1.9.12" defer></script>
+  <script src="/static/app/app.js?v=1.9.12" defer></script>
 </body>
 </html>
