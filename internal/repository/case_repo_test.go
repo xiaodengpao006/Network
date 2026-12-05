@@ -653,4 +653,50 @@ func TestSyncWrongBlanksToMistakeBook_RollsBackAndPropagatesError(t *testing.T) 
 	}
 }
 
+func TestGetAfternoonReadiness_RequiresAllFourGroupsAndPapers(t *testing.T) {
+	db, err := database.InitDB(&config.Config{DBPath: ":memory:"})
+	if err != nil {
+		t.Fatalf("InitDB failed: %v", err)
+	}
+	defer db.Close()
+
+	repo := NewInMemCaseRepository(db, evaluator.NewCaseFillEvaluator())
+	ctx := context.Background()
+
+	// 1. 仅刷 1 个板块（即使每次 100% 满分，连续刷 8 次），也不得得出 60+ 稳过线误判
+	for i := 0; i < 8; i++ {
+		if _, err := db.ExecContext(ctx, `
+			INSERT INTO case_records (user_id, case_id, earned_score, total_score, pass_rate, details_json, created_at)
+			VALUES (1, 'case-2024-q1', 20, 20, 100, '[]', datetime('now', 'localtime'))
+		`); err != nil {
+			t.Fatalf("insert case_record failed: %v", err)
+		}
+	}
+
+	r1, err := repo.GetAfternoonReadiness(ctx, 1)
+	if err != nil {
+		t.Fatalf("GetAfternoonReadiness failed: %v", err)
+	}
+	if r1.IsPassReady || r1.EstimatedScore > 20 {
+		t.Fatalf("single-group repetition must not pass readiness: got score=%d isPassReady=%v", r1.EstimatedScore, r1.IsPassReady)
+	}
+
+	// 2. 完成一套整套 4 题下午卷且达到及格线（56/75）后，预估分与 IsPassReady 才应达标
+	if _, err := db.ExecContext(ctx, `
+		INSERT INTO case_paper_records (
+			user_id, year, earned_score, total_score, is_pass, duration_seconds, carryover_seconds, morning_score, details_json, created_at
+		) VALUES (1, '2024年', 56, 75, 1, 3600, 0, 50, '[]', datetime('now', 'localtime'))
+	`); err != nil {
+		t.Fatalf("insert case_paper_record failed: %v", err)
+	}
+
+	r2, err := repo.GetAfternoonReadiness(ctx, 1)
+	if err != nil {
+		t.Fatalf("GetAfternoonReadiness after paper failed: %v", err)
+	}
+	if !r2.IsPassReady || r2.EstimatedScore < 45 {
+		t.Fatalf("expected IsPassReady=true and score>=45 after passing full paper, got score=%d isPassReady=%v", r2.EstimatedScore, r2.IsPassReady)
+	}
+}
+
 
