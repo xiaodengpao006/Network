@@ -10,10 +10,10 @@ import "fmt"
 
 var (
 	// Version 当前软件发布版本号（语义化版本 Semantic Versioning）
-	Version = "1.9.6"
+	Version = "1.9.7"
 
 	// BuildTime 编译构建时间戳（支持编译期 -ldflags 动态注入）
-	BuildTime = "2026-12-04"
+	BuildTime = "2026-12-05"
 
 	// GitCommit 代码提交哈希标识（支持编译期 -ldflags 动态注入）
 	GitCommit = "release"
