@@ -7769,6 +7769,72 @@ const app = createApp({
         : 'bg-slate-100 dark:bg-white/[0.05] text-slate-600 dark:text-zinc-400 hover:bg-slate-200 dark:hover:bg-white/10 border border-transparent';
     }
 
+    // ================= 官方软考机考仿真 UI 状态与 30 秒交卷核对确认 =================
+    const isExamNavCollapsed = ref(false);
+    const showExamInstructionStrip = ref(true);
+    const examFontZoom = ref(100);
+    const officialSubmitConfirm = reactive({
+      show: false,
+      kind: 'morning',
+      secondsLeft: 30,
+      timer: null
+    });
+
+    function formatOfficialHMS(sec) {
+      const s = Math.max(0, Math.floor(Number(sec) || 0));
+      const h = Math.floor(s / 3600).toString().padStart(2, '0');
+      const m = Math.floor((s % 3600) / 60).toString().padStart(2, '0');
+      const r = (s % 60).toString().padStart(2, '0');
+      return `${h}:${m}:${r}`;
+    }
+
+    function officialExamSheetBtnClass(qID, idx) {
+      const answered = !!examUserAnswers[qID];
+      const isCur = idx === examCurrentIndex.value;
+      const base = answered
+        ? 'bg-[#1D8A43] text-white border-[#187639]'
+        : 'bg-white text-slate-700 border-[#BFC8BC] hover:bg-[#F3F8EE]';
+      return isCur
+        ? `${base} ring-2 ring-[#EA6A15] border-[#EA6A15] font-bold`
+        : `${base} font-medium`;
+    }
+
+    function cancelOfficialSubmitConfirm() {
+      if (officialSubmitConfirm.timer) {
+        clearInterval(officialSubmitConfirm.timer);
+        officialSubmitConfirm.timer = null;
+      }
+      officialSubmitConfirm.show = false;
+    }
+
+    function confirmOfficialSubmitNow() {
+      const kind = officialSubmitConfirm.kind;
+      cancelOfficialSubmitConfirm();
+      if (kind === 'paper') {
+        submitAfternoonPaper();
+      } else {
+        submitExam();
+      }
+    }
+
+    function openOfficialSubmitConfirm(kind = 'morning') {
+      if (kind === 'morning' && isEnforce90MinLimit.value && examState.elapsedSeconds < examState.minAdvanceSeconds) {
+        confirmSubmitExam();
+        return;
+      }
+      cancelOfficialSubmitConfirm();
+      officialSubmitConfirm.kind = kind;
+      officialSubmitConfirm.secondsLeft = 30;
+      officialSubmitConfirm.show = true;
+      officialSubmitConfirm.timer = setInterval(() => {
+        if (officialSubmitConfirm.secondsLeft <= 1) {
+          confirmOfficialSubmitNow();
+        } else {
+          officialSubmitConfirm.secondsLeft--;
+        }
+      }, 1000);
+    }
+
     /**
      * 知识库与 Markdown 文本渲染管道（带 KaTeX 占位符隔离防腐蚀机制）
      * 架构原理：
@@ -8456,7 +8522,7 @@ const app = createApp({
       showFlashcardModal, flashcardIdx, isFlashcardFlipped, examFlashcards, flashcardMastery, flashcardMasteredCount, flashcardVisibleDots, markFlashcard, openFlashcards, nextFlashcard, prevFlashcard, randomFlashcard,
       exportWrongBookMarkdown, exportPersonalStudyArchive, exportStudyWeeklyReport, downloadDBBackup, kbReadProgress,
       tabBtnClass, getOptionKey, getOptionStyle, shouldShowOptionBadge, getOptionBadge,
-      practiceSheetBtnClass, examSheetBtnClass, renderMarkdown, renderStemMarkdown, formatOptionHtml, officialDomains, getDomainAccuracy, getDomainStat
+      practiceSheetBtnClass, examSheetBtnClass, officialExamSheetBtnClass, formatOfficialHMS, isExamNavCollapsed, showExamInstructionStrip, examFontZoom, officialSubmitConfirm, openOfficialSubmitConfirm, confirmOfficialSubmitNow, cancelOfficialSubmitConfirm, renderMarkdown, renderStemMarkdown, formatOptionHtml, officialDomains, getDomainAccuracy, getDomainStat
     };
   }
 });
