@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>峰的练习系统 v1.9.9 · 网络工程师备考平台</title>
+  <title>峰的练习系统 v1.9.10 · 网络工程师备考平台</title>
 
   <!-- PWA 原生应用与移动端全屏无边框沉浸配置 -->
   <link rel="manifest" href="/manifest.json">
@@ -204,7 +204,7 @@
 
         <!-- 极简底部版权 -->
         <footer class="mt-8 text-center text-xs text-slate-600 font-mono">
-          <span>峰的练习系统 v1.9.9 · 专注软考网络工程师 & 信息安全工程师备考</span>
+          <span>峰的练习系统 v1.9.10 · 专注软考网络工程师 & 信息安全工程师备考</span>
         </footer>
       </div>
     </div>
@@ -231,7 +231,7 @@
               <div class="min-w-0 hidden sm:block">
                 <div class="flex items-center gap-2">
                   <span class="text-[14.5px] font-bold tracking-[-0.02em] text-slate-900 dark:text-white leading-none">峰的练习系统</span>
-                  <span class="px-1.5 py-0.5 rounded-md text-[10.5px] font-mono font-semibold bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 border border-indigo-500/20 leading-none">v1.9.9</span>
+                  <span class="px-1.5 py-0.5 rounded-md text-[10.5px] font-mono font-semibold bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 border border-indigo-500/20 leading-none">v1.9.10</span>
                 </div>
                 <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1 leading-none hidden xl:block">
                   {{ activeExamTrack === 'security' ? '密码安全 · 攻防演练 · 等保合规' : '知识精讲 · 华为实操 · 仿真模考' }}
@@ -862,28 +862,33 @@
                     </p>
                   </div>
                   <span v-if="activeExamTrack === 'network'" class="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11.5px] font-medium border"
-                    :class="(estimatedExamScore >= 45 && afternoonReadiness.estimated_score >= 45)
+                    :class="(morningExamCount > 0 && (afternoonReadiness.paper_count || 0) > 0 && estimatedExamScore >= 45 && afternoonReadiness.estimated_score >= 45)
                       ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/20'
                       : ((estimatedExamScore >= 45 || afternoonReadiness.estimated_score >= 45)
                         ? 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/20'
                         : 'bg-sky-500/10 text-sky-700 dark:text-sky-300 border-sky-500/20')">
                     <span class="w-1.5 h-1.5 rounded-full"
-                      :class="(estimatedExamScore >= 45 && afternoonReadiness.estimated_score >= 45) ? 'bg-emerald-500' : ((estimatedExamScore >= 45 || afternoonReadiness.estimated_score >= 45) ? 'bg-amber-500' : 'bg-sky-500')"></span>
-                    {{ (estimatedExamScore >= 45 && afternoonReadiness.estimated_score >= 45) ? '双科稳过线' : ((estimatedExamScore >= 45 || afternoonReadiness.estimated_score >= 45) ? '单科短板预警' : '待摸底冲刺') }}
+                      :class="(morningExamCount > 0 && (afternoonReadiness.paper_count || 0) > 0 && estimatedExamScore >= 45 && afternoonReadiness.estimated_score >= 45) ? 'bg-emerald-500' : ((estimatedExamScore >= 45 || afternoonReadiness.estimated_score >= 45) ? 'bg-amber-500' : 'bg-sky-500')"></span>
+                    {{ (morningExamCount > 0 && (afternoonReadiness.paper_count || 0) > 0 && estimatedExamScore >= 45 && afternoonReadiness.estimated_score >= 45)
+                      ? '双科稳过线'
+                      : ((estimatedExamScore >= 45 && afternoonReadiness.estimated_score >= 45)
+                        ? '刷题达标·待真卷验证'
+                        : ((estimatedExamScore >= 45 || afternoonReadiness.estimated_score >= 45) ? '单科短板预警' : '待摸底冲刺')) }}
                   </span>
                   <span v-else class="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11.5px] font-medium border"
-                    :class="estimatedExamScore >= 45 ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/20' : (estimatedExamScore > 0 ? 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/20' : 'bg-sky-500/10 text-sky-700 dark:text-sky-300 border-sky-500/20')">
-                    <span class="w-1.5 h-1.5 rounded-full" :class="estimatedExamScore >= 45 ? 'bg-emerald-500' : (estimatedExamScore > 0 ? 'bg-amber-500' : 'bg-sky-500')"></span>
-                    {{ estimatedExamScore >= 45 ? '已过45分线' : (estimatedExamScore > 0 ? '冲刺及格线' : '待摸底') }}
+                    :class="(morningExamCount > 0 && estimatedExamScore >= 45) ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/20' : (estimatedExamScore > 0 ? 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/20' : 'bg-sky-500/10 text-sky-700 dark:text-sky-300 border-sky-500/20')">
+                    <span class="w-1.5 h-1.5 rounded-full" :class="(morningExamCount > 0 && estimatedExamScore >= 45) ? 'bg-emerald-500' : (estimatedExamScore > 0 ? 'bg-amber-500' : 'bg-sky-500')"></span>
+                    {{ (morningExamCount > 0 && estimatedExamScore >= 45) ? '已过45分线' : (estimatedExamScore >= 45 ? '刷题达标·待模考' : (estimatedExamScore > 0 ? '冲刺及格线' : '待摸底')) }}
                   </span>
                 </div>
 
                 <!-- 科目一：综合知识 -->
                 <div class="space-y-2">
-                  <div class="flex items-center justify-between text-[13px]">
-                    <div class="flex items-center gap-2 font-medium text-slate-800 dark:text-slate-100">
-                      <span class="w-2.5 h-2.5 rounded-sm bg-sky-500"></span>
-                      <span>科目一 · 综合知识</span>
+                  <div class="flex items-center justify-between text-[13px] gap-2">
+                    <div class="flex items-center gap-2 font-medium text-slate-800 dark:text-slate-100 min-w-0">
+                      <span class="w-2.5 h-2.5 rounded-sm bg-sky-500 shrink-0"></span>
+                      <span class="truncate">科目一 · 综合知识</span>
+                      <span class="text-[11px] font-normal text-slate-400 shrink-0">{{ morningExamCount > 0 ? '(含' + morningExamCount + '次模考)' : '(仅刷题估算)' }}</span>
                     </div>
                     <div class="flex items-center gap-2 tabular-nums">
                       <span class="font-mono"><strong class="text-[15px]" :class="estimatedExamScore >= 45 ? 'text-emerald-600 dark:text-emerald-400' : 'text-indigo-600 dark:text-indigo-400'">{{ estimatedExamScore }}</strong> <span class="text-slate-400">/ 75</span></span>
@@ -903,10 +908,11 @@
 
                 <!-- 科目二：下午案例 -->
                 <div v-if="activeExamTrack === 'network'" class="space-y-2">
-                  <div class="flex items-center justify-between text-[13px]">
-                    <div class="flex items-center gap-2 font-medium text-slate-800 dark:text-slate-100">
-                      <span class="w-2.5 h-2.5 rounded-sm bg-rose-500"></span>
-                      <span>科目二 · 下午案例</span>
+                  <div class="flex items-center justify-between text-[13px] gap-2">
+                    <div class="flex items-center gap-2 font-medium text-slate-800 dark:text-slate-100 min-w-0">
+                      <span class="w-2.5 h-2.5 rounded-sm bg-rose-500 shrink-0"></span>
+                      <span class="truncate">科目二 · 下午案例</span>
+                      <span class="text-[11px] font-normal text-slate-400 shrink-0">{{ (afternoonReadiness.paper_count || 0) > 0 ? '(含' + afternoonReadiness.paper_count + '套整卷)' : (afternoonReadiness.total_attempts > 0 ? '(仅单题估算)' : '') }}</span>
                     </div>
                     <div class="flex items-center gap-2 tabular-nums">
                       <span class="font-mono"><strong class="text-[15px]" :class="afternoonReadiness.estimated_score >= 45 ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'">{{ afternoonReadiness.estimated_score || 0 }}</strong> <span class="text-slate-400">/ 75</span></span>
@@ -7264,14 +7270,14 @@
   <div id="rk-eyecare-dim" aria-hidden="true"></div>
 
   <!-- Vue 3 前端核心响应式架构（离线全站零外部 CDN · 顺序 defer 加载） -->
-  <script src="/static/app/data-presets.js?v=1.9.9" defer></script>
-  <script src="/static/app/quiz-case-utils.js?v=1.9.9" defer></script>
-  <script src="/static/app/markdown-utils.js?v=1.9.9" defer></script>
-  <script src="/static/app/kv-sync.js?v=1.9.9" defer></script>
-  <script src="/static/app/exam-engine.js?v=1.9.9" defer></script>
-  <script src="/static/app/vrp-engine.js?v=1.9.9" defer></script>
-  <script src="/static/app/lucide-icons.js?v=1.9.9" defer></script>
-  <script src="/static/app/components.js?v=1.9.9" defer></script>
-  <script src="/static/app/app.js?v=1.9.9" defer></script>
+  <script src="/static/app/data-presets.js?v=1.9.10" defer></script>
+  <script src="/static/app/quiz-case-utils.js?v=1.9.10" defer></script>
+  <script src="/static/app/markdown-utils.js?v=1.9.10" defer></script>
+  <script src="/static/app/kv-sync.js?v=1.9.10" defer></script>
+  <script src="/static/app/exam-engine.js?v=1.9.10" defer></script>
+  <script src="/static/app/vrp-engine.js?v=1.9.10" defer></script>
+  <script src="/static/app/lucide-icons.js?v=1.9.10" defer></script>
+  <script src="/static/app/components.js?v=1.9.10" defer></script>
+  <script src="/static/app/app.js?v=1.9.10" defer></script>
 </body>
 </html>

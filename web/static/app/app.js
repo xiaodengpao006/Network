@@ -1668,15 +1668,20 @@ const app = createApp({
         stages
       };
     });
-    const estimatedExamScore = computed(() => {
+    const morningExamHistory = computed(() => {
       const trackSubj = activeExamTrack.value === 'security' ? '信息安全工程师' : '软考网络工程师';
-      const hist = (examHistory.value || []).filter(h => !h.subject ? activeExamTrack.value === 'network' : h.subject === trackSubj);
-      // 修复 100 倍换算 Bug：后端 overall_accuracy 为 0~100 百分数，必须先除以 100 再折算为 75 分制
+      return (examHistory.value || []).filter(h => !h.subject ? activeExamTrack.value === 'network' : h.subject === trackSubj);
+    });
+    const morningExamCount = computed(() => morningExamHistory.value.length);
+
+    const estimatedExamScore = computed(() => {
+      const hist = morningExamHistory.value;
       const accRatio = Math.max(0, Math.min(1, Number(stats.overall_accuracy || 0) / 100));
       const total = Number(stats.total_answered || 0);
 
-      // 软考网工按六大知识域考纲配额加权测算基线分，未刷到的知识域回退到整体正确率
-      let practiceScore75 = accRatio * 75;
+      // 软考网工按六大知识域考纲配额加权 + 贝叶斯向 0.35 先验收缩；未刷到的知识域仅按四选一随机蒙题期望 25% 估算
+      const smoothedOverall = total > 0 ? ((accRatio * total + 3.5) / (total + 10)) : 0;
+      let practiceScore75 = smoothedOverall * 75;
       if (activeExamTrack.value === 'network' && Array.isArray(stats.domain_accuracy) && stats.domain_accuracy.length > 0) {
         const weights = [
           { keys: ['计算机硬件基础', '计算机系统'], w: 6 },
@@ -1694,13 +1699,14 @@ const app = createApp({
             const subTotal = matched.reduce((s, d) => s + Number(d.total || 0), 0);
             const subCorrect = matched.reduce((s, d) => s + Number(d.correct || 0), 0);
             if (subTotal > 0) {
-              weightedSum += (subCorrect / subTotal) * item.w;
+              const bayesianAcc = Math.min(1, (subCorrect + 1.4) / (subTotal + 4));
+              weightedSum += bayesianAcc * item.w;
               weightCovered += item.w;
             }
           }
         }
         if (weightCovered > 0) {
-          practiceScore75 = weightedSum + accRatio * (75 - weightCovered);
+          practiceScore75 = weightedSum + 0.25 * (75 - weightCovered);
         }
       }
 
@@ -1710,13 +1716,21 @@ const app = createApp({
           const sc = Number(h.score || 0);
           return t > 0 ? Math.min(75, (sc / t) * 75) : sc;
         };
-        const latest = normScore(hist[0]);
-        const avg = hist.reduce((s, h) => s + normScore(h), 0) / hist.length;
-        const examPart = latest * 0.6 + avg * 0.4;
-        return Math.min(75, Math.max(0, Math.round(examPart * 0.75 + practiceScore75 * 0.25)));
+        // 最近 5 次全真模考时间衰减加权（越近权重越高）
+        const decayWeights = [0.45, 0.25, 0.15, 0.10, 0.05];
+        const recent = hist.slice(0, 5);
+        let wSum = 0;
+        let sSum = 0;
+        recent.forEach((h, i) => {
+          const w = decayWeights[i] || 0.05;
+          sSum += normScore(h) * w;
+          wSum += w;
+        });
+        const examPart = wSum > 0 ? (sSum / wSum) : normScore(hist[0]);
+        return Math.min(75, Math.max(0, Math.round(examPart * 0.80 + practiceScore75 * 0.20)));
       }
       if (total === 0) return 0;
-      const coverageFactor = Math.min(1, 0.5 + total / 150);
+      const coverageFactor = Math.min(0.90, 0.45 + total / 200);
       return Math.min(75, Math.max(1, Math.round(practiceScore75 * coverageFactor)));
     });
 
@@ -8356,7 +8370,7 @@ const app = createApp({
       secLabScenarios, activeSecLabIdx, secLabInput, secLabResult, showSecLabAnswer, secLabPassed, secLabPassedCount, checkSecLabAnswer,
       caseExamSeconds, isCaseTimerRunning, toggleCaseTimer, resetCaseTimer,
       englishClozePassages, activeClozeIdx, clozeAnswers, clozeSubmitted,
-      dailyFlashcardCount, dailyLabDone, dailyCloudSynced, dailyChecklistDoneCount, coachRoadmapInfo, estimatedExamScore, markDailyLabDone,
+      dailyFlashcardCount, dailyLabDone, dailyCloudSynced, dailyChecklistDoneCount, coachRoadmapInfo, estimatedExamScore, morningExamCount, markDailyLabDone,
       essayGradeResults, essayGrading, isChineseEssayBlank, getSubIndexFromBlankKey, gradeCaseEssayBlank,
       mathCoachTab, coachK, coachPipeStages, coachPipeN, coachHit, coachTc, coachTm, coachBwMhz, coachSnrDb, coachDistKm, coachRateMbps,
       coachRel1, coachRel2, coachRel3, reliabilityStepResult,

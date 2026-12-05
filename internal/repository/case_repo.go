@@ -1107,23 +1107,47 @@ func (r *InMemCaseRepository) GetAfternoonReadiness(ctx context.Context, userID 
 		catStats = append(catStats, *st)
 	}
 
-	// 3. 计算 75 分制预估分（有整套模考时以整套模考权重 75% 为主，仅单题练习时按单题得分率折算并乘覆盖系数）
+	// 3. 计算 75 分制预估分（按 4 大必考板块各 18.75 分 + 贝叶斯平滑防止单题反复刷虚高；有整套卷时以最近 5 套时间衰减加权为主）
 	estimatedScore := 0
 	singleScore75 := 0.0
-	if singleTotalSum > 0 {
-		singleScore75 = float64(singleEarnedSum) / float64(singleTotalSum) * 75.0
+	hasSingleData := false
+	for _, st := range catStats {
+		if st.TotalScore > 0 {
+			hasSingleData = true
+			// 向 0.30 先验平滑收缩，避免仅做少量简单空位就按 100% 拿满该板块 18.75 分
+			smoothedRate := (float64(st.EarnedScore) + 3.0) / (float64(st.TotalScore) + 10.0)
+			if smoothedRate > 1.0 {
+				smoothedRate = 1.0
+			}
+			singleScore75 += smoothedRate * 18.75
+		}
 	}
 	if paperUsed > 0 {
-		avgPaper := paperNormSum / float64(paperUsed)
-		paperPart := float64(latestPaperScore)*0.6 + avgPaper*0.4
-		if singleTotalSum > 0 {
-			estimatedScore = int(math.Round(paperPart*0.75 + singleScore75*0.25))
+		decayWeights := []float64{0.50, 0.25, 0.13, 0.07, 0.05}
+		wSum := 0.0
+		scoreSum := 0.0
+		usedIdx := 0
+		for _, rec := range recentPapers {
+			if rec.TotalScore <= 0 || usedIdx >= len(decayWeights) {
+				continue
+			}
+			norm75 := float64(rec.EarnedScore) / float64(rec.TotalScore) * 75.0
+			w := decayWeights[usedIdx]
+			scoreSum += norm75 * w
+			wSum += w
+			usedIdx++
+		}
+		paperPart := float64(latestPaperScore)
+		if wSum > 0 {
+			paperPart = scoreSum / wSum
+		}
+		if hasSingleData {
+			estimatedScore = int(math.Round(paperPart*0.80 + singleScore75*0.20))
 		} else {
 			estimatedScore = int(math.Round(paperPart))
 		}
-	} else if singleTotalSum > 0 {
-		coverage := math.Min(1.0, 0.55+float64(totalAttempts)/8.0)
-		estimatedScore = int(math.Round(singleScore75 * coverage))
+	} else if hasSingleData {
+		estimatedScore = int(math.Round(singleScore75))
 	}
 	if estimatedScore > 75 {
 		estimatedScore = 75
@@ -1134,7 +1158,7 @@ func (r *InMemCaseRepository) GetAfternoonReadiness(ctx context.Context, userID 
 
 	return &models.AfternoonReadinessResp{
 		EstimatedScore:   estimatedScore,
-		IsPassReady:      estimatedScore >= 45,
+		IsPassReady:      paperUsed > 0 && estimatedScore >= 45,
 		TotalAttempts:    totalAttempts,
 		PaperCount:       paperCount,
 		BestPaperScore:   bestPaperScore,
