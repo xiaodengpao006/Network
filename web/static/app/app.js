@@ -6029,6 +6029,11 @@ const app = createApp({
     const isClickSpeakEnabled = ref(localStorage.getItem('rk_click_speak') !== 'false');
     const speechRate = ref(parseFloat(localStorage.getItem('rk_speech_rate') || '0.9') || 0.9);
     const lastSpokenInfo = ref(null);
+    const isSpeakBarCollapsed = ref(localStorage.getItem('rk_speak_bar_collapsed') === 'true');
+    function toggleSpeakBarCollapsed() {
+      isSpeakBarCollapsed.value = !isSpeakBarCollapsed.value;
+      try { localStorage.setItem('rk_speak_bar_collapsed', isSpeakBarCollapsed.value ? 'true' : 'false'); } catch (_) {}
+    }
     const rkAcronymDict = {
       'OSI': 'Open Systems Interconnection · 开放系统互连七层模型',
       'TCP': 'Transmission Control Protocol · 传输控制协议 (面向连接/可靠)',
@@ -8385,7 +8390,7 @@ const app = createApp({
       vlsmHostsInput, vlsmSlices, congCwnd, congSsthresh, congLog, congNextRound, congReset, congSvgPoints, dhcpStep, dhcpRelayMode, dnsStep,
       bgpA, bgpB, bgpStep, bgpPkResult, bgpRandom,
       visualQuiz, visualQuizStreak, startVisualQuiz, answerVisualQuiz, secDeployPicks, secDeployResult, checkSecDeploy,
-      t568bWires, t568bOrder, t568bResult, pickWire, resetT568b, scrollToTop, isClickSpeakEnabled, toggleClickSpeak, speechRate, toggleSpeechRate, isSpeakFullName, toggleSpeakFullName, lastSpokenInfo,
+      t568bWires, t568bOrder, t568bResult, pickWire, resetT568b, scrollToTop, isClickSpeakEnabled, toggleClickSpeak, speechRate, toggleSpeechRate, isSpeakFullName, toggleSpeakFullName, lastSpokenInfo, isSpeakBarCollapsed, toggleSpeakBarCollapsed,
       vocabBook, vocabQuizMode, showVocabModal, vocabQuizCard, vocabQuizStreak, isInVocabBook, toggleVocabBook, removeVocabItem, seedDefaultVocab, openVocabQuiz, nextVocabQuizCard, answerVocabQuiz,
       spellingInput, caseFillInputs, submitCaseFill, getCaseFillInputClass,
       answeredState, selectOption, submitSpelling, prevQuestion, nextQuestion, jumpToQuestion,
