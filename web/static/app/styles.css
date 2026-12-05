@@ -449,6 +449,19 @@ input.no-ms-reveal::-ms-clear {
     inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;
   overflow: hidden;
 }
+.obsidian-surface:not(.group\/hero) {
+  color: #E2E8F0;
+}
+.obsidian-surface:not(.group\/hero) label {
+  color: #CBD5E1;
+}
+.obsidian-surface:not(.group\/hero) input:not([type="checkbox"]):not([type="radio"]):not(.bg-transparent),
+.obsidian-surface:not(.group\/hero) select,
+.obsidian-surface:not(.group\/hero) textarea:not(.bg-transparent) {
+  color: #F8FAFC !important;
+  background-color: rgba(15, 23, 42, 0.72) !important;
+  border-color: rgba(255, 255, 255, 0.18) !important;
+}
 .obsidian-surface::before,
 .rc-hero::before {
   content: '';

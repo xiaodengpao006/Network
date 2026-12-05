@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>峰的练习系统 v1.9.10 · 网络工程师备考平台</title>
+  <title>峰的练习系统 v1.9.11 · 网络工程师备考平台</title>
 
   <!-- PWA 原生应用与移动端全屏无边框沉浸配置 -->
   <link rel="manifest" href="/manifest.json">
@@ -204,7 +204,7 @@
 
         <!-- 极简底部版权 -->
         <footer class="mt-8 text-center text-xs text-slate-600 font-mono">
-          <span>峰的练习系统 v1.9.10 · 专注软考网络工程师 & 信息安全工程师备考</span>
+          <span>峰的练习系统 v1.9.11 · 专注软考网络工程师 & 信息安全工程师备考</span>
         </footer>
       </div>
     </div>
@@ -231,7 +231,7 @@
               <div class="min-w-0 hidden sm:block">
                 <div class="flex items-center gap-2">
                   <span class="text-[14.5px] font-bold tracking-[-0.02em] text-slate-900 dark:text-white leading-none">峰的练习系统</span>
-                  <span class="px-1.5 py-0.5 rounded-md text-[10.5px] font-mono font-semibold bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 border border-indigo-500/20 leading-none">v1.9.10</span>
+                  <span class="px-1.5 py-0.5 rounded-md text-[10.5px] font-mono font-semibold bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 border border-indigo-500/20 leading-none">v1.9.11</span>
                 </div>
                 <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1 leading-none hidden xl:block">
                   {{ activeExamTrack === 'security' ? '密码安全 · 攻防演练 · 等保合规' : '知识精讲 · 华为实操 · 仿真模考' }}
@@ -5340,7 +5340,7 @@
               <div class="flex items-center gap-1.5 flex-wrap text-xs">
                 <button v-for="vt in filteredVisualLabModels" :key="vt.k"
                   @click="switchVisualLabTab(vt.k)"
-                  :class="visualLabTab === vt.k ? 'bg-purple-600 text-white font-bold shadow-md' : 'bg-white/10 text-slate-200 hover:bg-white/20'"
+                  :class="visualLabTab === vt.k ? 'bg-indigo-600 text-white font-bold shadow-md' : 'bg-white/10 text-slate-200 hover:bg-white/20'"
                   class="px-3 py-1.5 rounded-xl transition cursor-pointer">
                   {{ vt.l }}
                 </button>
@@ -5698,14 +5698,14 @@
                 <button @click="jumpToPractice('网络层与IP编址')" class="px-2.5 py-1 rounded-lg bg-indigo-500/20 text-indigo-300 hover:bg-indigo-500/30 font-bold cursor-pointer">练子网划分真题 →</button>
               </div>
             </div>
-            <div v-if="visualQuiz && visualQuiz.kind === 'lpm'" class="p-3.5 rounded-xl bg-indigo-950/60 border border-indigo-400/40 text-xs space-y-2">
-              <div class="font-bold text-indigo-200"><lucide-icon name="target" class="w-3.5 h-3.5 inline-block align-[-2px] mr-0.5"></lucide-icon> 随堂闯关：{{ visualQuiz.prompt }}</div>
+            <div v-if="visualQuiz && visualQuiz.kind === 'lpm'" class="p-3.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-400/40 text-xs space-y-2">
+              <div class="font-bold text-indigo-800 dark:text-indigo-200"><lucide-icon name="target" class="w-3.5 h-3.5 inline-block align-[-2px] mr-0.5"></lucide-icon> 随堂闯关：{{ visualQuiz.prompt }}</div>
               <div class="flex flex-wrap gap-2">
                 <button v-for="opt in visualQuiz.options" :key="opt" @click="answerVisualQuiz(opt)"
-                  :class="visualQuiz.picked ? (opt === visualQuiz.answer ? 'bg-emerald-600 text-white' : (opt === visualQuiz.picked ? 'bg-rose-600 text-white' : 'bg-white/5 text-slate-400')) : 'bg-white/10 hover:bg-white/20 text-white'"
+                  :class="visualQuiz.picked ? (opt === visualQuiz.answer ? 'bg-emerald-600 text-white' : (opt === visualQuiz.picked ? 'bg-rose-600 text-white' : 'bg-slate-200/70 dark:bg-white/5 text-slate-500 dark:text-slate-400')) : 'bg-white dark:bg-white/10 hover:bg-indigo-100/70 dark:hover:bg-white/20 text-slate-800 dark:text-white border border-slate-200 dark:border-white/10'"
                   class="px-3 py-1.5 rounded-lg font-mono font-bold cursor-pointer transition">{{ opt }}</button>
               </div>
-              <div v-if="visualQuiz.picked" :class="visualQuiz.ok ? 'text-emerald-300' : 'text-rose-300'" class="font-bold">
+              <div v-if="visualQuiz.picked" :class="visualQuiz.ok ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-700 dark:text-rose-300'" class="font-bold">
                 {{ visualQuiz.ok ?'回答正确！':'答错了，'}} {{ visualQuiz.tip }}
               </div>
             </div>
@@ -5713,8 +5713,8 @@
               <div v-for="(r, idx) in lpmRows" :key="r.net"
                 @click="visualQuiz && visualQuiz.kind === 'lpm' && !visualQuiz.picked && answerVisualQuiz(r.net)"
                 :class="[
-                  lpmStep > idx ? (r.isBest ? 'bg-emerald-500/15 border-emerald-500 text-emerald-300 font-bold' : (r.matched ? 'bg-sky-500/10 border-sky-500/40 text-sky-300' : 'bg-rose-500/5 border-rose-500/20 text-slate-500')) : 'bg-slate-950/60 border-white/10 text-slate-300',
-                  visualQuiz && visualQuiz.kind === 'lpm' && !visualQuiz.picked ? 'cursor-pointer hover:border-amber-400 hover:bg-amber-500/10' : ''
+                  lpmStep > idx ? (r.isBest ? 'bg-emerald-50 dark:bg-emerald-500/15 border-emerald-400 dark:border-emerald-500 text-emerald-900 dark:text-emerald-200 font-bold' : (r.matched ? 'bg-sky-50 dark:bg-sky-500/15 border-sky-300 dark:border-sky-500/40 text-sky-900 dark:text-sky-200' : 'bg-rose-50/70 dark:bg-rose-500/10 border-rose-200 dark:border-rose-500/25 text-rose-700 dark:text-rose-300')) : 'bg-slate-50 dark:bg-slate-900/60 border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-200',
+                  visualQuiz && visualQuiz.kind === 'lpm' && !visualQuiz.picked ? 'cursor-pointer hover:border-amber-400 hover:bg-amber-50 dark:hover:bg-amber-500/10' : ''
                 ]"
                 class="p-3 rounded-xl border font-mono text-xs space-y-1 transition">
                 <div class="flex items-center justify-between flex-wrap gap-2">
@@ -5722,16 +5722,16 @@
                   <span v-if="lpmStep > idx">
                     {{ r.isBest ?'命中且前缀最长 (/'+ r.prefix +')，最终选它！': (r.matched ?'前'+ r.prefix +'位全一致 (/'+ r.prefix +')，继续找更长的':'前'+ r.prefix +'位不匹配') }}
                   </span>
-                  <span v-else class="text-slate-500">待查表...</span>
+                  <span v-else class="text-slate-400 dark:text-slate-500">待查表...</span>
                 </div>
-                <div class="text-xs text-slate-400">
+                <div class="text-xs text-slate-500 dark:text-slate-400">
                   匹配前缀位：
-                  <span class="text-amber-300 font-bold">{{ r.netBinPrefix }}</span><span class="opacity-40">{{ r.netBinRest }}</span>
+                  <span class="text-amber-700 dark:text-amber-300 font-bold">{{ r.netBinPrefix }}</span><span class="text-slate-400 dark:text-slate-500">{{ r.netBinRest }}</span>
                 </div>
               </div>
             </div>
-            <div v-if="lpmStep >= lpmRows.length" class="p-4 rounded-xl bg-emerald-950/40 border border-emerald-500/40 text-xs text-slate-300 leading-relaxed animate-fadeIn">
-              <strong class="text-emerald-300"><lucide-icon name="graduation-cap" class="w-3.5 h-3.5 inline-block align-[-2px] mr-0.5"></lucide-icon> 为什么路由表不选“第一条匹配的”，非要找“最长前缀”？</strong>
+            <div v-if="lpmStep >= lpmRows.length" class="p-4 rounded-xl bg-emerald-50/80 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-500/40 text-xs text-emerald-950 dark:text-slate-200 leading-relaxed animate-fadeIn">
+              <strong class="text-emerald-800 dark:text-emerald-300"><lucide-icon name="graduation-cap" class="w-3.5 h-3.5 inline-block align-[-2px] mr-0.5"></lucide-icon> 为什么路由表不选“第一条匹配的”，非要找“最长前缀”？</strong>
               就像寄信写“中国(/8)”、“浙江省(/16)”、“杭州市西湖区(/24)”，三条其实都对，但当然要按最精确的“杭州市西湖区(/24)”投递！掩码前缀越长，网段越精确，优先级就越高。
             </div>
           </div>
@@ -6267,7 +6267,7 @@
                 <p class="text-xs text-slate-400 mt-0.5">不用死背 13 条文字墙！自由修改路线 A/B 属性，看它们逐关 PK，哪一关分出胜负就直接晋级</p>
               </div>
               <div class="flex items-center gap-2 text-xs flex-wrap">
-                <button @click="bgpRandom" class="px-3 py-1.5 rounded-lg bg-amber-500/20 text-amber-400 font-bold cursor-pointer"><lucide-icon name="dice-5" class="w-3.5 h-3.5 inline-block align-[-2px] mr-0.5"></lucide-icon> 随机出题PK</button>
+                <button @click="bgpRandom" class="px-3 py-1.5 rounded-lg bg-amber-500/15 text-amber-700 dark:text-amber-300 hover:bg-amber-500/25 border border-amber-500/25 font-bold cursor-pointer"><lucide-icon name="dice-5" class="w-3.5 h-3.5 inline-block align-[-2px] mr-0.5"></lucide-icon> 随机出题PK</button>
                 <button @click="bgpStep = bgpStep >= 7 ? 1 : bgpStep + 1" class="px-3.5 py-1.5 rounded-lg bg-indigo-600 text-white font-bold cursor-pointer">▶ 逐关 PK ({{ bgpStep }}/7)</button>
                 <button @click="bgpStep = 7" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-bold cursor-pointer"><lucide-icon name="zap" class="w-3.5 h-3.5 inline-block align-[-2px] mr-0.5"></lucide-icon> 一键裁决</button>
               </div>
@@ -6295,7 +6295,7 @@
               </div>
               <div class="space-y-1.5">
                 <div v-for="(row, idx) in bgpPkResult.rows" :key="idx"
-                  :class="bgpStep > idx ? (row.winner ? 'bg-emerald-500/20 border-emerald-500 text-emerald-300 font-bold' : (bgpPkResult.decidedAt !== -1 && idx > bgpPkResult.decidedAt ? 'opacity-35 border-white/5 text-slate-500' : 'bg-white/[0.04] border-white/10 text-slate-300')) : 'bg-slate-900/40 border-white/5 text-slate-500'"
+                  :class="bgpStep > idx ? (row.winner ? 'bg-emerald-500/20 border-emerald-500 text-emerald-300 font-bold' : (bgpPkResult.decidedAt !== -1 && idx > bgpPkResult.decidedAt ? 'bg-white/[0.02] border-white/10 text-slate-400' : 'bg-white/[0.06] border-white/15 text-slate-200')) : 'bg-slate-900/50 border-white/10 text-slate-400'"
                   class="p-2.5 rounded-xl border flex items-center justify-between flex-wrap gap-2 transition">
                   <span>第 {{ idx + 1 }} 关 · {{ row.name }}（A={{ row.valA }} vs B={{ row.valB }}）</span>
                   <span v-if="bgpStep > idx">
@@ -7270,14 +7270,14 @@
   <div id="rk-eyecare-dim" aria-hidden="true"></div>
 
   <!-- Vue 3 前端核心响应式架构（离线全站零外部 CDN · 顺序 defer 加载） -->
-  <script src="/static/app/data-presets.js?v=1.9.10" defer></script>
-  <script src="/static/app/quiz-case-utils.js?v=1.9.10" defer></script>
-  <script src="/static/app/markdown-utils.js?v=1.9.10" defer></script>
-  <script src="/static/app/kv-sync.js?v=1.9.10" defer></script>
-  <script src="/static/app/exam-engine.js?v=1.9.10" defer></script>
-  <script src="/static/app/vrp-engine.js?v=1.9.10" defer></script>
-  <script src="/static/app/lucide-icons.js?v=1.9.10" defer></script>
-  <script src="/static/app/components.js?v=1.9.10" defer></script>
-  <script src="/static/app/app.js?v=1.9.10" defer></script>
+  <script src="/static/app/data-presets.js?v=1.9.11" defer></script>
+  <script src="/static/app/quiz-case-utils.js?v=1.9.11" defer></script>
+  <script src="/static/app/markdown-utils.js?v=1.9.11" defer></script>
+  <script src="/static/app/kv-sync.js?v=1.9.11" defer></script>
+  <script src="/static/app/exam-engine.js?v=1.9.11" defer></script>
+  <script src="/static/app/vrp-engine.js?v=1.9.11" defer></script>
+  <script src="/static/app/lucide-icons.js?v=1.9.11" defer></script>
+  <script src="/static/app/components.js?v=1.9.11" defer></script>
+  <script src="/static/app/app.js?v=1.9.11" defer></script>
 </body>
 </html>
