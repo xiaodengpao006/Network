@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>峰的练习系统 v1.9.13 · 网络工程师备考平台</title>
+  <title>峰的练习系统 v1.9.14 · 网络工程师备考平台</title>
 
   <!-- PWA 原生应用与移动端全屏无边框沉浸配置 -->
   <link rel="manifest" href="/manifest.json">
@@ -204,7 +204,7 @@
 
         <!-- 极简底部版权 -->
         <footer class="mt-8 text-center text-xs text-slate-600 font-mono">
-          <span>峰的练习系统 v1.9.13 · 专注软考网络工程师 & 信息安全工程师备考</span>
+          <span>峰的练习系统 v1.9.14 · 专注软考网络工程师 & 信息安全工程师备考</span>
         </footer>
       </div>
     </div>
@@ -231,7 +231,7 @@
               <div class="min-w-0 hidden sm:block">
                 <div class="flex items-center gap-2">
                   <span class="text-[14.5px] font-bold tracking-[-0.02em] text-slate-900 dark:text-white leading-none">峰的练习系统</span>
-                  <span class="px-1.5 py-0.5 rounded-md text-[10.5px] font-mono font-semibold bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 border border-indigo-500/20 leading-none">v1.9.13</span>
+                  <span class="px-1.5 py-0.5 rounded-md text-[10.5px] font-mono font-semibold bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 border border-indigo-500/20 leading-none">v1.9.14</span>
                 </div>
                 <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1 leading-none hidden xl:block">
                   {{ activeExamTrack === 'security' ? '密码安全 · 攻防演练 · 等保合规' : '知识精讲 · 华为实操 · 仿真模考' }}
@@ -2724,48 +2724,69 @@
               <div class="space-y-4 min-w-0">
                 <!-- 顶部关卡胶囊（可一键切换全部 17 关） + 实时进度 -->
                 <div class="flex items-center justify-between gap-2 flex-wrap">
-                  <button type="button" @click="showLabSelectorModal = true"
-                    title="点击切换全部 17 大 VRP 必考实操关卡"
-                    class="px-3 py-1 rounded-full text-[11.5px] font-mono font-semibold bg-sky-500/10 hover:bg-sky-500/20 text-sky-700 dark:text-sky-300 border border-sky-500/20 inline-flex items-center gap-1.5 transition cursor-pointer">
-                    <span>VRP 实操靶场 · 关卡 {{ String(activeLabIndex).padStart(2, '0') }} / {{ labs.length || 17 }}</span>
-                    <lucide-icon name="chevron-down" class="w-3.5 h-3.5"></lucide-icon>
-                  </button>
+                  <div class="flex items-center gap-1">
+                    <button type="button" @click="goToAdjacentLab(-1)" title="上一关"
+                      class="w-7 h-7 rounded-full border border-slate-200/80 dark:border-white/10 text-slate-500 hover:text-indigo-600 dark:hover:text-indigo-300 hover:bg-indigo-500/10 inline-flex items-center justify-center transition cursor-pointer">
+                      <lucide-icon name="chevron-left" class="w-3.5 h-3.5"></lucide-icon>
+                    </button>
+                    <button type="button" @click="showLabSelectorModal = true"
+                      title="点击切换全部 17 大 VRP 必考实操关卡"
+                      class="px-3 py-1 rounded-full text-[11.5px] font-mono font-semibold bg-sky-500/10 hover:bg-sky-500/20 text-sky-700 dark:text-sky-300 border border-sky-500/20 inline-flex items-center gap-1.5 transition cursor-pointer">
+                      <span>VRP 实操 · {{ String(activeLabIndex).padStart(2, '0') }}/{{ labs.length || 17 }}</span>
+                      <lucide-icon name="chevron-down" class="w-3.5 h-3.5"></lucide-icon>
+                    </button>
+                    <button type="button" @click="goToAdjacentLab(1)" title="下一关"
+                      class="w-7 h-7 rounded-full border border-slate-200/80 dark:border-white/10 text-slate-500 hover:text-indigo-600 dark:hover:text-indigo-300 hover:bg-indigo-500/10 inline-flex items-center justify-center transition cursor-pointer">
+                      <lucide-icon name="chevron-right" class="w-3.5 h-3.5"></lucide-icon>
+                    </button>
+                  </div>
                   <span class="text-[12.5px] font-mono font-semibold tabular-nums"
                     :class="labScore === 100 ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'">
                     进度 {{ completedCheckpointCount }}/{{ (activeLab.checkpoints || []).length }}
                   </span>
                 </div>
 
-                <!-- 关卡标题与简明说明 -->
+                <!-- 关卡标题与完整考题需求 -->
                 <div>
                   <h2 class="text-[18px] font-bold text-slate-900 dark:text-white leading-snug">
                     {{ stripUiEmoji((activeLab.title || '').split('：')[1] || activeLab.title || '加载实验关卡中...') }}
                   </h2>
-                  <p class="text-[13px] text-slate-500 dark:text-slate-400 mt-1.5 leading-relaxed line-clamp-2">
+                  <p class="text-[13px] text-slate-600 dark:text-slate-300 mt-1.5 leading-relaxed whitespace-pre-line">
                     {{ activeLab.description }}
                   </p>
                 </div>
 
-                <!-- 内嵌极简三切条：任务清单（默认）/ 拓扑与需求 / 参考配置 -->
-                <div class="inline-flex p-0.5 rounded-xl bg-slate-200/60 dark:bg-slate-800/80 text-[12px]">
-                  <button type="button" @click="labLeftTab = 'checklist'"
-                    :class="labLeftTab === 'checklist' ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 font-semibold shadow-xs' : 'text-slate-600 dark:text-slate-400 font-medium'"
-                    class="px-3 py-1 rounded-lg transition cursor-pointer">任务清单</button>
-                  <button type="button" @click="labLeftTab = 'topology'"
-                    :class="labLeftTab === 'topology' ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 font-semibold shadow-xs' : 'text-slate-600 dark:text-slate-400 font-medium'"
-                    class="px-3 py-1 rounded-lg transition cursor-pointer">拓扑与需求</button>
-                  <button type="button" @click="labLeftTab = 'solution'"
-                    :class="labLeftTab === 'solution' ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 font-semibold shadow-xs' : 'text-slate-600 dark:text-slate-400 font-medium'"
-                    class="px-3 py-1 rounded-lg transition cursor-pointer">参考配置</button>
+                <!-- 内嵌极简三切条 + 盲打/提示开关 -->
+                <div class="flex items-center justify-between gap-2 flex-wrap">
+                  <div class="inline-flex p-0.5 rounded-xl bg-slate-200/60 dark:bg-slate-800/80 text-[12px]">
+                    <button type="button" @click="labLeftTab = 'checklist'"
+                      :class="labLeftTab === 'checklist' ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 font-semibold shadow-xs' : 'text-slate-600 dark:text-slate-400 font-medium'"
+                      class="px-3 py-1 rounded-lg transition cursor-pointer">任务清单</button>
+                    <button type="button" @click="labLeftTab = 'topology'"
+                      :class="labLeftTab === 'topology' ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 font-semibold shadow-xs' : 'text-slate-600 dark:text-slate-400 font-medium'"
+                      class="px-3 py-1 rounded-lg transition cursor-pointer">拓扑与需求</button>
+                    <button type="button" @click="labLeftTab = 'solution'"
+                      :class="labLeftTab === 'solution' ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 font-semibold shadow-xs' : 'text-slate-600 dark:text-slate-400 font-medium'"
+                      class="px-3 py-1 rounded-lg transition cursor-pointer">参考配置</button>
+                  </div>
+                  <button v-if="labLeftTab === 'checklist'" type="button" @click="toggleLabCommandHints"
+                    :class="showLabCommandHints ? 'bg-indigo-500/12 text-indigo-600 dark:text-indigo-300 border-indigo-500/25' : 'bg-slate-100 dark:bg-white/[0.05] text-slate-500 dark:text-slate-400 border-slate-200/80 dark:border-white/10'"
+                    class="px-2.5 py-1 rounded-lg border text-[11.5px] font-medium transition cursor-pointer"
+                    title="关闭提示可进行考场盲打训练，开启后显示参考命令并支持点击填入">
+                    {{ showLabCommandHints ? '命令提示: 开' : '考场盲打' }}
+                  </button>
                 </div>
 
-                <!-- 1. 默认：任务检查点清单（1:1 对齐截图 3） -->
+                <!-- 1. 默认：任务检查点清单（支持考场盲打/提示切换） -->
                 <div v-if="labLeftTab === 'checklist'" class="space-y-2.5 max-h-[340px] overflow-y-auto pr-1">
                   <div v-for="(cp, cpIdx) in (activeLab.checkpoints || [])" :key="cp.id"
-                    @click="labCommandInput = cp.command_hint"
-                    title="点击将提示命令填入终端输入框"
-                    :class="isCpDone(cp.id) ? '!bg-emerald-500/10 !border-emerald-500/35' : 'hover:border-indigo-400/45'"
-                    class="inset-zone p-3.5 rounded-2xl flex items-start gap-3 transition cursor-pointer">
+                    @click="showLabCommandHints && (labCommandInput = cp.command_hint)"
+                    :title="showLabCommandHints ? '点击将提示命令填入终端输入框' : '在右侧终端独立完成该配置步骤'"
+                    :class="[
+                      isCpDone(cp.id) ? '!bg-emerald-500/10 !border-emerald-500/35' : 'hover:border-indigo-400/45',
+                      showLabCommandHints ? 'cursor-pointer' : ''
+                    ]"
+                    class="inset-zone p-3.5 rounded-2xl flex items-start gap-3 transition">
                     <div class="w-5 h-5 rounded-full mt-0.5 flex items-center justify-center shrink-0 transition-colors"
                       :class="isCpDone(cp.id) ? 'bg-emerald-500 text-white' : 'border border-slate-300 dark:border-slate-600 bg-white/70 dark:bg-slate-900/50'">
                       <lucide-icon v-if="isCpDone(cp.id)" name="check" class="w-3 h-3"></lucide-icon>
@@ -2775,7 +2796,7 @@
                         :class="isCpDone(cp.id) ? 'text-emerald-700 dark:text-emerald-300' : 'text-slate-800 dark:text-slate-100'">
                         {{ cpIdx + 1 }}. {{ cp.title }}
                       </div>
-                      <div class="text-[12px] text-slate-500 dark:text-slate-400 font-mono truncate">
+                      <div v-if="showLabCommandHints" class="text-[12px] text-slate-500 dark:text-slate-400 font-mono truncate">
                         命令: {{ cp.command_hint }}
                       </div>
                     </div>
@@ -2942,31 +2963,6 @@
             @clear="clearAIConversation('lab', activeLab && activeLab.id)"
             @submit="callLabAI('custom', labCustomQuestion)">
           </ai-assistant-panel>
-
-          <!-- 底部低噪扩展实验室直达条（不抢首屏，1 键切到其他实验台或 17 关全景） -->
-          <div class="glass-card !rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-[12px]">
-            <div class="flex flex-wrap items-center gap-1.5">
-              <span class="text-slate-400 mr-1 hidden sm:inline">扩展实验室:</span>
-              <button type="button" @click="showLabSelectorModal = true"
-                class="px-2.5 py-1 rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 font-semibold hover:bg-indigo-500/15 transition cursor-pointer inline-flex items-center gap-1">
-                <lucide-icon name="layout-grid" class="w-3.5 h-3.5"></lucide-icon>
-                <span>全部 17 关 (已通 {{ vrpLabPassedCount }})</span>
-              </button>
-              <button type="button" v-for="tool in [...coreLabTools, ...auxLabTools].filter(t => t.tab !== 'lab')" :key="tool.tab"
-                @click="currentTab = tool.tab"
-                class="px-2.5 py-1 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-white/[0.06] transition cursor-pointer inline-flex items-center gap-1">
-                <lucide-icon :name="tool.icon" class="w-3.5 h-3.5 opacity-75"></lucide-icon>
-                <span>{{ tool.title.replace('实验台','').replace('演练台','').replace('演练场','').replace('词库','') }}</span>
-              </button>
-            </div>
-            <div class="flex items-center gap-2">
-              <button type="button" @click="jumpToKnowledgeArticle('display-tshoot-guide')" class="text-rose-600 dark:text-rose-400 hover:underline font-medium cursor-pointer">排错秘籍</button>
-              <span class="text-slate-300 dark:text-slate-700">|</span>
-              <button type="button" @click="currentTab = 'case'" class="text-indigo-600 dark:text-indigo-400 hover:underline font-medium cursor-pointer inline-flex items-center gap-1">
-                <span>下午案例大题</span><lucide-icon name="arrow-right" class="w-3 h-3"></lucide-icon>
-              </button>
-            </div>
-          </div>
 
           <!-- 17 关 VRP 实操选关毛玻璃浮窗 -->
           <div v-if="showLabSelectorModal" @click.self="showLabSelectorModal = false"
@@ -7304,14 +7300,14 @@
   <div id="rk-eyecare-dim" aria-hidden="true"></div>
 
   <!-- Vue 3 前端核心响应式架构（离线全站零外部 CDN · 顺序 defer 加载） -->
-  <script src="/static/app/data-presets.js?v=1.9.13" defer></script>
-  <script src="/static/app/quiz-case-utils.js?v=1.9.13" defer></script>
-  <script src="/static/app/markdown-utils.js?v=1.9.13" defer></script>
-  <script src="/static/app/kv-sync.js?v=1.9.13" defer></script>
-  <script src="/static/app/exam-engine.js?v=1.9.13" defer></script>
-  <script src="/static/app/vrp-engine.js?v=1.9.13" defer></script>
-  <script src="/static/app/lucide-icons.js?v=1.9.13" defer></script>
-  <script src="/static/app/components.js?v=1.9.13" defer></script>
-  <script src="/static/app/app.js?v=1.9.13" defer></script>
+  <script src="/static/app/data-presets.js?v=1.9.14" defer></script>
+  <script src="/static/app/quiz-case-utils.js?v=1.9.14" defer></script>
+  <script src="/static/app/markdown-utils.js?v=1.9.14" defer></script>
+  <script src="/static/app/kv-sync.js?v=1.9.14" defer></script>
+  <script src="/static/app/exam-engine.js?v=1.9.14" defer></script>
+  <script src="/static/app/vrp-engine.js?v=1.9.14" defer></script>
+  <script src="/static/app/lucide-icons.js?v=1.9.14" defer></script>
+  <script src="/static/app/components.js?v=1.9.14" defer></script>
+  <script src="/static/app/app.js?v=1.9.14" defer></script>
 </body>
 </html>

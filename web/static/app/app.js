@@ -7338,6 +7338,20 @@ const app = createApp({
       return idx >= 0 ? idx + 1 : 1;
     });
 
+    const showLabCommandHints = ref(localStorage.getItem('rk_lab_cmd_hints') === 'true');
+    function toggleLabCommandHints() {
+      showLabCommandHints.value = !showLabCommandHints.value;
+      try { localStorage.setItem('rk_lab_cmd_hints', showLabCommandHints.value ? 'true' : 'false'); } catch (_) {}
+    }
+
+    function goToAdjacentLab(delta) {
+      const list = labs.value || [];
+      if (list.length === 0) return;
+      const curIdx = list.findIndex(l => l.id === activeLabId.value);
+      const nextIdx = curIdx < 0 ? 0 : (curIdx + delta + list.length) % list.length;
+      if (list[nextIdx]) switchLab(list[nextIdx].id);
+    }
+
     function verifyLabMission() {
       const total = (activeLab.value && activeLab.value.checkpoints) ? activeLab.value.checkpoints.length : 0;
       const done = completedCheckpointCount.value;
@@ -8315,7 +8329,7 @@ const app = createApp({
       handlePomodoroNotify,
       practiceSessionStreak, practiceSessionAnswered, answeredQuestionCount, currentSavedChoiceLabel, resetCurrentPracticeProgress, retryCurrentQuestion,
       showPracticeNotePanel, showPracticeAiPanel, showPracticeSheetSidebar, togglePracticeSheetSidebar,
-      labLeftTab, showLabSelectorModal, activeLabIndex, verifyLabMission,
+      labLeftTab, showLabSelectorModal, activeLabIndex, showLabCommandHints, toggleLabCommandHints, goToAdjacentLab, verifyLabMission,
       lastStudyRecord, resumeLastStudy, dismissLastStudy, formatRelativeStudyTime,
       isSoundEnabled, toggleSound, playMechanicalClick,
       isZenMode, toggleZenMode,
