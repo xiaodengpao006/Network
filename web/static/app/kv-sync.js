@@ -120,6 +120,16 @@
       api('/user/states/' + encodeURIComponent(key), { method: 'DELETE' }).catch(() => {});
     }
 
+    function clearPendingKVStates() {
+      Object.keys(kvSyncTimers).forEach((k) => {
+        clearTimeout(kvSyncTimers[k]);
+        delete kvSyncTimers[k];
+      });
+      Object.keys(kvPendingPayloads).forEach((k) => {
+        delete kvPendingPayloads[k];
+      });
+    }
+
     return {
       isKVSyncSuppressed,
       setSuppressKVSync,
@@ -130,7 +140,8 @@
       parseJsonSafe,
       pushUserKVState,
       flushPendingKVStates,
-      deleteCloudKVState
+      deleteCloudKVState,
+      clearPendingKVStates
     };
   };
 })(window);
