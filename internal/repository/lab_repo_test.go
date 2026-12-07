@@ -6,15 +6,15 @@ import (
 	"testing"
 )
 
-func TestGetLabScenarios_17CompleteLabs(t *testing.T) {
+func TestGetLabScenarios_20CompleteLabs(t *testing.T) {
 	repo := NewInMemLabRepository()
 	labs, err := repo.ListScenarios(context.Background())
 	if err != nil {
 		t.Fatalf("ListScenarios failed: %v", err)
 	}
 
-	if len(labs) != 17 {
-		t.Fatalf("expected 17 VRP lab scenarios, got %d", len(labs))
+	if len(labs) != 20 {
+		t.Fatalf("expected 20 VRP lab scenarios, got %d", len(labs))
 	}
 
 	requiredIDs := map[string]bool{
@@ -35,6 +35,9 @@ func TestGetLabScenarios_17CompleteLabs(t *testing.T) {
 		"lab-l2-security":           false,
 		"lab-ospf-nssa-summary":     false,
 		"lab-dhcp-relay-vrrp-track": false,
+		"lab-wlan-capwap":           false,
+		"lab-ssh-aaa":               false,
+		"lab-ipsec-vpn":             false,
 	}
 
 	seen := make(map[string]bool)

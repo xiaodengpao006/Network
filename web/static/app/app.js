@@ -1296,7 +1296,8 @@ const app = createApp({
     const labToolRegistry = [
       { tab: 'sec-lab', track: 'security', icon: 'shield', title: '安全攻防与防火墙策略台', desc: 'USG/iptables · Snort · 漏洞 Payload 实操' },
       { tab: 'sec-crypto', track: 'security', icon: 'lock', title: '密码学与编码演练台', desc: 'RSA 手算推导 · 凯撒/Base64/SHA-256/雪崩' },
-      { tab: 'lab', track: 'network', icon: 'terminal', title: '华为 VRP 实操实验台', desc: '模拟交换机/路由器 CLI · 检查点评分' },
+      { tab: 'lab', track: 'network', icon: 'terminal', title: '华为 VRP 实操实验台', desc: '20关交换机/路由器/防火墙/WLAN CLI · 检查点评分' },
+      { tab: 'huawei-cli', track: 'network', icon: 'book-open', title: '华为 CLI 教学宝典', desc: '视图层级 · 逐行注释 · 挖空默写 · 排错速查', badge: '教学' },
       { tab: 'calc', track: 'network', icon: 'calculator', title: '进制与子网演练场', desc: 'VLSM掩码计算 · 算术教练 · 公式闯关 · 随机自测' },
       { tab: 'visual-lab', track: 'shared', icon: 'film', title: '协议可视化实验室', desc: '23大核心模型 · 封装/OSPF/防火墙/TLS/IPsec/IPv6', badge: '动画' },
       { tab: 'english', track: 'shared', icon: 'globe', title: '71~75 专业英语词库', desc: '历年最后5道大题完形填空 · 考点术语' }
@@ -2148,6 +2149,179 @@ const app = createApp({
       { stage: '6. Data Check（建立 CAPWAP 数据隧道）', proto: 'UDP 5247（CAPWAP 数据端口）', desc: '双方建立 UDP 5247 数据隧道并开启 Keepalive 保活探测（同时控制隧道使用 Echo 报文保活）。' },
       { stage: '7. Run（正常上线提供 Wi-Fi 服务）', proto: '管理面 UDP 5246 / 数据面按转发模式分流', desc: 'AP 状态变为 normal，向外发射无线 SSID 信号！此后无线用户的业务数据按「直接转发」或「隧道转发」路径转发。' }
     ];
+
+    // ================= 华为 CLI 教学宝典（视图树 + 逐行注释 + 考场挖空默写 + display 12 黄金排错） =================
+    const huaweiCliSubTab = ref('templates');
+    const huaweiCliActiveIdx = ref(0);
+    const huaweiCliClozeMode = ref(false);
+    const huaweiCliClozeAnswers = reactive({});
+    const huaweiCliClozeChecked = ref(false);
+
+    const huaweiCliViews = [
+      { prompt: '<Huawei>', name: '用户视图（User View）', enter: '登录设备默认进入', exit: 'quit 退出登录', desc: '仅用于查看设备运行状态、测试连通性与保存配置，不能修改配置！', cmds: ['display current-configuration (dis cur)', 'ping / tracert', 'save（保存配置防重启丢失）', 'system-view (sys) → 进入系统视图'] },
+      { prompt: '[Huawei]', name: '系统视图（System View）', enter: '在用户视图输入 system-view (sys)', exit: 'quit 返回用户视图', desc: '全局配置总入口：命名、批量建 VLAN、开 DHCP/STP/IPv6/SSH、进接口或协议视图。', cmds: ['sysname SW1（改设备名）', 'vlan batch 10 20（批量建 VLAN）', 'ip route-static ...（配静态路由）', 'dhcp enable / stp mode mstp / stelnet server enable'] },
+      { prompt: '[Huawei-GigabitEthernet0/0/1]', name: '接口视图（Interface View）', enter: 'interface G0/0/1 或 interface Vlanif 10', exit: 'quit 返回系统视图 / return 直回用户视图', desc: '配置接口 IP、Access/Trunk 模式、NAT 出接口、VRRP、DHCP 中继、子接口 Dot1Q。', cmds: ['ip address 192.168.10.1 24', 'port link-type access / trunk', 'port default vlan 10 / port trunk allow-pass vlan 10 20', 'nat outbound 2000 / arp broadcast enable'] },
+      { prompt: '[Huawei-ospf-1-area-0.0.0.0]', name: '路由协议视图（OSPF / BGP）', enter: 'ospf 1 → area 0 或 bgp 65001', exit: 'quit 逐级返回', desc: '动态路由协议核心配置区：宣告网段（OSPF 用反掩码！）、配置区域类型、引入路由。', cmds: ['network 192.168.10.0 0.0.0.255（OSPF反掩码）', 'nssa / stub（特殊区域）', 'peer 2.2.2.2 as-number 65001（BGP建邻）', 'import-route static / ospf 1'] },
+      { prompt: '[USG-policy-security]', name: '防火墙安全域与策略视图', enter: 'firewall zone trust / security-policy', exit: 'quit 返回系统视图', desc: '华为 USG 防火墙专属：先划接口入安全区域，再配 security-policy 放行流量，最后配 NAT。', cmds: ['add interface GigabitEthernet 1/0/1', 'rule name Permit_Out → source-zone trust → destination-zone untrust', 'action permit', 'nat server protocol tcp global ... inside ...'] },
+      { prompt: '[AC-wlan-view] / [SW-ui-vty0-4]', name: 'WLAN 与远程管理视图', enter: 'wlan / aaa / user-interface vty 0 4', exit: 'quit 返回上级视图', desc: '集中管理 Fit AP 的三大模板（安全/SSID/VAP）以及 VTY 远程 SSH + AAA 账号加固。', cmds: ['capwap source interface vlanif 100', 'security-profile / ssid-profile / vap-profile', 'local-user admin password cipher ... / service-type ssh', 'authentication-mode aaa / protocol inbound ssh'] }
+    ];
+
+    const huaweiCliTemplates = [
+      {
+        title: '1. 交换机基础与 VLAN / Access / Trunk 干道',
+        device: '二层/三层交换机 (S5700)',
+        examFreq: '下午必考 · ★★★★★',
+        labId: 'lab-vlan-trunk',
+        lines: [
+          { view: '<SW>', cmd: 'system-view', alias: 'sys', note: '从用户视图进入系统视图（所有配置第一步）' },
+          { view: '[SW]', cmd: 'vlan batch 10 20', alias: 'v b 10 20', note: '一次性批量创建 VLAN 10 和 VLAN 20', clozeAns: 'vlan batch 10 20', clozeHint: '批量创建 VLAN 10 和 20' },
+          { view: '[SW]', cmd: 'interface Ethernet 0/0/1', alias: 'int e0/0/1', note: '进入连接终端 PC 的接入接口' },
+          { view: '[SW-E0/0/1]', cmd: 'port link-type access', alias: 'p l a', note: '将端口设为 Access 接入模式（仅属于一个 VLAN）', clozeAns: 'port link-type access', clozeHint: '设为 Access 接入模式' },
+          { view: '[SW-E0/0/1]', cmd: 'port default vlan 10', alias: 'p d v 10', note: '将该接口划入 VLAN 10（收包打 Tag 10，发包剥 Tag）', clozeAns: 'port default vlan 10', clozeHint: '划入默认 VLAN 10' },
+          { view: '[SW]', cmd: 'interface GigabitEthernet 0/0/1', alias: 'int g0/0/1', note: '进入交换机互联上行干道口' },
+          { view: '[SW-G0/0/1]', cmd: 'port link-type trunk', alias: 'p l t', note: '将端口设为 Trunk 干道模式（可同时承载多个 VLAN）' },
+          { view: '[SW-G0/0/1]', cmd: 'port trunk allow-pass vlan 10 20', alias: 'p t a v 10 20', note: '显式放行 VLAN 10 和 20（华为默认只放行 VLAN 1！）', clozeAns: 'port trunk allow-pass vlan 10 20', clozeHint: 'Trunk 放行 VLAN 10 和 20' }
+        ]
+      },
+      {
+        title: '2. 三层交换机 Vlanif 网关 & 路由器单臂路由',
+        device: '核心三层交换机 / 出口路由器',
+        examFreq: '下午高频 · ★★★★★',
+        labId: 'lab-svi-routing',
+        lines: [
+          { view: '[Core-SW]', cmd: 'interface Vlanif 10', alias: 'int vlan 10', note: '创建并进入 VLAN 10 的三层逻辑网关接口（SVI）', clozeAns: 'interface Vlanif 10', clozeHint: '进入 VLAN 10 三层逻辑接口' },
+          { view: '[Core-Vlanif10]', cmd: 'ip address 192.168.10.1 24', alias: 'ip add 192.168.10.1 24', note: '配置 VLAN 10 的默认网关 IP（可用 /24 或 255.255.255.0）' },
+          { view: '[Router]', cmd: 'interface GigabitEthernet 0/0/1.10', alias: 'int g0/0/1.10', note: '单臂路由：创建物理接口的子接口 .10' },
+          { view: '[R-G0/0/1.10]', cmd: 'dot1q termination vid 10', alias: 'dot1q t v 10', note: '识别并终结 802.1Q VLAN 10 标签', clozeAns: 'dot1q termination vid 10', clozeHint: '子接口终结 VLAN 10 标签' },
+          { view: '[R-G0/0/1.10]', cmd: 'ip address 192.168.10.1 255.255.255.0', alias: 'ip add ...', note: '为该子接口配置网关地址' },
+          { view: '[R-G0/0/1.10]', cmd: 'arp broadcast enable', alias: 'arp b e', note: '【下午必考大坑】华为子接口默认关闭 ARP 广播，不敲此句必不通！', clozeAns: 'arp broadcast enable', clozeHint: '华为子接口必敲的 ARP 开关' }
+        ]
+      },
+      {
+        title: '3. OSPF 动态路由、反掩码宣告与 NSSA 汇总',
+        device: '企业路由器 (AR2220) / 三层交换机',
+        examFreq: '下午压轴 · ★★★★★',
+        labId: 'lab-ospf-area',
+        lines: [
+          { view: '[R1]', cmd: 'ospf 1 router-id 1.1.1.1', alias: 'ospf 1 rou 1.1.1.1', note: '启动 OSPF 进程 1 并手工指定唯一 Router-ID', clozeAns: 'ospf 1 router-id 1.1.1.1', clozeHint: '启动进程 1 并配 Router-ID' },
+          { view: '[R1-ospf-1]', cmd: 'area 0', alias: 'a 0', note: '进入骨干区域 Area 0（多区域必连 Area 0）' },
+          { view: '[R1-ospf-1-area-0]', cmd: 'network 192.168.10.0 0.0.0.255', alias: 'net 192.168.10.0 0.0.0.255', note: '【铁律】OSPF 必须用反掩码（255.255.255.255 - 正掩码）！', clozeAns: 'network 192.168.10.0 0.0.0.255', clozeHint: '用反掩码宣告 192.168.10.0/24' },
+          { view: '[R1-ospf-1-area-1]', cmd: 'nssa', alias: 'nssa', note: '将非骨干区域配置为 NSSA（拒绝 4/5 类 LSA，允许本区引入 7 类 LSA）', clozeAns: 'nssa', clozeHint: '配置为次末节区域' },
+          { view: '[R1-ospf-1-area-1]', cmd: 'abr-summary 172.16.0.0 255.255.252.0', alias: 'abr-s ...', note: '在 ABR 上对区域内路由做聚合（注意：汇总用正掩码！）' },
+          { view: '[R1-ospf-1]', cmd: 'import-route static', alias: 'imp static', note: '在 OSPF 进程视图下引入静态路由（缺省为 Type 2 外部路由）' }
+        ]
+      },
+      {
+        title: '4. ACL 访问控制列表 & Easy-IP NAT 互联网出口',
+        device: '出口网关路由器',
+        examFreq: '下午必考 · ★★★★★',
+        labId: 'lab-acl-nat',
+        lines: [
+          { view: '[GW]', cmd: 'acl 2000', alias: 'acl 2000', note: '创建基本 ACL（2000~2999 仅匹配源 IP；3000~3999 高级 ACL 匹配五元组）' },
+          { view: '[GW-acl-2000]', cmd: 'rule 5 permit source 192.168.1.0 0.0.0.255', alias: 'ru 5 p s ...', note: '允许内网网段做 NAT（注意 ACL 同样使用反掩码！）', clozeAns: 'rule 5 permit source 192.168.1.0 0.0.0.255', clozeHint: 'ACL 2000 允许 192.168.1.0/24' },
+          { view: '[GW]', cmd: 'interface GigabitEthernet 0/0/2', alias: 'int g0/0/2', note: '进入连接运营商公网的出口接口' },
+          { view: '[GW-G0/0/2]', cmd: 'nat outbound 2000', alias: 'nat out 2000', note: 'Easy-IP：直接使用出接口公网 IP 对匹配 ACL 2000 的内网流量做源地址端口复用', clozeAns: 'nat outbound 2000', clozeHint: '出接口应用 Easy-IP NAT' },
+          { view: '[GW]', cmd: 'ip route-static 0.0.0.0 0.0.0.0 202.100.1.1', alias: 'ip route-s 0.0.0.0 0 202.100.1.1', note: '配置指向电信公网网关的默认路由（主出口默认优先级 60）' },
+          { view: '[GW]', cmd: 'ip route-static 0.0.0.0 0.0.0.0 211.90.1.1 preference 100', alias: 'ip route-s ... pre 100', note: '配置联通浮动备用路由（数值越大优先级越低，主断时自动切换）', clozeAns: 'preference 100', clozeHint: '设置备用路由优先级为 100' }
+        ]
+      },
+      {
+        title: '5. 园区高可用铁三角：Eth-Trunk + MSTP + VRRP Track',
+        device: '双核心三层交换机',
+        examFreq: '下午高频 · ★★★★★',
+        labId: 'lab-dhcp-relay-vrrp-track',
+        lines: [
+          { view: '[Core]', cmd: 'interface Eth-Trunk 1', alias: 'int eth-t 1', note: '创建链路聚合逻辑接口 Eth-Trunk 1' },
+          { view: '[Core-Eth-Trunk1]', cmd: 'mode lacp-static', alias: 'mode lacp', note: '配置为静态 LACP 聚合模式（支持链路状态自动检测与 M:N 备份）', clozeAns: 'mode lacp-static', clozeHint: '设为静态 LACP 模式' },
+          { view: '[Core]', cmd: 'stp mode mstp', alias: 'stp m m', note: '将生成树模式设为 MSTP（多实例负载分担）' },
+          { view: '[Core]', cmd: 'stp instance 1 root primary', alias: 'stp ins 1 r p', note: '指定本核心交换机为实例 1 的主根桥（优先级自动降为 0）', clozeAns: 'stp instance 1 root primary', clozeHint: '指定实例 1 主根桥' },
+          { view: '[Core-Vlanif10]', cmd: 'vrrp vrid 10 virtual-ip 192.168.10.254', alias: 'vrrp v 10 v 192.168.10.254', note: '配置 VRRP 备份组 10 的虚拟网关地址' },
+          { view: '[Core-Vlanif10]', cmd: 'vrrp vrid 10 priority 120', alias: 'vrrp v 10 p 120', note: '将主网关优先级调高为 120（默认 100，越大越优先）' },
+          { view: '[Core-Vlanif10]', cmd: 'vrrp vrid 10 track interface G0/0/2 reduced 30', alias: 'vrrp ... track ...', note: '监控上行口 G0/0/2，故障时降权 30（120-30=90 < 100 触发无缝切主！）', clozeAns: 'reduced 30', clozeHint: '上行故障降权 30' }
+        ]
+      },
+      {
+        title: '6. 华为 USG6000 防火墙：安全域 + 安全策略 + NAT Server',
+        device: '华为 USG6000E 防火墙',
+        examFreq: '下午压轴 · ★★★★★',
+        labId: 'lab-usg-firewall',
+        lines: [
+          { view: '[USG]', cmd: 'firewall zone trust', alias: 'fw z t', note: '进入 Trust 内网安全区域（默认优先级 85）' },
+          { view: '[USG-zone-trust]', cmd: 'add interface GigabitEthernet 1/0/1', alias: 'add int g1/0/1', note: '将内网接口加入 Trust 区域（接口未入域则丢弃一切流量！）', clozeAns: 'add interface GigabitEthernet 1/0/1', clozeHint: '将 G1/0/1 加入 Trust 域' },
+          { view: '[USG]', cmd: 'security-policy', alias: 'sec-p', note: '进入全局安全策略视图' },
+          { view: '[USG-policy-sec]', cmd: 'rule name Permit_Internet', alias: 'ru n Permit_Internet', note: '新建一条安全策略规则' },
+          { view: '[USG-rule]', cmd: 'source-zone trust / destination-zone untrust', alias: 's-z / d-z', note: '指定源区域与目的区域（访问防火墙自身目的域为 local！）' },
+          { view: '[USG-rule]', cmd: 'action permit', alias: 'act p', note: '显式放行流量（防火墙默认缺省策略为 deny）', clozeAns: 'action permit', clozeHint: '安全策略动作为允许' },
+          { view: '[USG]', cmd: 'nat server Web protocol tcp global 202.100.1.10 80 inside 172.16.1.10 80', alias: 'nat ser ...', note: '公网端口映射：将公网 80 映射到 DMZ 内网服务器 172.16.1.10:80', clozeAns: 'nat server', clozeHint: '服务器端口映射关键字' }
+        ]
+      },
+      {
+        title: '7. WLAN 旁挂式 AC + Fit AP（CAPWAP 与业务模板）',
+        device: '华为 AC6605 无线控制器',
+        examFreq: '下午试题二高频 · ★★★★☆',
+        labId: 'lab-wlan-capwap',
+        lines: [
+          { view: '[AC]', cmd: 'capwap source interface vlanif 100', alias: 'capwap s i vlanif 100', note: '指定建立 CAPWAP 隧道（UDP 5246/5247）的 AC 源接口', clozeAns: 'capwap source interface vlanif 100', clozeHint: '指定 CAPWAP 源接口 Vlanif 100' },
+          { view: '[AC]', cmd: 'wlan', alias: 'wlan', note: '进入无线业务配置总视图' },
+          { view: '[AC-wlan]', cmd: 'security-profile name sec-office', alias: 'sec-p n sec-office', note: '创建安全模板（定义 Wi-Fi 认证加密方式）' },
+          { view: '[AC-wlan-sec]', cmd: 'security wpa2 psk pass-phrase Admin@123 aes', alias: 'sec wpa2 ...', note: '配置 WPA2-PSK 预共享密钥 + AES 加密', clozeAns: 'security wpa2 psk pass-phrase Admin@123 aes', clozeHint: '配置 WPA2-PSK AES 加密' },
+          { view: '[AC-wlan]', cmd: 'ssid-profile name ssid-office → ssid Office-WiFi', alias: 'ssid Office-WiFi', note: '创建 SSID 模板并指定广播的 Wi-Fi 名称' },
+          { view: '[AC-wlan-vap]', cmd: 'forward-mode direct-forward', alias: 'for d', note: '配置为直接转发（本地转发，业务流量不绕行 AC）', clozeAns: 'forward-mode direct-forward', clozeHint: '配置直接转发模式' },
+          { view: '[AC-wlan-vap]', cmd: 'service-vlan vlan-id 20', alias: 'ser v 20', note: '绑定无线用户的业务 VLAN 20' }
+        ]
+      },
+      {
+        title: '8. SSH (STelnet) 安全加固 & IPsec VPN 站点隧道',
+        device: '网关路由器 / 核心交换机',
+        examFreq: '网工+信安双轨必考 · ★★★★☆',
+        labId: 'lab-ssh-aaa',
+        lines: [
+          { view: '[SW]', cmd: 'stelnet server enable', alias: 'stelnet s e', note: '全局开启华为 SSH（STelnet）服务端', clozeAns: 'stelnet server enable', clozeHint: '开启 STelnet 服务' },
+          { view: '[SW-aaa]', cmd: 'local-user admin service-type ssh', alias: 'local-u ... ssh', note: '在 AAA 视图下授权账号允许通过 SSH 登录' },
+          { view: '[SW-ui-vty0-4]', cmd: 'authentication-mode aaa', alias: 'auth aaa', note: 'VTY 虚拟终端启用 AAA 账号密码认证', clozeAns: 'authentication-mode aaa', clozeHint: 'VTY 认证模式设为 AAA' },
+          { view: '[SW-ui-vty0-4]', cmd: 'protocol inbound ssh', alias: 'pro in ssh', note: '仅放行加密 SSH，彻底封堵明文 Telnet（TCP 23）', clozeAns: 'protocol inbound ssh', clozeHint: 'VTY 仅允许 SSH 接入' },
+          { view: '[GW]', cmd: 'ipsec proposal p1 → esp encryption-algorithm aes-128', alias: 'ipsec pro p1', note: '创建 IPsec 安全提议，指定 ESP + AES-128 加密' },
+          { view: '[GW-ike-peer]', cmd: 'ike peer peer1 → remote-address 202.100.2.2', alias: 'ike p peer1', note: '创建 IKE 对等体指向分部公网网关 IP' },
+          { view: '[GW-G0/0/1]', cmd: 'ipsec policy map1', alias: 'ipsec pol map1', note: '在公网出接口挂载 IPsec 安全策略，正式触发隧道保护', clozeAns: 'ipsec policy map1', clozeHint: '出接口应用 IPsec 策略' }
+        ]
+      }
+    ];
+
+    const huaweiCliDisplayCmds = [
+      { cmd: 'display current-configuration', alias: 'dis cur', scene: '查看当前生效的全部配置（排错第一步！）', focus: '检查漏配命令、反掩码写错、接口未放行 VLAN' },
+      { cmd: 'display ip interface brief', alias: 'dis ip int b', scene: '一屏看全所有接口 IP 与物理/协议 UP/DOWN 状态', focus: 'Physical=DOWN 查网线/光模块；Protocol=DOWN 查封装/PPP/VLAN' },
+      { cmd: 'display ip routing-table', alias: 'dis ip rou', scene: '查看三层路由表（Proto / Pre / Cost / NextHop）', focus: '查是否学到 OSPF/BGP 路由、默认路由指向及优先级' },
+      { cmd: 'display ospf peer brief', alias: 'dis ospf p b', scene: '查看 OSPF 邻居状态机', focus: '确认状态是否达到 Full（卡 Init 查单向/ACL，卡 ExStart 查 MTU）' },
+      { cmd: 'display vlan', alias: 'dis vlan', scene: '查看已创建的 VLAN 及每个端口的 Access/Trunk 归属', focus: '确认交换机互联 Trunk 口是否放行了目标业务 VLAN' },
+      { cmd: 'display eth-trunk 1', alias: 'dis eth 1', scene: '查看链路聚合状态与成员口 Selected/Unselected', focus: '确认 LACP 协商成功且两端聚合模式一致' },
+      { cmd: 'display stp brief', alias: 'dis stp b', scene: '查看生成树端口角色（ROOT/DESI/ALTE）与转发状态', focus: '排查二层环路或非预期端口被 Blocking' },
+      { cmd: 'display vrrp brief', alias: 'dis vrrp b', scene: '查看 VRRP 主备状态（Master/Backup）与虚拟 IP', focus: '确认双机热备优先级与 Track 降权切换是否生效' },
+      { cmd: 'display nat session all', alias: 'dis nat s a', scene: '查看实时 NAT 转换会话表', focus: '核对内网私网 IP 是否已成功转换为公网 IP 发出' },
+      { cmd: 'display firewall session table', alias: 'dis fw s t', scene: '查看华为 USG 防火墙会话表', focus: '定位流量是否被安全策略放行以及命中了哪条 Zone 策略' },
+      { cmd: 'display ap all', alias: 'dis ap a', scene: '查看 AC 下所有 Fit AP 的上线状态', focus: '确认 State 为 nor(normal)；若为 fault/idle 查 Option 43 与 CAPWAP' },
+      { cmd: 'display ike sa / display ipsec sa', alias: 'dis ike sa', scene: '查看 IPsec VPN 阶段 1 与阶段 2 隧道协商状态', focus: '确认双方感兴趣流 ACL 镜像一致且加密/认证算法匹配' }
+    ];
+
+    function checkHuaweiCliCloze() {
+      huaweiCliClozeChecked.value = true;
+    }
+    function resetHuaweiCliCloze() {
+      Object.keys(huaweiCliClozeAnswers).forEach(k => delete huaweiCliClozeAnswers[k]);
+      huaweiCliClozeChecked.value = false;
+    }
+    function isHuaweiCliBlankCorrect(tplIdx, lineIdx, expected) {
+      const key = `${tplIdx}_${lineIdx}`;
+      const userVal = String(huaweiCliClozeAnswers[key] || '').trim().toLowerCase().replace(/\s+/g, ' ');
+      const expVal = String(expected || '').trim().toLowerCase().replace(/\s+/g, ' ');
+      return userVal !== '' && userVal === expVal;
+    }
+    function jumpFromCliToLab(labId) {
+      currentTab.value = 'lab';
+      if (labId) {
+        switchLab(labId);
+      }
+      scrollToTop();
+    }
     const waveBits = ref('01101001');
     const waveSvgPaths = computed(() => {
       const clean = (waveBits.value || '01101001').replace(/[^01]/g, '').slice(0, 10) || '0';
@@ -3484,7 +3658,7 @@ const app = createApp({
       pushUserKVState('kb_last_article', kbLastArticleState, delayMs);
     }
 
-    const RESTORABLE_TABS = new Set(['dashboard', 'practice', 'knowledge', 'case', 'lab', 'sec-lab', 'exam', 'calc', 'english', 'review', 'visual-lab']);
+    const RESTORABLE_TABS = new Set(['dashboard', 'practice', 'knowledge', 'case', 'lab', 'huawei-cli', 'sec-lab', 'exam', 'calc', 'english', 'review', 'visual-lab']);
     let userNavigatedTab = false;
     let programmaticTabTarget = '';
 
@@ -8691,6 +8865,9 @@ const app = createApp({
       ipsecProto, ipsecMode, ipsecStep, ipsecFlowStages, ipsecPacketDiagram,
       ipv6FlagM, ipv6FlagO, ipv6FlowStep, ipv6FlowSteps, ipv6DecisionSummary,
       capwapForwardMode, capwapStep, capwapStages,
+      huaweiCliSubTab, huaweiCliActiveIdx, huaweiCliClozeMode, huaweiCliClozeAnswers, huaweiCliClozeChecked,
+      huaweiCliViews, huaweiCliTemplates, huaweiCliDisplayCmds,
+      checkHuaweiCliCloze, resetHuaweiCliCloze, isHuaweiCliBlankCorrect, jumpFromCliToLab,
       visualQuiz, visualQuizStreak, startVisualQuiz, answerVisualQuiz, secDeployPicks, secDeployResult, checkSecDeploy,
       t568bWires, t568bOrder, t568bResult, pickWire, resetT568b, scrollToTop, isClickSpeakEnabled, toggleClickSpeak, speechRate, toggleSpeechRate, isSpeakFullName, toggleSpeakFullName, lastSpokenInfo, isSpeakBarCollapsed, toggleSpeakBarCollapsed,
       vocabBook, vocabQuizMode, showVocabModal, vocabQuizCard, vocabQuizStreak, isInVocabBook, toggleVocabBook, removeVocabItem, seedDefaultVocab, openVocabQuiz, nextVocabQuizCard, answerVocabQuiz,
