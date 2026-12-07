@@ -2409,6 +2409,8 @@ const app = createApp({
     function highlightHuaweiCli(raw) {
       if (!raw) return '';
       let s = String(raw).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      if (/^\s*#/.test(s)) return `<span class="cli-cmt">${s}</span>`;
+      s = s.replace(/^(\s*(?:\[[^\]\n]{1,48}\]|&lt;[^&\n]{1,48}&gt;))(\s*)/, '<span class="cli-prompt">$1</span>$2');
       // 高亮 IPv4 / 掩码 / 前缀
       s = s.replace(/\b(\d{1,3}(?:\.\d{1,3}){3}(?:\/\d{1,2})?)\b/g, '<span class="cli-ip">$1</span>');
       // 高亮动作与策略关键字
