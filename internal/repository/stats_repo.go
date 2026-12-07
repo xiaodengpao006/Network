@@ -115,14 +115,18 @@ func (r *SQLiteStatsRepository) GetDistinctAnswerDays(ctx context.Context, userI
 }
 
 func (r *SQLiteStatsRepository) GetDomainAccuracyStats(ctx context.Context, userID int64, subject string) ([]models.DomainStat, error) {
+	// 按去重独立题 (user_question_states) 统计真实掌握度，避免重复刷同一道题刷出虚假高分，同时返回各域题库总题数。
 	rows, err := r.reader().QueryContext(ctx, `
-		SELECT q.domain, COUNT(l.id) as total,
-		       COUNT(CASE WHEN l.is_correct = 1 THEN 1 END) as correct
-		FROM answer_logs l
-		JOIN questions q ON l.question_id = q.id
-		WHERE l.user_id = ? AND (? = '' OR q.subject = ?)
+		SELECT q.domain,
+		       COUNT(q.id) AS bank_total,
+		       COUNT(uqs.question_id) AS total,
+		       COUNT(CASE WHEN uqs.question_id IS NOT NULL AND uqs.last_result = 1 AND uqs.is_in_wrong_book = 0 THEN 1 END) AS correct
+		FROM questions q
+		LEFT JOIN user_question_states uqs
+		       ON uqs.question_id = q.id AND uqs.user_id = ?
+		WHERE (? = '' OR q.subject = ?)
 		GROUP BY q.domain
-		ORDER BY total DESC
+		ORDER BY total DESC, bank_total DESC
 	`, userID, subject, subject)
 	if err != nil {
 		return nil, err
@@ -132,7 +136,7 @@ func (r *SQLiteStatsRepository) GetDomainAccuracyStats(ctx context.Context, user
 	var domainStats []models.DomainStat
 	for rows.Next() {
 		var st models.DomainStat
-		if err := rows.Scan(&st.Domain, &st.Total, &st.Correct); err != nil {
+		if err := rows.Scan(&st.Domain, &st.BankTotal, &st.Total, &st.Correct); err != nil {
 			return nil, err
 		}
 		if st.Total > 0 {

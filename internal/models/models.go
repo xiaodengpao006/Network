@@ -171,10 +171,11 @@ type ExamSessionDraftReq struct {
 }
 
 type DomainStat struct {
-	Domain     string  `json:"domain"`
-	Total      int     `json:"total"`
-	Correct    int     `json:"correct"`
-	Accuracy   float64 `json:"accuracy"` // 百分比
+	Domain    string  `json:"domain"`
+	BankTotal int     `json:"bank_total"`
+	Total     int     `json:"total"`
+	Correct   int     `json:"correct"`
+	Accuracy  float64 `json:"accuracy"` // 百分比
 }
 
 type ExamReviewItem struct {
