@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>峰的练习系统 v1.9.28 · 网络工程师备考平台</title>
+  <title>峰的练习系统 v1.9.29 · 网络工程师备考平台</title>
 
   <!-- PWA 原生应用与移动端全屏无边框沉浸配置 -->
   <link rel="manifest" href="/manifest.json">
@@ -20,9 +20,9 @@
   <!-- 本地化嵌入静态资源 (零外部 CDN 依赖 · 离线预编译静态 Tailwind · 非阻塞 defer 并行下载) -->
   <style>[v-cloak]{display:none!important}</style>
   <!-- 全站抽离样式表（Aurora Bento Design System · 零构建原生模块 · 随 release.ps1 自动同步缓存版本号） -->
-  <link rel="stylesheet" href="/static/app/styles.css?v=1.9.28">
+  <link rel="stylesheet" href="/static/app/styles.css?v=1.9.29">
   <!-- 静态预编译 Tailwind v3 CSS（完全消除 407KB 运行时 JIT 引擎与 DOM 扫描） -->
-  <link rel="stylesheet" href="/static/app/tailwind-built.css?v=1.9.28">
+  <link rel="stylesheet" href="/static/app/tailwind-built.css?v=1.9.29">
   <!-- 首屏仅加载 Vue 3 与轻量 Marked；KaTeX (270KB) 与 Chart.js (200KB) 改为按需懒加载，首屏减负 ~493KB -->
   <script src="/static/vendor/vue.global.prod.js" defer></script>
   <script src="/static/vendor/marked.min.js" defer></script>
@@ -194,7 +194,7 @@
 
         <!-- 极简底部版权 -->
         <footer class="mt-8 text-center text-xs text-slate-600 font-mono">
-          <span>峰的练习系统 v1.9.28 · 专注软考网络工程师 & 信息安全工程师备考</span>
+          <span>峰的练习系统 v1.9.29 · 专注软考网络工程师 & 信息安全工程师备考</span>
         </footer>
       </div>
     </div>
@@ -221,7 +221,7 @@
               <div class="min-w-0 hidden sm:block">
                 <div class="flex items-center gap-2">
                   <span class="text-[14.5px] font-bold tracking-[-0.02em] text-slate-900 dark:text-white leading-none">峰的练习系统</span>
-                  <span class="px-1.5 py-0.5 rounded-md text-[10.5px] font-mono font-semibold bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 border border-indigo-500/20 leading-none">v1.9.28</span>
+                  <span class="px-1.5 py-0.5 rounded-md text-[10.5px] font-mono font-semibold bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 border border-indigo-500/20 leading-none">v1.9.29</span>
                 </div>
                 <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1 leading-none hidden xl:block">
                   {{ activeExamTrack === 'security' ? '密码安全 · 攻防演练 · 等保合规' : '知识精讲 · 华为实操 · 仿真模考' }}
@@ -2548,28 +2548,44 @@
             </div>
           </div>
 
-          <!-- 公式白话口诀墙 + 挖空记忆闯关 -->
-          <div v-show="calcSubTab === 'formula'" class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-            <!-- 左侧：手风琴单卡聚焦 + 卡内3标签页 + 分组进度条 -->
-            <div class="lg:col-span-7 rc-card p-5 space-y-4">
-              <div class="flex items-center justify-between gap-2 flex-wrap">
-                <div>
-                  <h3 class="text-sm font-bold text-slate-900 dark:text-zinc-100"><lucide-icon name="book-open" class="w-3.5 h-3.5 inline-block align-[-2px] mr-0.5"></lucide-icon> 必考公式「零基础五步精讲墙」（手风琴聚焦版）</h3>
-                  <p class="text-xs text-slate-400 mt-0.5">每次只专心啃 1 条，点「吃透」自动切下一条，告别一屏文字墙</p>
-                </div>
-                <div class="flex items-center gap-1.5 flex-wrap">
-                  <button @click="formulaOnlyUnmastered = !formulaOnlyUnmastered"
-                    :class="formulaOnlyUnmastered ? 'bg-rose-600 text-white' : 'bg-slate-100 dark:bg-white/[0.06] text-slate-700 dark:text-zinc-300'"
-                    class="px-2.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer">
-                    {{ formulaOnlyUnmastered ?'仅看未吃透':'过滤已吃透'}}
-                  </button>
-                  <button @click="isFormulaReciteMode = !isFormulaReciteMode; revealedFormulaIds = {}"
-                    :class="isFormulaReciteMode ? 'bg-amber-500 text-white' : 'bg-slate-100 dark:bg-white/[0.06] text-slate-700 dark:text-zinc-300'"
-                    class="px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer">
-                    {{ isFormulaReciteMode ?'遮罩自测中':'遮住公式自测'}}
-                  </button>
-                </div>
+          <!-- 公式白话口诀墙 + 挖空记忆闯关（全宽双 Tab 切换，彻底告别左长右短不对称与公式截断） -->
+          <div v-show="calcSubTab === 'formula'" class="rc-card p-5 sm:p-6 space-y-5">
+            <!-- 顶部统一双胶囊切换条 -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3.5 border-b border-slate-200/80 dark:border-white/[0.08]">
+              <div class="inline-flex p-1 rounded-xl bg-slate-100 dark:bg-white/[0.06] text-xs font-bold self-start">
+                <button type="button" @click="formulaWallSubTab = 'wall'"
+                  :class="formulaWallSubTab === 'wall' ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-600 dark:text-zinc-300 hover:text-slate-900 dark:hover:text-white'"
+                  class="px-3.5 py-1.5 rounded-lg transition cursor-pointer inline-flex items-center gap-1.5">
+                  <lucide-icon name="book-open" class="w-3.5 h-3.5"></lucide-icon>
+                  <span>五步精讲墙 ({{ formulaList.length }})</span>
+                </button>
+                <button type="button" @click="formulaWallSubTab = 'cloze'"
+                  :class="formulaWallSubTab === 'cloze' ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-600 dark:text-zinc-300 hover:text-slate-900 dark:hover:text-white'"
+                  class="px-3.5 py-1.5 rounded-lg transition cursor-pointer inline-flex items-center gap-1.5">
+                  <lucide-icon name="zap" class="w-3.5 h-3.5"></lucide-icon>
+                  <span>公式挖空记忆闯关</span>
+                  <span v-if="formulaClozeStreak > 0" class="px-1.5 py-0.2 rounded-full bg-emerald-500/25 text-emerald-200 font-mono text-[10.5px]">连胜 {{ formulaClozeStreak }}</span>
+                </button>
               </div>
+              <div v-if="formulaWallSubTab === 'wall'" class="flex items-center gap-1.5 flex-wrap">
+                <button @click="formulaOnlyUnmastered = !formulaOnlyUnmastered"
+                  :class="formulaOnlyUnmastered ? 'bg-rose-600 text-white' : 'bg-slate-100 dark:bg-white/[0.06] text-slate-700 dark:text-zinc-300'"
+                  class="px-2.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer">
+                  {{ formulaOnlyUnmastered ?'仅看未吃透':'过滤已吃透'}}
+                </button>
+                <button @click="isFormulaReciteMode = !isFormulaReciteMode; revealedFormulaIds = {}"
+                  :class="isFormulaReciteMode ? 'bg-amber-500 text-white' : 'bg-slate-100 dark:bg-white/[0.06] text-slate-700 dark:text-zinc-300'"
+                  class="px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer">
+                  {{ isFormulaReciteMode ?'遮罩自测中':'遮住公式自测'}}
+                </button>
+              </div>
+              <span v-else class="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 text-xs font-mono font-bold self-start sm:self-auto">
+                当前连胜 {{ formulaClozeStreak }}
+              </span>
+            </div>
+
+            <!-- Tab 1：手风琴单卡聚焦（全宽展示，公式完整不截断） -->
+            <div v-if="formulaWallSubTab === 'wall'" class="space-y-4">
 
               <!-- 通关进度条 + 4 大专题分组筛选 -->
               <div class="space-y-2.5 pb-1">
@@ -2614,7 +2630,7 @@
                       <span class="font-bold text-sm text-slate-900 dark:text-zinc-100">{{ f.name }}</span>
                       <span class="px-2 py-0.5 rounded-full bg-indigo-500/10 text-indigo-500 dark:text-indigo-300 font-mono text-xs">{{ f.tag }}</span>
                       <span v-if="isWeakFormula(f) && !isFormulaMastered(f.id)" class="px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-600 dark:text-rose-300 font-bold text-xs"><lucide-icon name="flame" class="w-3.5 h-3.5 inline-block align-[-2px] mr-0.5"></lucide-icon> 高危</span>
-                      <span v-if="activeFormulaId !== f.id && !isFormulaReciteMode" class="hidden sm:inline rk-formula-math text-sm font-semibold text-emerald-600 dark:text-emerald-400 truncate max-w-[240px]" v-html="formatFormulaHtml(f.formula)"></span>
+                      <span v-if="activeFormulaId !== f.id && !isFormulaReciteMode" class="hidden sm:inline rk-formula-math text-sm font-semibold text-emerald-600 dark:text-emerald-400 truncate max-w-[460px]" v-html="formatFormulaHtml(f.formula)"></span>
                     </div>
                     <div class="flex items-center gap-2 shrink-0">
                       <button @click.stop="toggleMasteredFormula(f.id)"
@@ -2702,15 +2718,11 @@
             </div>
 
             <!-- 右侧：公式挖空记忆闯关 -->
-            <div class="lg:col-span-5 rc-card p-5 space-y-4">
-              <div class="flex items-center justify-between">
-                <div>
-                  <h3 class="text-sm font-bold text-slate-900 dark:text-zinc-100"><lucide-icon name="zap" class="w-3.5 h-3.5 inline-block align-[-2px] mr-0.5"></lucide-icon> 公式挖空记忆闯关</h3>
-                  <p class="text-xs text-slate-400 mt-0.5">每次花 1 分钟填几个空，记得比看十遍还牢</p>
-                </div>
-                <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 text-xs font-mono font-bold">
-                  连胜 {{ formulaClozeStreak }}
-                </span>
+            <!-- Tab 2：公式挖空记忆闯关（居中聚焦大卡片） -->
+            <div v-if="formulaWallSubTab === 'cloze'" class="max-w-2xl mx-auto py-2 space-y-4">
+              <div class="text-center space-y-1">
+                <h3 class="text-base font-bold text-slate-900 dark:text-zinc-100"><lucide-icon name="zap" class="w-4 h-4 inline-block align-[-2px] mr-0.5 text-amber-500"></lucide-icon> 公式挖空记忆闯关</h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400">每次花 1 分钟填几个空，比死盯公式看十遍记得更牢</p>
               </div>
 
               <div v-if="formulaList[formulaClozeIdx]" class="space-y-3">
@@ -8363,14 +8375,14 @@
   <div id="rk-eyecare-dim" aria-hidden="true"></div>
 
   <!-- Vue 3 前端核心响应式架构（离线全站零外部 CDN · 顺序 defer 加载） -->
-  <script src="/static/app/data-presets.js?v=1.9.28" defer></script>
-  <script src="/static/app/quiz-case-utils.js?v=1.9.28" defer></script>
-  <script src="/static/app/markdown-utils.js?v=1.9.28" defer></script>
-  <script src="/static/app/kv-sync.js?v=1.9.28" defer></script>
-  <script src="/static/app/exam-engine.js?v=1.9.28" defer></script>
-  <script src="/static/app/vrp-engine.js?v=1.9.28" defer></script>
-  <script src="/static/app/lucide-icons.js?v=1.9.28" defer></script>
-  <script src="/static/app/components.js?v=1.9.28" defer></script>
-  <script src="/static/app/app.js?v=1.9.28" defer></script>
+  <script src="/static/app/data-presets.js?v=1.9.29" defer></script>
+  <script src="/static/app/quiz-case-utils.js?v=1.9.29" defer></script>
+  <script src="/static/app/markdown-utils.js?v=1.9.29" defer></script>
+  <script src="/static/app/kv-sync.js?v=1.9.29" defer></script>
+  <script src="/static/app/exam-engine.js?v=1.9.29" defer></script>
+  <script src="/static/app/vrp-engine.js?v=1.9.29" defer></script>
+  <script src="/static/app/lucide-icons.js?v=1.9.29" defer></script>
+  <script src="/static/app/components.js?v=1.9.29" defer></script>
+  <script src="/static/app/app.js?v=1.9.29" defer></script>
 </body>
 </html>
