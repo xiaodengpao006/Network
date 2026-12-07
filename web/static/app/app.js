@@ -1824,6 +1824,7 @@ const app = createApp({
       return formulaList.filter(f => allow.includes(f.tag));
     });
     const isFormulaReciteMode = ref(false);
+    const formulaWallSubTab = ref('wall');
     const revealedFormulaIds = ref({});
     const formulaClozeIdx = ref(0);
     const formulaClozePicked = ref('');
@@ -9230,7 +9231,7 @@ const app = createApp({
       mathCoachTab, coachK, coachPipeStages, coachPipeN, coachHit, coachTc, coachTm, coachBwMhz, coachSnrDb, coachDistKm, coachRateMbps,
       coachRel1, coachRel2, coachRel3, reliabilityStepResult,
       hammingSteps, pipelineStepResult, cacheStepResult, shannonStepResult, minFrameStepResult,
-      formulaList, formulaCategoryFilter, filteredFormulaList, isFormulaBeginnerMode, expandedFormulaIds, isFormulaReciteMode, revealedFormulaIds, formulaClozeIdx, formulaClozePicked, formulaClozeStreak, pickFormulaCloze, nextFormulaCloze,
+      formulaList, formulaCategoryFilter, filteredFormulaList, isFormulaBeginnerMode, expandedFormulaIds, isFormulaReciteMode, formulaWallSubTab, revealedFormulaIds, formulaClozeIdx, formulaClozePicked, formulaClozeStreak, pickFormulaCloze, nextFormulaCloze,
       calcSubTab, visualLabGroup, filteredVisualLabModels, visualLabTab, visualAutoTimer, switchVisualLabTab, toggleVisualAutoPlay, isVisualVoiceGuide, speakZh,
       encapStep, encapPayload, fwdStep, tcpMode, tcpStep,
       swndProto, swndCustomSize, swndBase, swndNext, swndLostIdx, swndLog, swndSize, resetSwnd, swndStepNext,
