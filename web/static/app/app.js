@@ -2467,18 +2467,22 @@ const app = createApp({
     function openVisualLabModel(modelKey) {
       todayMicroFlowDone.value = true;
       try { localStorage.setItem('rk_micro_flow_' + todayDateStr, '1'); } catch (e) {}
+      activeNavDropdown.value = null;
       currentTab.value = 'visual-lab';
       visualLabGroup.value = 'all';
       if (modelKey) switchVisualLabTab(modelKey);
+      try { if (document.activeElement) document.activeElement.blur(); } catch (e) {}
       scrollToTop();
     }
 
     function openHuaweiCliTemplate(tplIdx = 0, cloze = false) {
+      activeNavDropdown.value = null;
       currentTab.value = 'huawei-cli';
       huaweiCliSubTab.value = 'templates';
       huaweiCliActiveIdx.value = Math.max(0, Math.min(huaweiCliTemplates.length - 1, tplIdx));
       huaweiCliClozeMode.value = !!cloze;
       huaweiCliClozeChecked.value = false;
+      try { if (document.activeElement) document.activeElement.blur(); } catch (e) {}
       scrollToTop();
     }
 
@@ -2541,42 +2545,48 @@ const app = createApp({
       if (!q) return [];
       const hay = `${q.domain || ''} ${q.title || ''} ${q.explanation || ''}`.toLowerCase();
       const links = [];
-      if (/ospf|dr\/bdr|exstart|lsa|nssa/.test(hay)) {
+      if (/\bospf\b|\bdr\/bdr\b|\bexstart\b|\blsa\b|\bnssa\b/.test(hay)) {
         links.push({ label: '看 OSPF 七状态机图', icon: 'git-branch', action: () => openVisualLabModel('ospf_fsm') });
         links.push({ label: '练 OSPF 华为命令', icon: 'terminal', action: () => jumpFromCliToLab('lab-ospf-area') });
-      } else if (/防火墙|usg|安全域|trust|untrust|dmz|nat\s*server/.test(hay)) {
+      } else if (/防火墙|\busg\b|安全域|\btrust\b|\buntrust\b|\bdmz\b|\bnat\s*server\b/.test(hay)) {
         links.push({ label: '看防火墙转发决策图', icon: 'shield', action: () => openVisualLabModel('fw_flow') });
         links.push({ label: '练 USG 防火墙 CLI', icon: 'code', action: () => openHuaweiCliTemplate(5, true) });
-      } else if (/vlan|trunk|802\.1q|access|hybrid|单臂/.test(hay)) {
+      } else if (/\bvlan\b|\btrunk\b|802\.1q|\baccess\b|\bhybrid\b|单臂/.test(hay)) {
         links.push({ label: '看 VLAN 802.1Q 动画', icon: 'film', action: () => openVisualLabModel('vlan') });
         links.push({ label: '练 VLAN/Trunk CLI', icon: 'terminal', action: () => jumpFromCliToLab('lab-vlan-trunk') });
-      } else if (/https|tls|ssl|数字签名|数字证书|ca|非对称/.test(hay)) {
+      } else if (/\btcp\b|三次握手|四次挥手|滑动窗口|拥塞控制|慢开始/.test(hay)) {
+        links.push({ label: '看 TCP 握手/拥塞图', icon: 'film', action: () => openVisualLabModel('tcp') });
+      } else if (/\bhttps\b|\btls\b|\bssl\b|数字签名|数字证书|\bca\b|非对称/.test(hay)) {
         links.push({ label: '看 HTTPS/TLS 握手图', icon: 'lock', action: () => openVisualLabModel('tls_flow') });
-      } else if (/ipsec|ike|esp|ah|vpn/.test(hay)) {
+      } else if (/\bipsec\b|\bike\b|\besp\b|\bah\b|\bvpn\b/.test(hay)) {
         links.push({ label: '看 IPsec 封装流程图', icon: 'shield-check', action: () => openVisualLabModel('ipsec_flow') });
         links.push({ label: '练 IPsec VPN 靶场', icon: 'terminal', action: () => jumpFromCliToLab('lab-ipsec-vpn') });
-      } else if (/ipv6|slaac|dad|ra|rs|ndp|ospfv3/.test(hay)) {
+      } else if (/\bipv6\b|\bslaac\b|\bdad\b|\bndp\b|\bospfv3\b/.test(hay)) {
         links.push({ label: '看 IPv6 SLAAC 决策图', icon: 'globe', action: () => openVisualLabModel('ipv6_slaac') });
         links.push({ label: '练 IPv6/OSPFv3 靶场', icon: 'terminal', action: () => jumpFromCliToLab('lab-ipv6-ospfv3') });
-      } else if (/wlan|capwap|fit\s*ap|ac|ssid|802\.11/.test(hay)) {
+      } else if (/\bwlan\b|\bcapwap\b|fit\s*ap|\bssid\b|802\.11|无线控制器/.test(hay)) {
         links.push({ label: '看 WLAN CAPWAP 图', icon: 'wifi', action: () => openVisualLabModel('capwap_flow') });
         links.push({ label: '练 WLAN AC 靶场', icon: 'terminal', action: () => jumpFromCliToLab('lab-wlan-capwap') });
-      } else if (/bgp|as_path|local_pref|med/.test(hay)) {
+      } else if (/\bbgp\b|as_path|local_pref|\bmed\b/.test(hay)) {
         links.push({ label: '看 BGP 选路 PK 擂台', icon: 'trophy', action: () => openVisualLabModel('bgp') });
         links.push({ label: '练 BGP 建邻靶场', icon: 'terminal', action: () => jumpFromCliToLab('lab-bgp-import') });
-      } else if (/vrrp|mstp|stp|生成树|eth-trunk|lacp/.test(hay)) {
-        links.push({ label: '看 STP/路由动画', icon: 'film', action: () => openVisualLabModel('routing') });
+      } else if (/\bvrrp\b|\bmstp\b|\bstp\b|\brstp\b|生成树|eth-trunk|\blacp\b/.test(hay)) {
+        links.push({ label: '看 STP/RSTP 选举树', icon: 'git-branch', action: () => openVisualLabModel('stp_tree') });
         links.push({ label: '练高可用 CLI 模板', icon: 'code', action: () => openHuaweiCliTemplate(4, true) });
-      } else if (/nat|acl|pat|easy-ip/.test(hay)) {
+      } else if (/\bnat\b|\bacl\b|\bpat\b|easy-ip/.test(hay)) {
         links.push({ label: '看 NAT/PAT 动画', icon: 'film', action: () => openVisualLabModel('nat') });
         links.push({ label: '练 ACL+NAT 靶场', icon: 'terminal', action: () => jumpFromCliToLab('lab-acl-nat') });
-      } else if (/tcp|三次握手|四次挥手|滑动窗口|拥塞|慢开始/.test(hay)) {
-        links.push({ label: '看 TCP 握手/拥塞图', icon: 'film', action: () => openVisualLabModel('tcp') });
-      } else if (/dhcp|dora|中继/.test(hay)) {
+      } else if (/\bsdn\b|\bvxlan\b|\bopenflow\b|\bvtep\b/.test(hay)) {
+        links.push({ label: '看 SDN/VxLAN 架构图', icon: 'cpu', action: () => openVisualLabModel('sdn_vxlan') });
+      } else if (/分片|\bmtu\b|片偏移/.test(hay)) {
+        links.push({ label: '看 IPv4 分片流程图', icon: 'layers', action: () => openVisualLabModel('ipv4_frag') });
+      } else if (/\barp\b|代理\s*arp|默认网关/.test(hay)) {
+        links.push({ label: '看 ARP 转发决策树', icon: 'navigation', action: () => openVisualLabModel('arp_route') });
+      } else if (/\bdhcp\b|\bdora\b|中继/.test(hay)) {
         links.push({ label: '看 DHCP 四步曲动画', icon: 'film', action: () => openVisualLabModel('dhcp') });
-      } else if (/dns|递归|迭代/.test(hay)) {
+      } else if (/\bdns\b|递归|迭代/.test(hay)) {
         links.push({ label: '看 DNS 解析流程图', icon: 'film', action: () => openVisualLabModel('dns') });
-      } else if (/子网|vlsm|cidr|掩码|汇总/.test(hay)) {
+      } else if (/子网|\bvlsm\b|\bcidr\b|掩码|汇总/.test(hay)) {
         links.push({ label: '看 VLSM 切蛋糕图', icon: 'film', action: () => openVisualLabModel('vlsm') });
         links.push({ label: '去进制子网演练场', icon: 'calculator', action: () => { currentTab.value = 'calc'; scrollToTop(); } });
       }
