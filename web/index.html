@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>峰的练习系统 v1.9.24 · 网络工程师备考平台</title>
+  <title>峰的练习系统 v1.9.25 · 网络工程师备考平台</title>
 
   <!-- PWA 原生应用与移动端全屏无边框沉浸配置 -->
   <link rel="manifest" href="/manifest.json">
@@ -20,9 +20,9 @@
   <!-- 本地化嵌入静态资源 (零外部 CDN 依赖 · 离线预编译静态 Tailwind · 非阻塞 defer 并行下载) -->
   <style>[v-cloak]{display:none!important}</style>
   <!-- 全站抽离样式表（Aurora Bento Design System · 零构建原生模块 · 随 release.ps1 自动同步缓存版本号） -->
-  <link rel="stylesheet" href="/static/app/styles.css?v=1.9.24">
+  <link rel="stylesheet" href="/static/app/styles.css?v=1.9.25">
   <!-- 静态预编译 Tailwind v3 CSS（完全消除 407KB 运行时 JIT 引擎与 DOM 扫描） -->
-  <link rel="stylesheet" href="/static/app/tailwind-built.css?v=1.9.24">
+  <link rel="stylesheet" href="/static/app/tailwind-built.css?v=1.9.25">
   <!-- 首屏仅加载 Vue 3 与轻量 Marked；KaTeX (270KB) 与 Chart.js (200KB) 改为按需懒加载，首屏减负 ~493KB -->
   <script src="/static/vendor/vue.global.prod.js" defer></script>
   <script src="/static/vendor/marked.min.js" defer></script>
@@ -202,7 +202,7 @@
 
         <!-- 极简底部版权 -->
         <footer class="mt-8 text-center text-xs text-slate-600 font-mono">
-          <span>峰的练习系统 v1.9.24 · 专注软考网络工程师 & 信息安全工程师备考</span>
+          <span>峰的练习系统 v1.9.25 · 专注软考网络工程师 & 信息安全工程师备考</span>
         </footer>
       </div>
     </div>
@@ -229,7 +229,7 @@
               <div class="min-w-0 hidden sm:block">
                 <div class="flex items-center gap-2">
                   <span class="text-[14.5px] font-bold tracking-[-0.02em] text-slate-900 dark:text-white leading-none">峰的练习系统</span>
-                  <span class="px-1.5 py-0.5 rounded-md text-[10.5px] font-mono font-semibold bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 border border-indigo-500/20 leading-none">v1.9.24</span>
+                  <span class="px-1.5 py-0.5 rounded-md text-[10.5px] font-mono font-semibold bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 border border-indigo-500/20 leading-none">v1.9.25</span>
                 </div>
                 <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1 leading-none hidden xl:block">
                   {{ activeExamTrack === 'security' ? '密码安全 · 攻防演练 · 等保合规' : '知识精讲 · 华为实操 · 仿真模考' }}
@@ -1893,7 +1893,7 @@
                       <lucide-icon name="book-open" class="w-3.5 h-3.5 inline-block align-[-2px] mr-0.5"></lucide-icon> 精讲
                     </button>
                   </div>
-                  <div class="px-3 py-2 rounded-lg bg-white dark:bg-black/40 border border-slate-200/70 dark:border-white/10 font-mono text-xs sm:text-sm font-bold text-indigo-700 dark:text-indigo-300 overflow-x-auto whitespace-pre-wrap leading-relaxed"
+                  <div class="px-3.5 py-2.5 rounded-lg bg-white dark:bg-black/40 border border-slate-200/70 dark:border-white/10 rk-formula-math text-[15px] sm:text-base font-bold text-indigo-700 dark:text-indigo-300 overflow-x-auto whitespace-pre-wrap leading-relaxed"
                     v-html="formatFormulaHtml((f.formula || '').replace(/\s+·\s+/g, '\n'))">
                   </div>
                   <p class="text-xs text-slate-700 dark:text-zinc-200 leading-relaxed">
@@ -2627,7 +2627,7 @@
                       <span class="font-bold text-sm text-slate-900 dark:text-zinc-100">{{ f.name }}</span>
                       <span class="px-2 py-0.5 rounded-full bg-indigo-500/10 text-indigo-500 dark:text-indigo-300 font-mono text-xs">{{ f.tag }}</span>
                       <span v-if="isWeakFormula(f) && !isFormulaMastered(f.id)" class="px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-600 dark:text-rose-300 font-bold text-xs"><lucide-icon name="flame" class="w-3.5 h-3.5 inline-block align-[-2px] mr-0.5"></lucide-icon> 高危</span>
-                      <span v-if="activeFormulaId !== f.id && !isFormulaReciteMode" class="hidden sm:inline font-mono text-xs text-emerald-600 dark:text-emerald-400 truncate max-w-[200px]">{{ f.formula }}</span>
+                      <span v-if="activeFormulaId !== f.id && !isFormulaReciteMode" class="hidden sm:inline rk-formula-math text-sm font-semibold text-emerald-600 dark:text-emerald-400 truncate max-w-[240px]" v-html="formatFormulaHtml(f.formula)"></span>
                     </div>
                     <div class="flex items-center gap-2 shrink-0">
                       <button @click.stop="toggleMasteredFormula(f.id)"
@@ -2644,7 +2644,7 @@
                     <!-- 公式本体（支持遮罩自测 + 规范上下标排版） -->
                     <div @click.stop="isFormulaReciteMode && (revealedFormulaIds[f.id] = !revealedFormulaIds[f.id])"
                       :class="isFormulaReciteMode ? 'cursor-pointer' : ''">
-                      <div v-if="!isFormulaReciteMode || revealedFormulaIds[f.id]" class="px-4 py-2.5 rounded-xl obsidian-surface text-emerald-300 font-mono text-base font-bold tracking-wide" v-html="formatFormulaHtml(f.formula)">
+                      <div v-if="!isFormulaReciteMode || revealedFormulaIds[f.id]" class="px-4 py-2.5 rounded-xl obsidian-surface text-emerald-300 rk-formula-math text-base sm:text-lg font-bold tracking-wide" v-html="formatFormulaHtml(f.formula)">
                       </div>
                       <div v-else class="px-4 py-2.5 rounded-xl bg-amber-500/15 text-amber-500 font-mono text-sm italic">
                         <lucide-icon name="lightbulb" class="w-3.5 h-3.5 inline-block align-[-2px] mr-0.5"></lucide-icon> 先口述公式，点击这里显示答案 →
@@ -2729,7 +2729,7 @@
               <div v-if="formulaList[formulaClozeIdx]" class="space-y-3">
                 <div class="p-4 rounded-xl obsidian-surface border border-white/10 space-y-2">
                   <div class="text-xs text-indigo-400 font-bold">{{ formulaList[formulaClozeIdx].name }}</div>
-                  <div class="text-lg font-mono font-bold text-white tracking-wide" v-html="formatFormulaHtml(formulaList[formulaClozeIdx].clozePrompt)"></div>
+                  <div class="text-lg sm:text-xl rk-formula-math font-bold text-white tracking-wide" v-html="formatFormulaHtml(formulaList[formulaClozeIdx].clozePrompt)"></div>
                 </div>
 
                 <div class="grid grid-cols-2 gap-2 text-xs">
@@ -8155,19 +8155,19 @@
               </div>
 
               <div>
-                <div class="font-semibold text-slate-800 dark:text-slate-200 mb-1">物理层极限速率公式</div>
-                <div class="inset-zone p-2.5 space-y-1 text-xs font-mono">
-                  <div><strong class="text-indigo-600 dark:text-indigo-400">奈氏准则(无噪):</strong> R = 2B · log₂(M)</div>
-                  <div><strong class="text-indigo-600 dark:text-indigo-400">香农公式(有噪):</strong> C = B · log₂(1 + S/N)</div>
-                  <div class="text-slate-400">注: 30dB -> S/N = 1000; 20dB -> S/N = 100</div>
+                <div class="font-semibold text-slate-800 dark:text-slate-200 mb-1">物理层极限速率公式（第6版标准符号）</div>
+                <div class="inset-zone p-2.5 space-y-1 text-xs">
+                  <div><strong class="text-indigo-600 dark:text-indigo-400">奈氏准则(无噪):</strong> <span class="rk-formula-math text-sm font-bold">R = 2W·log<sub>2</sub>N</span></div>
+                  <div><strong class="text-indigo-600 dark:text-indigo-400">香农公式(有噪):</strong> <span class="rk-formula-math text-sm font-bold">C = W·log<sub>2</sub>(1 + S/N)</span></div>
+                  <div class="text-slate-400 font-mono text-[11px]">注: 30dB → S/N = 1000；20dB → S/N = 100</div>
                 </div>
               </div>
 
               <div>
                 <div class="font-semibold text-slate-800 dark:text-slate-200 mb-1">以太网最小帧长公式</div>
-                <div class="inset-zone p-2.5 text-xs font-mono">
-                  <div>L_min = 2 · (S / v) · R = 2 · τ · R</div>
-                  <div class="text-slate-400">10Mbps以太网最小帧长固定为 64 字节 (512比特时间)</div>
+                <div class="inset-zone p-2.5 text-xs space-y-1">
+                  <div class="rk-formula-math text-sm font-bold">L<sub>min</sub> = 2·(d / v)·R = 2τ·R</div>
+                  <div class="text-slate-400">10Mbps 以太网最小帧长固定为 64 字节（512 比特时间）</div>
                 </div>
               </div>
             </div>
@@ -8336,14 +8336,14 @@
   <div id="rk-eyecare-dim" aria-hidden="true"></div>
 
   <!-- Vue 3 前端核心响应式架构（离线全站零外部 CDN · 顺序 defer 加载） -->
-  <script src="/static/app/data-presets.js?v=1.9.24" defer></script>
-  <script src="/static/app/quiz-case-utils.js?v=1.9.24" defer></script>
-  <script src="/static/app/markdown-utils.js?v=1.9.24" defer></script>
-  <script src="/static/app/kv-sync.js?v=1.9.24" defer></script>
-  <script src="/static/app/exam-engine.js?v=1.9.24" defer></script>
-  <script src="/static/app/vrp-engine.js?v=1.9.24" defer></script>
-  <script src="/static/app/lucide-icons.js?v=1.9.24" defer></script>
-  <script src="/static/app/components.js?v=1.9.24" defer></script>
-  <script src="/static/app/app.js?v=1.9.24" defer></script>
+  <script src="/static/app/data-presets.js?v=1.9.25" defer></script>
+  <script src="/static/app/quiz-case-utils.js?v=1.9.25" defer></script>
+  <script src="/static/app/markdown-utils.js?v=1.9.25" defer></script>
+  <script src="/static/app/kv-sync.js?v=1.9.25" defer></script>
+  <script src="/static/app/exam-engine.js?v=1.9.25" defer></script>
+  <script src="/static/app/vrp-engine.js?v=1.9.25" defer></script>
+  <script src="/static/app/lucide-icons.js?v=1.9.25" defer></script>
+  <script src="/static/app/components.js?v=1.9.25" defer></script>
+  <script src="/static/app/app.js?v=1.9.25" defer></script>
 </body>
 </html>

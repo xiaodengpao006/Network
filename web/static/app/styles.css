@@ -1618,6 +1618,24 @@ html.rk-reduce-motion .inset-zone-interactive:hover {
 }
 
 /* =====================================================================
+   全站统一数学公式字体与上下标规范（与 KaTeX 数学衬线体视觉一致）
+   ===================================================================== */
+.rk-formula-math {
+  font-family: "KaTeX_Main", "Cambria Math", "STIX Two Math", "Times New Roman", Georgia, "Noto Serif SC", serif !important;
+  font-variant-numeric: lining-nums tabular-nums;
+  letter-spacing: 0.015em;
+}
+.rk-formula-math sup,
+.rk-formula-math sub {
+  font-size: 0.74em;
+  line-height: 0;
+  position: relative;
+  vertical-align: baseline;
+}
+.rk-formula-math sup { top: -0.42em; }
+.rk-formula-math sub { bottom: -0.22em; }
+
+/* =====================================================================
    移动端 GPU 合成优化与长列表视口外跳过渲染 (content-visibility)
    ===================================================================== */
 @media (max-width: 768px) {
