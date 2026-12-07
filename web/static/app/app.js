@@ -8658,10 +8658,11 @@ const app = createApp({
 
     function getDomainStat(domainName) {
       const list = stats.domain_accuracy || [];
-      const hit = list.find(d => d.domain === domainName) ||
-        list.find(d => d.domain && (d.domain.includes(domainName.slice(0, 3)) || domainName.includes(d.domain.slice(0, 3))));
-      if (!hit) return { total: 0, correct: 0, accuracy: 0 };
+      // 严格精确匹配，彻底杜绝「计算机硬件基础」与「计算机网络基础」因前缀相同互相串台造假分
+      const hit = list.find(d => d.domain === domainName);
+      if (!hit) return { bank_total: 0, total: 0, correct: 0, accuracy: 0 };
       return {
+        bank_total: Number(hit.bank_total || 0),
         total: Number(hit.total || 0),
         correct: Number(hit.correct || 0),
         accuracy: Math.round(Number(hit.accuracy || 0))
@@ -8688,7 +8689,7 @@ const app = createApp({
         '局域网与城域网',
         '路由与交换技术',
         '网络安全与防范',
-        '华为VRP与实操'
+        '华为VRP配置命令'
       ];
 
       const userStats = stats.domain_accuracy || [];
@@ -8697,12 +8698,8 @@ const app = createApp({
         domainMap[d.domain] = Math.round(d.accuracy);
       });
 
-      // 匹配或智能对齐各知识域正确率 (未做答的显示0%但保留完整底轨)
-      const values = OFFICIAL_DOMAINS.map(domain => {
-        if (domainMap[domain] !== undefined) return domainMap[domain];
-        const foundKey = Object.keys(domainMap).find(k => k.includes(domain.slice(0, 3)) || domain.includes(k.slice(0, 3)));
-        return foundKey ? domainMap[foundKey] : 0;
-      });
+      // 严格精确匹配各知识域真实掌握率（绝不跨领域模糊串台）
+      const values = OFFICIAL_DOMAINS.map(domain => (domainMap[domain] !== undefined ? domainMap[domain] : 0));
 
       if (accuracyChartInstance) accuracyChartInstance.destroy();
 
