@@ -9,6 +9,7 @@ import (
 	"rk-quiz/internal/models"
 	"rk-quiz/internal/repository"
 	"rk-quiz/internal/service"
+	"rk-quiz/internal/utils"
 )
 
 // mockQuestionRepo 模拟题库仓储
@@ -169,5 +170,48 @@ func TestSubmitAnswer_PersistsLastAnswerAndSkipsSRSSentinel(t *testing.T) {
 	}
 	if respSRS.LastAnswer != "A" {
 		t.Fatalf("expected SRS_REVIEW to preserve previous LastAnswer='A', got %q", respSRS.LastAnswer)
+	}
+}
+
+// Regression test for P0 deadlock: 3rd wrong answer invokes stubbornWrongHook which
+// re-acquires utils.LockUser(userID) inside memory_repo.UpsertUserMemory.
+func TestSubmitAnswer_StubbornWrongHookReLockNoDeadlock(t *testing.T) {
+	q := &models.Question{ID: 303, Type: "single_choice", Answer: "B", Title: "OSPF Area 0 是？"}
+	eval := evaluator.NewRegistry()
+	quizRepo := &mockQuizRepo{
+		state: &models.UserQuestionState{
+			UserID:     42,
+			QuestionID: 303,
+			EaseFactor: 2.5,
+			WrongCount: 2,
+		},
+	}
+	svc := service.NewDefaultQuizService(&mockQuestionRepo{question: q}, quizRepo, eval)
+
+	hookCalled := false
+	svc.SetStubbornWrongHook(func(userID int64, question *models.Question, wrongCount int) {
+		unlock := utils.LockUser(userID)
+		defer unlock()
+		hookCalled = true
+	})
+
+	done := make(chan error, 1)
+	go func() {
+		_, err := svc.SubmitAnswer(context.Background(), 42, models.SubmitAnswerReq{
+			QuestionID: 303, UserAnswer: "A", Mode: "practice", Rating: 0,
+		})
+		done <- err
+	}()
+
+	select {
+	case err := <-done:
+		if err != nil {
+			t.Fatalf("SubmitAnswer failed: %v", err)
+		}
+		if !hookCalled {
+			t.Fatalf("expected stubbornWrongHook to be called on 3rd wrong answer")
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatalf("DEADLOCK: SubmitAnswer hung when stubbornWrongHook re-acquired utils.LockUser(userID)")
 	}
 }

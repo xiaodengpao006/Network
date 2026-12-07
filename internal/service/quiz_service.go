@@ -52,7 +52,13 @@ func (s *DefaultQuizService) SetLeaderboardInvalidator(fn func()) {
 }
 
 func (s *DefaultQuizService) SubmitAnswer(ctx context.Context, userID int64, req models.SubmitAnswerReq) (*models.SubmitAnswerResp, error) {
-	defer utils.LockUser(userID)()
+	unlock := utils.LockUser(userID)
+	unlocked := false
+	defer func() {
+		if !unlocked {
+			unlock()
+		}
+	}()
 
 	q, err := s.qRepo.GetByID(ctx, req.QuestionID)
 	if err != nil {
@@ -146,6 +152,9 @@ func (s *DefaultQuizService) SubmitAnswer(ctx context.Context, userID int64, req
 	if err := s.quizRepo.SaveUserQuestionState(ctx, state); err != nil {
 		return nil, fmt.Errorf("保存学习状态失败: %w", err)
 	}
+	// 先释放用户互斥锁再触发外部回调（onStubbornWrong -> UpsertUserMemory 会再次获取同一 userID 锁，避免同 goroutine 重入死锁）
+	unlock()
+	unlocked = true
 	if !isCorrect && state.WrongCount >= 3 && s.onStubbornWrong != nil {
 		s.onStubbornWrong(userID, q, state.WrongCount)
 	}

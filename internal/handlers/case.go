@@ -233,9 +233,11 @@ func (h *CaseHandler) BatchImport(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "批量导入案例失败: " + err.Error()})
 		return
 	}
-	h.fallbackVer.Add(1)
-	h.casesCache.Invalidate()
-	h.papersCache.Invalidate()
+	if count > 0 {
+		h.fallbackVer.Add(1)
+		h.casesCache.Invalidate()
+		h.papersCache.Invalidate()
+	}
 
 	c.JSON(http.StatusOK, gin.H{
 		"message": fmt.Sprintf("成功导入/更新 %d 套下午案例大题", count),

@@ -324,9 +324,10 @@ func (r *InMemCaseRepository) EvaluateCase(ctx context.Context, userID int64, re
 
 			// 核心修复：调用注入的 evaluator.CaseFillEvaluator 判分器，完美享受华为缩写容错
 			isCorrect := r.matchCaseAnswer(userAns, b.Answers)
+			blankMax := effectiveBlankScore(b.Score)
 			sc := 0
 			if isCorrect {
-				sc = b.Score
+				sc = blankMax
 				earnedScore += sc
 			}
 
@@ -337,7 +338,7 @@ func (r *InMemCaseRepository) EvaluateCase(ctx context.Context, userID int64, re
 				StandardAns: b.Answers,
 				IsCorrect:   isCorrect,
 				Score:       sc,
-				MaxScore:    b.Score,
+				MaxScore:    blankMax,
 				Explanation: b.Explanation,
 			})
 		}
@@ -409,12 +410,13 @@ func (r *InMemCaseRepository) CheckCaseSubQuestion(ctx context.Context, req mode
 		key := fmt.Sprintf("q%d_b%d", targetSubQ.SubIndex, b.Index)
 		userAns := strings.TrimSpace(req.Answers[key])
 		isCorrect := r.matchCaseAnswer(userAns, b.Answers)
+		blankMax := effectiveBlankScore(b.Score)
 		sc := 0
 		if isCorrect {
-			sc = b.Score
+			sc = blankMax
 			earnedScore += sc
 		}
-		totalScore += b.Score
+		totalScore += blankMax
 		blankDetails = append(blankDetails, models.BlankScoreDetail{
 			BlankKey:    key,
 			BlankIndex:  b.Index,
@@ -422,7 +424,7 @@ func (r *InMemCaseRepository) CheckCaseSubQuestion(ctx context.Context, req mode
 			StandardAns: b.Answers,
 			IsCorrect:   isCorrect,
 			Score:       sc,
-			MaxScore:    b.Score,
+			MaxScore:    blankMax,
 			Explanation: b.Explanation,
 		})
 	}
@@ -760,10 +762,40 @@ func buildCasePaperSets(allCases []models.AfternoonCase) []models.CasePaperSet {
 	return papers
 }
 
+func effectiveBlankScore(score int) int {
+	if score <= 0 {
+		return 2
+	}
+	return score
+}
+
 // EvaluateCasePaper 评测整套下午 4 题 75 分仿真卷，记录连考成绩并沉淀全部错空至错题本
 func (r *InMemCaseRepository) EvaluateCasePaper(ctx context.Context, userID int64, req models.CasePaperSubmitReq) (*models.CasePaperSubmitResp, error) {
+	if req.CarryoverSeconds < 0 {
+		req.CarryoverSeconds = 0
+	} else if req.CarryoverSeconds > 1800 {
+		req.CarryoverSeconds = 1800
+	}
+	if req.MorningScore != nil && *req.MorningScore > 75 {
+		v := 75
+		req.MorningScore = &v
+	}
+
 	var targetCases []models.AfternoonCase
-	if len(req.CaseIDs) > 0 {
+	// 优先以服务端考期完整整卷为准，防止客户端仅传部分 case_ids 绕过整套 4 题 75 分及格线
+	if strings.TrimSpace(req.Year) != "" {
+		papers, err := r.ListCasePapers(ctx)
+		if err != nil {
+			return nil, err
+		}
+		for _, p := range papers {
+			if p.Year == req.Year {
+				targetCases = p.Cases
+				break
+			}
+		}
+	}
+	if len(targetCases) == 0 && len(req.CaseIDs) > 0 {
 		seenIDs := make(map[string]bool, len(req.CaseIDs))
 		for _, id := range req.CaseIDs {
 			id = strings.TrimSpace(id)
@@ -776,18 +808,6 @@ func (r *InMemCaseRepository) EvaluateCasePaper(ctx context.Context, userID int6
 				return nil, fmt.Errorf("整套试卷包含不存在的案例题: %s", id)
 			}
 			targetCases = append(targetCases, *c)
-		}
-	}
-	if len(targetCases) == 0 {
-		papers, err := r.ListCasePapers(ctx)
-		if err != nil {
-			return nil, err
-		}
-		for _, p := range papers {
-			if p.Year == req.Year {
-				targetCases = p.Cases
-				break
-			}
 		}
 	}
 	if len(targetCases) == 0 {
@@ -812,9 +832,10 @@ func (r *InMemCaseRepository) EvaluateCasePaper(ctx context.Context, userID int6
 					userAns = strings.TrimSpace(cAnsMap[key])
 				}
 				isCorrect := r.matchCaseAnswer(userAns, b.Answers)
+				blankMax := effectiveBlankScore(b.Score)
 				sc := 0
 				if isCorrect {
-					sc = b.Score
+					sc = blankMax
 					cEarned += sc
 				}
 				blankDetails = append(blankDetails, models.BlankScoreDetail{
@@ -824,7 +845,7 @@ func (r *InMemCaseRepository) EvaluateCasePaper(ctx context.Context, userID int6
 					StandardAns: b.Answers,
 					IsCorrect:   isCorrect,
 					Score:       sc,
-					MaxScore:    b.Score,
+					MaxScore:    blankMax,
 					Explanation: b.Explanation,
 				})
 			}

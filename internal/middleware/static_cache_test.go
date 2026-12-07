@@ -230,4 +230,13 @@ func TestCachedCatalogJSON_VersioningAnd304(t *testing.T) {
 	if w4.Code != http.StatusOK || loadCalls.Load() != 2 || w4.Header().Get("ETag") == etag1 {
 		t.Fatalf("expected reload on version bump, got code=%d loads=%d", w4.Code, loadCalls.Load())
 	}
+
+	// Regression: calling Invalidate() without incrementing repo version must NOT serve empty 200 body
+	catalog.Invalidate()
+	req5 := httptest.NewRequest(http.MethodGet, "/api/catalog", nil)
+	w5 := httptest.NewRecorder()
+	r.ServeHTTP(w5, req5)
+	if w5.Code != http.StatusOK || w5.Body.Len() == 0 {
+		t.Fatalf("expected non-empty 200 after Invalidate() with unchanged repo version, got code=%d len=%d", w5.Code, w5.Body.Len())
+	}
 }
