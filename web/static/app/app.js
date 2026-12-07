@@ -1299,7 +1299,7 @@ const app = createApp({
       { tab: 'lab', track: 'network', icon: 'terminal', title: '华为 VRP 实操实验台', desc: '20关交换机/路由器/防火墙/WLAN CLI · 检查点评分' },
       { tab: 'huawei-cli', track: 'network', icon: 'book-open', title: '华为 CLI 教学宝典', desc: '视图层级 · 逐行注释 · 挖空默写 · 排错速查', badge: '教学' },
       { tab: 'calc', track: 'network', icon: 'calculator', title: '进制与子网演练场', desc: 'VLSM掩码计算 · 算术教练 · 公式闯关 · 随机自测' },
-      { tab: 'visual-lab', track: 'shared', icon: 'film', title: '协议可视化实验室', desc: '23大核心模型 · 封装/OSPF/防火墙/TLS/IPsec/IPv6', badge: '动画' },
+      { tab: 'visual-lab', track: 'shared', icon: 'film', title: '协议可视化实验室', desc: '27大核心模型 · 封装/OSPF/防火墙/TLS1.3/SDN/IPv4分片', badge: '动画' },
       { tab: 'english', track: 'shared', icon: 'globe', title: '71~75 专业英语词库', desc: '历年最后5道大题完形填空 · 考点术语' }
     ];
     const visibleLabTools = computed(() => {
@@ -1887,7 +1887,11 @@ const app = createApp({
       {k:'tls_flow', g:'flow', l:'HTTPS/TLS握手'},
       {k:'ipsec_flow', g:'flow', l:'IPsec VPN封装'},
       {k:'ipv6_slaac', g:'flow', l:'IPv6 SLAAC与M/O'},
-      {k:'capwap_flow', g:'flow', l:'WLAN CAPWAP上线'}
+      {k:'capwap_flow', g:'flow', l:'WLAN CAPWAP上线'},
+      {k:'stp_tree', g:'flow', l:'STP/RSTP选举树'},
+      {k:'ipv4_frag', g:'flow', l:'IPv4分片与重组'},
+      {k:'sdn_vxlan', g:'flow', l:'SDN与VxLAN封装'},
+      {k:'arp_route', g:'flow', l:'ARP与转发决策树'}
     ];
     const filteredVisualLabModels = computed(() => {
       if (visualLabGroup.value === 'all') return visualLabModels;
@@ -1975,6 +1979,8 @@ const app = createApp({
         else if (visualLabTab.value === 'ipsec_flow') ipsecStep.value = (ipsecStep.value + 1) % 3;
         else if (visualLabTab.value === 'ipv6_slaac') ipv6FlowStep.value = (ipv6FlowStep.value + 1) % 5;
         else if (visualLabTab.value === 'capwap_flow') capwapStep.value = (capwapStep.value + 1) % 7;
+        else if (visualLabTab.value === 'stp_tree') stpTreeStep.value = (stpTreeStep.value + 1) % 4;
+        else if (visualLabTab.value === 'arp_route') arpRouteStep.value = (arpRouteStep.value + 1) % 4;
         else stopVisualAutoPlay();
       }, 1600);
     }
@@ -1982,13 +1988,13 @@ const app = createApp({
     // 18~23 新增 6 大高频知识流程图模型（OSPF状态机 / 防火墙转发 / TLS握手 / IPsec / IPv6 SLAAC / WLAN CAPWAP）
     const ospfFsmStep = ref(0);
     const ospfFsmStates = [
-      { code: 'Down', label: '1. Down（初始关闭）', pkt: '尚未收到任何 Hello 报文', desc: '接口刚启用 OSPF，尚未收到邻居发来的 Hello 报文，向组播地址 224.0.0.5 发送首个 Hello。', trap: '卡在 Down：检查接口是否 UP、network 宣告网段/反掩码是否正确、是否误配 silent-interface。' },
+      { code: 'Down', label: '1. Down（初始关闭 · NBMA含Attempt）', pkt: '尚未收到任何 Hello 报文（组播 224.0.0.5）', desc: '接口刚启用 OSPF，向组播地址 224.0.0.5 发送首个 Hello。【第6版补充】在 NBMA 网络中，向单播邻居发送 Hello 后等待回复时还会经过第 8 个状态 Attempt！', trap: '卡在 Down：检查接口是否 UP、network 宣告网段/反掩码是否正确、是否误配 silent-interface。' },
       { code: 'Init', label: '2. Init（单向发现）', pkt: '收到对方 Hello（但 Neighbor 字段尚无自己 Router-ID）', desc: '已收到对端 Hello，知道对方存在，但对方还未确认收到自己的 Hello（单向通信状态）。', trap: '卡在 Init（高频排错）：单向链路故障、ACL 拦截协议号 89、认证密码或认证类型不一致、Hello/Dead 时间不匹配。' },
-      { code: '2-Way', label: '3. 2-Way（双向邻居 + DR/BDR 选举）', pkt: '收到含自己 Router-ID 的 Hello 报文', desc: '双方建立正式邻居关系（Neighbor）！在广播/NBMA 网络中此时选举 DR/BDR（先比优先级 0~255，0 不参选；再比 Router-ID 大者胜，非抢占）。', trap: '卡在 2-Way：在广播网中，两个 DROther 之间永久停留在 2-Way 是【完全正常】的！无需建立邻接。' },
+      { code: '2-Way', label: '3. 2-Way（双向邻居 + DR/BDR 选举）', pkt: '收到含自己 Router-ID 的 Hello 报文', desc: '双方建立正式邻居关系（Neighbor）！广播/NBMA 网络中此时选举 DR/BDR（先比优先级 0~255，0 不参选；再比 Router-ID 大者胜，非抢占）。此后 DROther 仅向 224.0.0.6（DR/BDR组播）发更新，DR 向 224.0.0.5 泛洪！', trap: '卡在 2-Way：在广播网中，两个 DROther 之间永久停留在 2-Way 是【完全正常】的！无需建立邻接。' },
       { code: 'ExStart', label: '4. ExStart（准启动 + 主从选举）', pkt: '交互空 DD 报文（I=1, M=1, MS=1）', desc: '协商 DD 报文初始序列号并选举主从关系（Master/Slave）：Router-ID 较大的一方成为 Master，主导后续 DD 序号递增。', trap: '卡在 ExStart（下午案例必考）：两端接口 MTU 不一致（华为默认不开启 MTU 检查，若配置 ospf mtu-enable 且两端不相等必卡此态）或 Router-ID 冲突。' },
       { code: 'Exchange', label: '5. Exchange（目录交换）', pkt: '互发携带 LSA 头摘要的 DD 报文', desc: '双方交换 LSDB 目录摘要（仅 LSA 头部，非完整 LSA），通过对比目录找出本地缺失或更旧的 LSA 列表。', trap: '卡在 Exchange：同样常由 MTU 不匹配或 DD 报文分片丢失引起。' },
-      { code: 'Loading', label: '6. Loading（请求与同步）', pkt: 'LSR 请求 → LSU 更新 → LSAck 确认', desc: '向邻居发送 LSR 请求缺失的完整 LSA，对端回复 LSU 携带详细链路状态，收到后回 LSAck 可靠确认。', trap: '卡在 Loading：LSU 报文过大被中间设备丢弃、内存不足或 LSA 校验和异常。' },
-      { code: 'Full', label: '7. Full（完全邻接 · 收敛完成）', pkt: 'LSDB 完全一致，运行 SPF 算法算路', desc: '双方 LSDB 同步完毕，建立正式邻接关系（Adjacency），各自运行 Dijkstra SPF 算法计算无环最短路径并写入路由表！', trap: '考试结论：广播网中 DR/BDR 与所有路由器均达 Full；DROther 与 DROther 停留在 2-Way。' }
+      { code: 'Loading', label: '6. Loading（请求与同步）', pkt: 'LSR 请求 → LSU 更新(224.0.0.6/5) → LSAck 确认', desc: '向邻居发送 LSR 请求缺失的完整 LSA，对端回复 LSU 携带详细链路状态，收到后回 LSAck 可靠确认。', trap: '卡在 Loading：LSU 报文过大被中间设备丢弃、内存不足或 LSA 校验和异常。' },
+      { code: 'Full', label: '7. Full（完全邻接 · 收敛完成）', pkt: 'LSDB 完全一致，运行 SPF 算法算路', desc: '双方 LSDB 同步完毕，建立正式邻接关系（Adjacency），各自运行 Dijkstra SPF 算法计算无环最短路径并写入路由表！', trap: '考试结论：广播网中 DR/BDR 与所有路由器均达 Full；DROther 与 DROther 停留在 2-Way；NBMA 网络共 8 个状态（含 Attempt）。' }
     ];
 
     const fwFlowScenario = ref('outbound');
@@ -2029,7 +2035,7 @@ const app = createApp({
       { phase: '1. ClientHello', dir: '客户端 → 服务器', crypto: '明文协商', detail: '客户端发送支持的 TLS 版本（如 TLS 1.2/1.3）、加密套件列表及客户端随机数 Random_C。', keyPoint: '此时尚未加密，仅协商双方共同支持的密码算法组合。' },
       { phase: '2. ServerHello + 数字证书', dir: '服务器 → 客户端', crypto: 'CA 私钥签名', detail: '服务器选定加密套件，发送服务器随机数 Random_S 及由权威 CA 签发的数字证书（内含服务器公钥 + CA 数字签名）。', keyPoint: '防中间人冒充：证书绑定了“域名 ↔ 服务器公钥”，由 CA 用私钥对证书摘要签名。' },
       { phase: '3. 客户端验证证书真伪', dir: '客户端本地验签', crypto: 'CA 公钥验签 + 哈希比对', detail: '浏览器用内置的受信任 CA 公钥解密证书签名得到摘要 H1，同时对证书明文重新计算哈希 H2，若 H1 == H2 且域名/有效期匹配则证书可信！', keyPoint: '高频必考：数字签名 = 【私钥签名，公钥验签】，保证完整性与抗抵赖性！' },
-      { phase: '4. 密钥交换（协商会话密钥）', dir: '客户端 ↔ 服务器', crypto: '非对称加密 / ECDHE', detail: '客户端生成预主密钥 Pre-Master Secret，用【服务器公钥】加密发送（或双方通过 ECDHE 协商），服务器用【服务器私钥】解密，双方结合 Random_C + Random_S 导出相同的对称会话密钥。', keyPoint: '高频必考：加密传输密钥 = 【公钥加密，私钥解密】，解决对称密钥分发难题！' },
+      { phase: '4. 密钥交换（协商会话密钥）', dir: '客户端 ↔ 服务器', crypto: 'TLS 1.2 (2-RTT) vs TLS 1.3 (1-RTT ECDHE)', detail: 'TLS 1.2 中客户端用【服务器公钥】加密预主密钥（或 ECDHE）发送，完成 2-RTT 握手；【第6版新增重点】TLS 1.3 彻底废弃静态 RSA 密钥交换，强制使用 ECDHE 临时密钥交换实现完美前向安全（PFS），并将握手压缩至 1-RTT！', keyPoint: '高频必考：加密传密钥 = 公钥加密/私钥解密；TLS 1.3 仅需 1-RTT 且具备前向安全性！' },
       { phase: '5. 对称加密安全通信', dir: '客户端 ⇄ 服务器', crypto: 'AES-GCM 对称加密 + MAC', detail: '握手结束（Finished），后续全部 HTTP 业务数据使用刚协商好的对称会话密钥（如 AES-256-GCM）进行高速加密传输与完整性校验。', keyPoint: '核心原则：非对称加密只用于握手传密钥（慢），对称加密用于实际业务传数据（快）！' }
     ];
 
@@ -2149,6 +2155,91 @@ const app = createApp({
       { stage: '6. Data Check（建立 CAPWAP 数据隧道）', proto: 'UDP 5247（CAPWAP 数据端口）', desc: '双方建立 UDP 5247 数据隧道并开启 Keepalive 保活探测（同时控制隧道使用 Echo 报文保活）。' },
       { stage: '7. Run（正常上线提供 Wi-Fi 服务）', proto: '管理面 UDP 5246 / 数据面按转发模式分流', desc: 'AP 状态变为 normal，向外发射无线 SSID 信号！此后无线用户的业务数据按「直接转发」或「隧道转发」路径转发。' }
     ];
+
+    // 24~27 第6版新增 4 大流程图（STP/RSTP 选举树 / IPv4 分片计算 / SDN & VxLAN / ARP 与转发决策树）+ 10 秒真题即时自测
+    const stpTreeStep = ref(0);
+    const stpTreeMode = ref('rstp');
+    const stpTreeSteps = [
+      { title: '第 1 步：选全网唯一根桥（Root Bridge）', rule: '比较桥 ID（BID = 2字节优先级 + 6字节 MAC），越小越优！', detail: '默认优先级 32768（步长 4096）。优先级最小者当选根桥；若优先级相同，则 MAC 地址最小者胜出。根桥上所有端口都是指定端口（DP）！' },
+      { title: '第 2 步：每台非根桥选 1 个根端口（RP）', rule: '比较去往根桥的累计根路径开销（RPC），越小越优！', detail: '每台非根桥有且仅有 1 个根端口（离根桥最近）。若两条路径 RPC 相同，依次比：上游发送者 BID 越小越优 → 上游发送者 PID 越小越优 → 本端 PID 越小越优。' },
+      { title: '第 3 步：每条物理链路选 1 个指定端口（DP）', rule: '比较该网段两端转发给对方的 RPC，越小越优！', detail: '每个共享网段有且仅有 1 个指定端口负责向下游转发 BPDU。RPC 相同则比两端设备 BID 越小越优，再比端口 PID 越小越优。' },
+      { title: '第 4 步：阻塞剩余端口（AP / BP）破除二层环路', rule: '既不是 RP 也不是 DP 的端口进入阻塞态！', detail: '逻辑上断开环路（不转发业务帧，但仍监听 BPDU）；一旦主链路故障，备用端口（Alternate Port）快速切换转发。' }
+    ];
+
+    const ipv4FragTotalLen = ref(4000);
+    const ipv4FragMtu = ref(1500);
+    const ipv4FragList = computed(() => {
+      const hdr = 20;
+      const total = Math.max(40, Math.min(65535, Number(ipv4FragTotalLen.value) || 4000));
+      const mtu = Math.max(68, Math.min(9000, Number(ipv4FragMtu.value) || 1500));
+      const payloadTotal = total - hdr;
+      const maxPayloadPerFrag = Math.floor((mtu - hdr) / 8) * 8;
+      if (maxPayloadPerFrag <= 0) return [];
+      const frags = [];
+      let offsetBytes = 0;
+      let idx = 1;
+      while (offsetBytes < payloadTotal && idx <= 20) {
+        const remain = payloadTotal - offsetBytes;
+        const dataLen = remain > maxPayloadPerFrag ? maxPayloadPerFrag : remain;
+        const mf = offsetBytes + dataLen < payloadTotal ? 1 : 0;
+        frags.push({
+          idx,
+          totalLen: hdr + dataLen,
+          dataLen,
+          mf,
+          offsetBytes,
+          fragOffset: offsetBytes / 8
+        });
+        offsetBytes += dataLen;
+        idx++;
+      }
+      return frags;
+    });
+
+    const sdnVxlanMode = ref('sdn');
+    const arpRouteScenario = ref('cross');
+    const arpRouteStep = ref(0);
+    const arpRouteSteps = computed(() => {
+      if (arpRouteScenario.value === 'same') {
+        return [
+          { title: '1. 目的 IP 与本机掩码相与', badge: '同网段判定 = 是', detail: '主机 A (192.168.1.10/24) 计算 192.168.1.20 & 255.255.255.0 == 192.168.1.0，与自己网络号相同！', macIp: '决策：直接二层通信，无需找默认网关。' },
+          { title: '2. 查本地 ARP 缓存表', badge: '查 MAC_B', detail: '若缓存未命中，主机 A 发送广播 ARP Request（目的 MAC = FF:FF:FF:FF:FF:FF），询问“谁是 192.168.1.20？”。', macIp: 'ARP 请求 = 广播；ARP 应答 = 单播！' },
+          { title: '3. 主机 B 单播回复 ARP Reply', badge: '学习 MAC_B', detail: '主机 B 收到广播后，单播回复自己的 MAC_B，双方更新各自 ARP 缓存表。', macIp: '源 MAC: MAC_B → 目的 MAC: MAC_A' },
+          { title: '4. 封装数据帧直接送达主机 B', badge: '直达完成', detail: '交换机按目的 MAC 表直接将帧转发给主机 B，全程不经过路由器。', macIp: '源IP: A / 目IP: B | 源MAC: MAC_A / 目MAC: MAC_B' }
+        ];
+      }
+      if (arpRouteScenario.value === 'proxy') {
+        return [
+          { title: '1. 主机 A 未配默认网关（或掩码配大误判同网段）', badge: '直接发 ARP', detail: '主机 A 误以为远端 IP 与自己同网段，直接向链路广播 ARP Request 询问远端目标 IP 的 MAC。', macIp: '正常情况下广播无法穿透路由器！' },
+          { title: '2. 路由器开启 Proxy ARP 并查路由表', badge: 'arp-proxy enable', detail: '网关路由器收到该 ARP 请求，查路由表发现自己有去往目标网段的路由。', macIp: '路由器决定“冒充”目标主机代为回复！' },
+          { title: '3. 路由器用自身接口 MAC 回复 ARP Reply', badge: '返回 MAC_R1', detail: '路由器单播回复主机 A：“10.2.2.2 的 MAC 是我（MAC_R1）”。', macIp: '主机 A 的 ARP 表把远端 IP 映射成了路由器 MAC！' },
+          { title: '4. 主机 A 将帧发给路由器由其三层代转', badge: '跨网段通达', detail: '主机 A 把封装了目的 MAC = MAC_R1 的帧发给路由器，路由器拆帧查路由再转发至真正目标。', macIp: '第6版考点：Proxy ARP 隐藏了物理网络拓扑，但会增大主机 ARP 表项！' }
+        ];
+      }
+      return [
+        { title: '1. 目的 IP 与本机掩码相与', badge: '同网段判定 = 否', detail: '主机 A (192.168.1.10/24) 访问主机 B (10.0.0.20/24)，网络号不同！', macIp: '铁律：跨网段通信时，主机必须把帧发给【默认网关】！' },
+        { title: '2. ARP 解析默认网关 IP（而非目标 B！）', badge: 'ARP 问网关', detail: '主机 A 广播 ARP 请求询问默认网关 192.168.1.1 的 MAC（MAC_G1），绝不会直接 ARP 询问 10.0.0.20！', macIp: '源IP: A / 目IP: B | 源MAC: MAC_A / 目MAC: MAC_G1' },
+        { title: '3. 路由器拆二层帧、查路由表、重新封装二层', badge: 'TTL-1 · 换 MAC', detail: '路由器收到帧后剥掉旧 MAC 头，按目的 IP 10.0.0.20 查路由表，将 TTL 减 1，再用出接口 MAC_G2 和下一跳 MAC 重新封装二层帧头！', macIp: '源IP: A / 目IP: B（不变！）| 源MAC: MAC_G2 / 目MAC: MAC_B（已变！）' },
+        { title: '4. 送达目标主机 B', badge: '跨网段完成', detail: '全程经过 N 台路由器：每跳源/目 MAC 地址必然重新封装变化，而源/目 IP 地址（无 NAT 时）始终保持不变！', macIp: '口诀：IP 管端到端（不变），MAC 管点到点（每跳必变）！' }
+      ];
+    });
+
+    const flowQuizPicked = reactive({});
+    const flowQuickQuizzes = {
+      ospf_fsm: { q: '【真题秒测】在广播型网络中，两台均为 DROther 的 OSPF 路由器稳定后处于什么状态？', opts: ['A. Full', 'B. 2-Way', 'C. ExStart', 'D. Attempt'], ans: 1, exp: '广播网中 DROther 只与 DR/BDR 建立 Full 邻接关系，两个 DROther 之间永久停留在 2-Way 是完全正常的！' },
+      fw_flow: { q: '【真题秒测】内网主机 Ping 华为 USG 防火墙 Trust 接口自身 IP 时，目的安全区域是？', opts: ['A. Trust', 'B. DMZ', 'C. Untrust', 'D. Local'], ans: 3, exp: '任何访问防火墙设备自身的流量（Ping/SSH/Web管理/OSPF），目的安全区域均为最高优先级 100 的 Local 域！' },
+      tls_flow: { q: '【真题秒测】相比 TLS 1.2，第 6 版强调的 TLS 1.3 将完整握手时延优化为？', opts: ['A. 1-RTT 且强制 ECDHE 前向安全', 'B. 3-RTT 且强制静态 RSA', 'C. 2-RTT 且取消证书验签', 'D. 无需对称加密'], ans: 0, exp: 'TLS 1.3 废弃不具前向安全的静态 RSA，强制 ECDHE 并将握手缩减至 1-RTT！' },
+      ipsec_flow: { q: '【真题秒测】以下哪种 IPsec 协议在经过 NAT 设备时会因外层 IP 头被修改而校验失败？', opts: ['A. ESP 隧道模式', 'B. ESP 传输模式', 'C. AH 协议', 'D. IKE NAT-T'], ans: 2, exp: 'AH 协议把外层 IP 头纳入完整性校验范围，因此不支持 NAT；ESP 支持 NAT-T（UDP 4500）穿越！' },
+      ipv6_slaac: { q: '【真题秒测】当路由器发送的 RA 报文中 M=0、O=1 时，IPv6 主机将如何获取配置？', opts: ['A. 纯 SLAAC，不联系 DHCPv6', 'B. SLAAC 生成 IP + DHCPv6 获取 DNS 等参数', 'C. 全部由 DHCPv6 分配 IP 和默认网关', 'D. 无法获取地址'], ans: 1, exp: 'M=0, O=1 为无状态 DHCPv6：IP 由 RA 前缀 SLAAC 生成，DNS 等其他参数向 DHCPv6 服务器请求！' },
+      capwap_flow: { q: '【真题秒测】Fit AP 上线时，CAPWAP 控制隧道与数据隧道默认使用的 UDP 端口分别是？', opts: ['A. 5246 和 5247', 'B. 500 和 4500', 'C. 67 和 68', 'D. 161 和 162'], ans: 0, exp: 'CAPWAP 控制隧道为 UDP 5246，数据隧道为 UDP 5247；跨三层发现 AC 依赖 DHCP Option 43！' },
+      stp_tree: { q: '【真题秒测】RSTP（802.1w）将传统 STP 的 5 种端口状态精简为哪 3 种？', opts: ['A. Blocking / Listening / Forwarding', 'B. Discarding / Learning / Forwarding', 'C. Disabled / Learning / Forwarding', 'D. Down / Init / Full'], ans: 1, exp: 'RSTP 将 Disabled、Blocking、Listening 合并为 Discarding，保留 Learning 与 Forwarding 共 3 种状态！' },
+      ipv4_frag: { q: '【真题秒测】总长 4000B（首部 20B）的 IPv4 包经 MTU=1500B 链路分片，第 2 片的片偏移字段值是多少？', opts: ['A. 1480', 'B. 185', 'C. 370', 'D. 1500'], ans: 1, exp: '第 1 片携带数据 1480B，第 2 片起始字节偏移为 1480，片偏移以 8 字节为单位：1480 ÷ 8 = 185！' },
+      sdn_vxlan: { q: '【真题秒测】第 6 版重点考察的 VxLAN 大二层 Overlay 隧道默认封装的 UDP 目的端口与 VNI 长度是？', opts: ['A. UDP 4789，24 位 VNI（支持 1600 万租户）', 'B. TCP 179，12 位 VLAN ID', 'C. UDP 5247，16 位 VNI', 'D. UDP 500，32 位 SPI'], ans: 0, exp: 'VxLAN 采用 MAC-in-UDP 封装，默认目的端口 UDP 4789，24 位 VNI 突破了传统 12 位 VLAN（4094）上限！' },
+      arp_route: { q: '【真题秒测】主机 A 跨三层路由器访问另一网段主机 B（无 NAT），报文经过路由器后什么会改变？', opts: ['A. 源 IP 和目的 IP 都变', 'B. 源 MAC 和目的 MAC 都变，源/目 IP 不变', 'C. 源 MAC 不变，目的 IP 变', 'D. MAC 和 IP 都不变'], ans: 1, exp: '每经过一台三层路由器，二层源/目 MAC 必重新封装（点到点），而三层源/目 IP 在无 NAT 时全程不变（端到端）！' }
+    };
+    function pickFlowQuiz(tabKey, idx) {
+      flowQuizPicked[tabKey] = idx;
+    }
 
     // ================= 华为 CLI 教学宝典（视图树 + 逐行注释 + 考场挖空默写 + display 12 黄金排错） =================
     const huaweiCliSubTab = ref('templates');
@@ -9034,6 +9125,10 @@ const app = createApp({
       ipsecProto, ipsecMode, ipsecStep, ipsecFlowStages, ipsecPacketDiagram,
       ipv6FlagM, ipv6FlagO, ipv6FlowStep, ipv6FlowSteps, ipv6DecisionSummary,
       capwapForwardMode, capwapStep, capwapStages,
+      stpTreeStep, stpTreeMode, stpTreeSteps,
+      ipv4FragTotalLen, ipv4FragMtu, ipv4FragList,
+      sdnVxlanMode, arpRouteScenario, arpRouteStep, arpRouteSteps,
+      flowQuizPicked, flowQuickQuizzes, pickFlowQuiz,
       huaweiCliSubTab, huaweiCliActiveIdx, huaweiCliClozeMode, huaweiCliClozeAnswers, huaweiCliClozeChecked,
       huaweiCliViews, huaweiCliTemplates, huaweiCliDisplayCmds,
       checkHuaweiCliCloze, resetHuaweiCliCloze, isHuaweiCliBlankCorrect, jumpFromCliToLab,
