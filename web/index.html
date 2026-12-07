@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>峰的练习系统 v1.9.23 · 网络工程师备考平台</title>
+  <title>峰的练习系统 v1.9.24 · 网络工程师备考平台</title>
 
   <!-- PWA 原生应用与移动端全屏无边框沉浸配置 -->
   <link rel="manifest" href="/manifest.json">
@@ -19,15 +19,13 @@
 
   <!-- 本地化嵌入静态资源 (零外部 CDN 依赖 · 离线预编译静态 Tailwind · 非阻塞 defer 并行下载) -->
   <style>[v-cloak]{display:none!important}</style>
-  <link rel="stylesheet" href="/static/vendor/katex.min.css">
-  <!-- 全站抽离样式表（Aurora Bento Design System · 零构建原生模块） -->
-  <link rel="stylesheet" href="/static/app/styles.css?v=1.8.7">
+  <!-- 全站抽离样式表（Aurora Bento Design System · 零构建原生模块 · 随 release.ps1 自动同步缓存版本号） -->
+  <link rel="stylesheet" href="/static/app/styles.css?v=1.9.24">
   <!-- 静态预编译 Tailwind v3 CSS（完全消除 407KB 运行时 JIT 引擎与 DOM 扫描） -->
-  <link rel="stylesheet" href="/static/app/tailwind-built.css?v=1.8.7">
+  <link rel="stylesheet" href="/static/app/tailwind-built.css?v=1.9.24">
+  <!-- 首屏仅加载 Vue 3 与轻量 Marked；KaTeX (270KB) 与 Chart.js (200KB) 改为按需懒加载，首屏减负 ~493KB -->
   <script src="/static/vendor/vue.global.prod.js" defer></script>
   <script src="/static/vendor/marked.min.js" defer></script>
-  <script src="/static/vendor/katex.min.js" defer></script>
-  <script src="/static/vendor/chart.umd.js" defer></script>
   <!-- 四态护眼主题（晨曦 Light / 暖纸 Sepia / 豆沙绿 Green / 柔暗夜 Dark）+ 光学防蓝光/亮度过滤极速无闪烁预加载 -->
   <script>
     (function() {
@@ -204,7 +202,7 @@
 
         <!-- 极简底部版权 -->
         <footer class="mt-8 text-center text-xs text-slate-600 font-mono">
-          <span>峰的练习系统 v1.9.23 · 专注软考网络工程师 & 信息安全工程师备考</span>
+          <span>峰的练习系统 v1.9.24 · 专注软考网络工程师 & 信息安全工程师备考</span>
         </footer>
       </div>
     </div>
@@ -231,7 +229,7 @@
               <div class="min-w-0 hidden sm:block">
                 <div class="flex items-center gap-2">
                   <span class="text-[14.5px] font-bold tracking-[-0.02em] text-slate-900 dark:text-white leading-none">峰的练习系统</span>
-                  <span class="px-1.5 py-0.5 rounded-md text-[10.5px] font-mono font-semibold bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 border border-indigo-500/20 leading-none">v1.9.23</span>
+                  <span class="px-1.5 py-0.5 rounded-md text-[10.5px] font-mono font-semibold bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 border border-indigo-500/20 leading-none">v1.9.24</span>
                 </div>
                 <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1 leading-none hidden xl:block">
                   {{ activeExamTrack === 'security' ? '密码安全 · 攻防演练 · 等保合规' : '知识精讲 · 华为实操 · 仿真模考' }}
@@ -3414,6 +3412,7 @@
               <!-- 紧凑滚动题单 -->
               <div class="space-y-1.5 overflow-y-auto pr-1 flex-1 min-h-0">
                 <div v-for="c in filteredCases" :key="c.id"
+                  v-memo="[activeCaseId === c.id]"
                   @click="selectCase(c.id)"
                   :class="activeCaseId === c.id ? 'bg-indigo-600/12 border-indigo-500 text-indigo-700 dark:text-indigo-200 font-semibold' : 'border-transparent text-slate-700 dark:text-zinc-300 hover:bg-slate-100 dark:hover:bg-white/[0.04]'"
                   class="p-2.5 rounded-xl border-l-4 transition cursor-pointer space-y-1">
@@ -4420,9 +4419,10 @@
                   </div>
                 </div>
 
-                <!-- 5 列官方题号方格 -->
+                <!-- 5 列官方题号方格（v-memo 隔离每秒倒计时，避免 75 格无谓 diff） -->
                 <div class="grid grid-cols-10 lg:grid-cols-5 gap-1.5 max-h-[50vh] overflow-y-auto rc-scroll pr-1">
                   <button v-for="(q, idx) in examQuestions" :key="q.id"
+                    v-memo="[examCurrentIndex === idx, !!examDisplayAnswers[q.id], !!examFlaggedMap[q.id]]"
                     @click="examCurrentIndex = idx"
                     :class="officialExamSheetBtnClass(q.id, idx)"
                     class="h-8 rounded-xs text-xs font-mono font-bold transition flex items-center justify-center relative cursor-pointer">
@@ -8336,14 +8336,14 @@
   <div id="rk-eyecare-dim" aria-hidden="true"></div>
 
   <!-- Vue 3 前端核心响应式架构（离线全站零外部 CDN · 顺序 defer 加载） -->
-  <script src="/static/app/data-presets.js?v=1.9.23" defer></script>
-  <script src="/static/app/quiz-case-utils.js?v=1.9.23" defer></script>
-  <script src="/static/app/markdown-utils.js?v=1.9.23" defer></script>
-  <script src="/static/app/kv-sync.js?v=1.9.23" defer></script>
-  <script src="/static/app/exam-engine.js?v=1.9.23" defer></script>
-  <script src="/static/app/vrp-engine.js?v=1.9.23" defer></script>
-  <script src="/static/app/lucide-icons.js?v=1.9.23" defer></script>
-  <script src="/static/app/components.js?v=1.9.23" defer></script>
-  <script src="/static/app/app.js?v=1.9.23" defer></script>
+  <script src="/static/app/data-presets.js?v=1.9.24" defer></script>
+  <script src="/static/app/quiz-case-utils.js?v=1.9.24" defer></script>
+  <script src="/static/app/markdown-utils.js?v=1.9.24" defer></script>
+  <script src="/static/app/kv-sync.js?v=1.9.24" defer></script>
+  <script src="/static/app/exam-engine.js?v=1.9.24" defer></script>
+  <script src="/static/app/vrp-engine.js?v=1.9.24" defer></script>
+  <script src="/static/app/lucide-icons.js?v=1.9.24" defer></script>
+  <script src="/static/app/components.js?v=1.9.24" defer></script>
+  <script src="/static/app/app.js?v=1.9.24" defer></script>
 </body>
 </html>

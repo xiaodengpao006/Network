@@ -8306,10 +8306,55 @@ const app = createApp({
       };
     }
 
+    // ===== 性能优化：Chart.js (200KB) & KaTeX (270KB) 按需单飞懒加载（首屏减负 ~493KB） =====
+    let chartJsLoadPromise = null;
+    function ensureChartJs() {
+      if (typeof window !== 'undefined' && window.Chart) return Promise.resolve(window.Chart);
+      if (chartJsLoadPromise) return chartJsLoadPromise;
+      chartJsLoadPromise = new Promise((resolve) => {
+        const s = document.createElement('script');
+        s.src = '/static/vendor/chart.umd.js';
+        s.async = true;
+        s.onload = () => resolve(window.Chart || null);
+        s.onerror = () => { chartJsLoadPromise = null; resolve(null); };
+        document.head.appendChild(s);
+      });
+      return chartJsLoadPromise;
+    }
+
+    const katexReadyTick = ref(0);
+    let katexLoadPromise = null;
+    function ensureKatexJs() {
+      if (typeof window !== 'undefined' && window.katex) return Promise.resolve(window.katex);
+      if (katexLoadPromise) return katexLoadPromise;
+      katexLoadPromise = new Promise((resolve) => {
+        if (!document.querySelector('link[href*="/static/vendor/katex.min.css"]')) {
+          const link = document.createElement('link');
+          link.rel = 'stylesheet';
+          link.href = '/static/vendor/katex.min.css';
+          document.head.appendChild(link);
+        }
+        const s = document.createElement('script');
+        s.src = '/static/vendor/katex.min.js';
+        s.async = true;
+        s.onload = () => {
+          katexReadyTick.value++;
+          resolve(window.katex || null);
+        };
+        s.onerror = () => { katexLoadPromise = null; resolve(null); };
+        document.head.appendChild(s);
+      });
+      return katexLoadPromise;
+    }
+
     let examTrendChartInstance = null;
     function renderExamTrendChart() {
       const canvas = document.getElementById('examTrendChart');
-      if (!canvas || !window.Chart || !examHistory.value || examHistory.value.length === 0) return;
+      if (!canvas || !examHistory.value || examHistory.value.length === 0) return;
+      if (!window.Chart) {
+        ensureChartJs().then(() => nextTick(() => renderExamTrendChart()));
+        return;
+      }
       const recent = [...examHistory.value].slice(0, 10).reverse();
       const labels = recent.map((r, idx) => `#${idx + 1}`);
       const scores = recent.map(r => r.score);
@@ -8492,7 +8537,11 @@ const app = createApp({
      *    -> Markdown 语法解析 -> 还原 KaTeX HTML 标记。
      */
     // [已模块化] Markdown / KaTeX 安全渲染器已从 /static/app/markdown-utils.js 注入
-    const { renderMarkdown, renderStemMarkdown, formatOptionHtml } = window.RKQuiz.createMarkdownUtils({ stripUiEmoji });
+    const { renderMarkdown, renderStemMarkdown, formatOptionHtml } = window.RKQuiz.createMarkdownUtils({
+      stripUiEmoji,
+      onNeedKatex: ensureKatexJs,
+      getKatexReadyTick: () => katexReadyTick.value
+    });
     const officialDomains = computed(() => {
       if (activeExamTrack.value === 'security') {
         const secCat = (categories.value || []).find(c => c.subject === '信息安全工程师');
@@ -8537,7 +8586,11 @@ const app = createApp({
     // 软考官方六大核心知识域横向条形进度图表渲染 (带底轨与及格状态)
     function renderDashboardChart() {
       const canvas = document.getElementById('accuracyChart');
-      if (!canvas || !window.Chart) return;
+      if (!canvas) return;
+      if (!window.Chart) {
+        ensureChartJs().then(() => nextTick(() => renderDashboardChart()));
+        return;
+      }
 
       // 官方大纲权威六大知识域体系
       const OFFICIAL_DOMAINS = [
@@ -8651,7 +8704,11 @@ const app = createApp({
 
     function renderExamRadarChart(domainStats) {
       const canvas = document.getElementById('examRadarChart');
-      if (!canvas || !window.Chart) return;
+      if (!canvas) return;
+      if (!window.Chart) {
+        ensureChartJs().then(() => nextTick(() => renderExamRadarChart(domainStats)));
+        return;
+      }
 
       const labels = (domainStats || []).map(d => d.domain);
       const values = (domainStats || []).map(d => Math.round(d.accuracy));
