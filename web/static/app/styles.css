@@ -1635,6 +1635,20 @@ html.rk-reduce-motion .inset-zone-interactive:hover {
 .rk-formula-math sup { top: -0.42em; }
 .rk-formula-math sub { bottom: -0.22em; }
 
+/* 全站华为 CLI 代码统一语法高亮（浅色/深色双态清晰） */
+.rk-cli-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+}
+.rk-cli-code .cli-kw { color: #0369A1; font-weight: 700; }
+.rk-cli-code .cli-ip { color: #047857; font-weight: 600; }
+.rk-cli-code .cli-act { color: #B45309; font-weight: 700; }
+.dark .rk-cli-code .cli-kw,
+.obsidian-surface .rk-cli-code .cli-kw { color: #7DD3FC; }
+.dark .rk-cli-code .cli-ip,
+.obsidian-surface .rk-cli-code .cli-ip { color: #6EE7B7; }
+.dark .rk-cli-code .cli-act,
+.obsidian-surface .rk-cli-code .cli-act { color: #FCD34D; }
+
 /* =====================================================================
    移动端 GPU 合成优化与长列表视口外跳过渲染 (content-visibility)
    ===================================================================== */

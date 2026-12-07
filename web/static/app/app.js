@@ -2422,6 +2422,95 @@ const app = createApp({
       scrollToTop();
     }
 
+    function highlightHuaweiCli(raw) {
+      if (!raw) return '';
+      let s = String(raw).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      // 高亮 IPv4 / 掩码 / 前缀
+      s = s.replace(/\b(\d{1,3}(?:\.\d{1,3}){3}(?:\/\d{1,2})?)\b/g, '<span class="cli-ip">$1</span>');
+      // 高亮动作与策略关键字
+      s = s.replace(/\b(permit|deny|enable|disable|primary|secondary|direct-forward|tunnel-forward|lacp-static|isakmp|cipher|aes-128|aes|wpa2|psk|ssh|aaa|nssa|stub)\b/gi, '<span class="cli-act">$1</span>');
+      // 高亮华为 VRP 核心命令关键字
+      s = s.replace(/\b(system-view|interface|vlan|batch|port|link-type|access|trunk|hybrid|default|allow-pass|ip|address|dot1q|termination|vid|arp|broadcast|ospf|router-id|area|network|abr-summary|import-route|acl|rule|source|destination|nat|outbound|server|route-static|preference|eth-trunk|mode|stp|instance|root|vrrp|vrid|virtual-ip|priority|track|reduced|firewall|zone|trust|untrust|dmz|local|security-policy|source-zone|destination-zone|action|capwap|wlan|security-profile|ssid-profile|vap-profile|service-vlan|stelnet|local-user|service-type|user-interface|vty|authentication-mode|protocol|inbound|ipsec|proposal|esp|ike|peer|remote-address|policy|display|undo|quit|return|dhcp|select|relay|server-ip)\b/gi, '<span class="cli-kw">$1</span>');
+      return s;
+    }
+
+    async function copyCliText(txt, label = '命令') {
+      if (!txt) return;
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(String(txt));
+        } else {
+          const ta = document.createElement('textarea');
+          ta.value = String(txt);
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+        }
+        showToast(`已复制${label}`, 'success', 1500);
+      } catch (e) {
+        showToast('复制失败，请手动选中复制', 'warning');
+      }
+    }
+
+    function triggerImportStudyArchive() {
+      const el = document.getElementById('importStudyArchiveInput');
+      if (el) {
+        el.value = '';
+        el.click();
+      }
+    }
+
+    async function handleImportStudyArchive(event) {
+      const file = event && event.target && event.target.files && event.target.files[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const data = JSON.parse(text);
+        if (!data || typeof data !== 'object') throw new Error('无效的 JSON 档案格式');
+        let restored = 0;
+        if (Array.isArray(data.mastered_articles)) {
+          masteredArticleIds.value = data.mastered_articles;
+          writeScopedJson('rk_mastered_articles', data.mastered_articles);
+          pushUserKVState('mastered_articles', data.mastered_articles, 300);
+          restored++;
+        }
+        if (Array.isArray(data.mastered_formulas)) {
+          masteredFormulaIds.value = data.mastered_formulas;
+          writeScopedJson('rk_mastered_formulas', data.mastered_formulas);
+          pushUserKVState('mastered_formulas', data.mastered_formulas, 300);
+          restored++;
+        }
+        if (Array.isArray(data.vocab_book)) {
+          vocabBook.value = data.vocab_book;
+          writeScopedJson('rk_vocab_book', data.vocab_book);
+          pushUserKVState('vocab_book', data.vocab_book, 300);
+          restored++;
+        }
+        if (data.lab_progress && typeof data.lab_progress === 'object') {
+          Object.assign(labCheckResults, data.lab_progress);
+          writeScopedJson('rk_lab_progress_v1', labCheckResults);
+          pushUserKVState('lab_progress', labCheckResults, 300);
+          restored++;
+        }
+        if (data.exam_target_date && typeof data.exam_target_date === 'string') {
+          examTargetDate.value = data.exam_target_date;
+          localStorage.setItem(scopedKey('rk_exam_target_date'), data.exam_target_date);
+          pushUserKVState('exam_target_date', data.exam_target_date, 300);
+          restored++;
+        }
+        if (restored === 0) {
+          showToast('档案中未检测到可恢复的学习进度字段', 'warning');
+        } else {
+          showToast(`成功恢复 ${restored} 项学习进度并同步至云端！`, 'success', 2800);
+        }
+      } catch (e) {
+        showToast('导入学习档案失败：' + (e.message || e), 'error');
+      }
+    }
+
     // ================= 零基础上手引导：今日 15 分钟微任务 + 4 阶段路线图 + 以错带学一键直达 =================
     const showBeginnerRoadmap = ref(false);
     const todayDateStr = new Date().toISOString().slice(0, 10);
@@ -9199,6 +9288,7 @@ const app = createApp({
       huaweiCliSubTab, huaweiCliActiveIdx, huaweiCliClozeMode, huaweiCliClozeAnswers, huaweiCliClozeChecked,
       huaweiCliViews, huaweiCliTemplates, huaweiCliDisplayCmds,
       checkHuaweiCliCloze, resetHuaweiCliCloze, isHuaweiCliBlankCorrect, jumpFromCliToLab,
+      highlightHuaweiCli, copyCliText, triggerImportStudyArchive, handleImportStudyArchive,
       showBeginnerRoadmap, todayMicroFlowDone, todayMicroFlowPick, todayMicroSteps, todayMicroDoneCount,
       openVisualLabModel, openHuaweiCliTemplate, startTodayMicroStep, startNextTodayMicroStep,
       beginnerRoadmapStages, getQuestionLearningLinks,
