@@ -150,6 +150,27 @@
       // 步骤 6：为所有 Markdown 表格包裹横向滚动容器
       html = html.replace(/<table([\s\S]*?)<\/table>/g, '<div class="kb-table-wrap"><table$1</table></div>');
 
+      // 步骤 6.5：全站 <pre><code> 华为/网络 CLI 护眼分层高亮（弱化 [Huawei...] 提示符，柔和区分关键字与 IP）
+      html = html.replace(/<pre([^>]*)><code([^>]*)>([\s\S]*?)<\/code><\/pre>/g, (full, preAttr, codeAttr, inner) => {
+        if (!/(?:\[Huawei|&lt;Huawei|\[(?:R\d|SW|Core|AR|USG|AC)|&lt;(?:R\d|SW|Core|AR|USG|AC)|\b(?:system-view|interface|vlan|ospf|bgp|acl|ip\s+pool|ip\s+route|nat\s+outbound|vrrp|stp\s+mode|dhcp\s+enable|firewall\s+zone|security-policy|display)\b)/i.test(inner)) {
+          return full;
+        }
+        const styled = inner.split('\n').map((line) => {
+          if (/^\s*#/.test(line)) return `<span class="cli-cmt">${line}</span>`;
+          let l = line;
+          // 弱化行首华为设备提示符 [Huawei-xxx] 或 <Huawei>
+          l = l.replace(/^(\s*(?:\[[^\]\n]{1,48}\]|&lt;[^&\n]{1,48}&gt;))(\s*)/, '<span class="cli-prompt">$1</span>$2');
+          // 柔和标注 IPv4 / 掩码
+          l = l.replace(/\b(\d{1,3}(?:\.\d{1,3}){3}(?:\/\d{1,2})?)\b/g, '<span class="cli-ip">$1</span>');
+          // 柔和标注动作词
+          l = l.replace(/\b(permit|deny|enable|disable|primary|secondary|direct-forward|tunnel-forward|lacp-static|isakmp|cipher|aes-128|aes|wpa2|psk|ssh|aaa|nssa|stub)\b/gi, '<span class="cli-act">$1</span>');
+          // 柔和标注核心命令关键字
+          l = l.replace(/\b(system-view|interface|vlan|batch|port|link-type|access|trunk|hybrid|default|allow-pass|ip|address|pool|mask|gateway-list|dns-list|excluded-ip-address|dot1q|termination|vid|arp|broadcast|ospf|router-id|area|network|abr-summary|import-route|acl|rule|source|destination|nat|outbound|server|route-static|preference|eth-trunk|mode|stp|instance|root|vrrp|vrid|virtual-ip|priority|track|reduced|firewall|zone|trust|untrust|dmz|local|security-policy|source-zone|destination-zone|action|capwap|wlan|security-profile|ssid-profile|vap-profile|service-vlan|stelnet|local-user|service-type|user-interface|vty|authentication-mode|protocol|inbound|ipsec|proposal|esp|ike|peer|remote-address|policy|display|undo|quit|return|dhcp|select|relay|server-ip)\b/gi, '<span class="cli-kw">$1</span>');
+          return l;
+        }).join('\n');
+        return `<pre${preAttr}><code${codeAttr}>${styled}</code></pre>`;
+      });
+
       if (renderMarkdownCache.size >= 400) {
         const firstKey = renderMarkdownCache.keys().next().value;
         renderMarkdownCache.delete(firstKey);

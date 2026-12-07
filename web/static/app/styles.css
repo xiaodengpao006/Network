@@ -808,17 +808,18 @@ html:not(.rk-allow-resize) .rk-hero-resize-handle {
 .prose ul, .prose ol { margin: 0.45rem 0; padding-left: 1.35rem; }
 .prose ul { list-style-type: disc; }
 .prose ol { list-style-type: decimal; }
-.prose pre {
-  background: var(--surface-obsidian);
-  color: #E2E8F0;
-  padding: 0.85rem 1.05rem;
+.prose pre,
+.kb-prose pre {
+  background: #0F1420;
+  color: #DCE4F0;
+  padding: 0.95rem 1.15rem;
   border-radius: 0.75rem;
-  border: 1px solid rgba(255, 255, 255, 0.10);
+  border: 1px solid rgba(148, 163, 184, 0.16);
   overflow-x: auto;
   font-family: var(--font-mono);
-  font-size: 0.875rem;
-  line-height: 1.65;
-  margin: 0.6rem 0;
+  font-size: 0.85rem;
+  line-height: 1.75;
+  margin: 0.65rem 0;
 }
 .prose code {
   background-color: var(--surface-inset);
@@ -829,8 +830,19 @@ html:not(.rk-allow-resize) .rk-hero-resize-handle {
   font-size: 0.9em;
 }
 .dark .prose code {
-  background-color: rgba(99, 102, 241, 0.18);
+  background-color: rgba(99, 102, 241, 0.16);
   color: #C7D2FE;
+}
+.prose pre code,
+.dark .prose pre code,
+.kb-prose pre code,
+.dark .kb-prose pre code,
+.kb-prose.prose-invert pre code {
+  background: transparent !important;
+  color: inherit !important;
+  padding: 0 !important;
+  border-radius: 0 !important;
+  font-size: inherit !important;
 }
 .prose .katex, .kb-prose .katex { font-size: 1.08em; }
 
@@ -1635,19 +1647,31 @@ html.rk-reduce-motion .inset-zone-interactive:hover {
 .rk-formula-math sup { top: -0.42em; }
 .rk-formula-math sub { bottom: -0.22em; }
 
-/* 全站华为 CLI 代码统一语法高亮（浅色/深色双态清晰） */
+/* 全站华为 CLI 代码统一护眼语法高亮（浅色/深色/代码块全站一致） */
 .rk-cli-code {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
 }
+.rk-cli-code .cli-prompt,
+.prose pre .cli-prompt,
+.kb-prose pre .cli-prompt { color: #64748B; font-weight: 500; }
+.rk-cli-code .cli-cmt,
+.prose pre .cli-cmt,
+.kb-prose pre .cli-cmt { color: #64748B; font-style: italic; }
 .rk-cli-code .cli-kw { color: #0369A1; font-weight: 700; }
 .rk-cli-code .cli-ip { color: #047857; font-weight: 600; }
 .rk-cli-code .cli-act { color: #B45309; font-weight: 700; }
 .dark .rk-cli-code .cli-kw,
-.obsidian-surface .rk-cli-code .cli-kw { color: #7DD3FC; }
+.obsidian-surface .rk-cli-code .cli-kw,
+.prose pre .cli-kw,
+.kb-prose pre .cli-kw { color: #7DD3FC; font-weight: 600; }
 .dark .rk-cli-code .cli-ip,
-.obsidian-surface .rk-cli-code .cli-ip { color: #6EE7B7; }
+.obsidian-surface .rk-cli-code .cli-ip,
+.prose pre .cli-ip,
+.kb-prose pre .cli-ip { color: #6EE7B7; font-weight: 600; }
 .dark .rk-cli-code .cli-act,
-.obsidian-surface .rk-cli-code .cli-act { color: #FCD34D; }
+.obsidian-surface .rk-cli-code .cli-act,
+.prose pre .cli-act,
+.kb-prose pre .cli-act { color: #FCD34D; font-weight: 600; }
 
 /* =====================================================================
    移动端 GPU 合成优化与长列表视口外跳过渲染 (content-visibility)
