@@ -115,14 +115,13 @@ const app = createApp({
     function applyUiPrefsObj(prefs) {
       if (!prefs || typeof prefs !== 'object') return;
       if (prefs.theme === 'light' || prefs.theme === 'dark' || prefs.theme === 'sepia' || prefs.theme === 'green') {
-        themeMode.value = prefs.theme;
+        const normalized = prefs.theme === 'dark' ? 'dark' : 'light';
+        themeMode.value = normalized;
         document.documentElement.classList.remove('dark', 'sepia', 'rk-sepia', 'green', 'rk-green');
-        if (prefs.theme === 'dark') document.documentElement.classList.add('dark');
-        else if (prefs.theme === 'sepia') document.documentElement.classList.add('rk-sepia');
-        else if (prefs.theme === 'green') document.documentElement.classList.add('rk-green');
-        document.documentElement.setAttribute('data-theme', prefs.theme);
-        try { localStorage.setItem('rk_theme', prefs.theme); } catch (_) {}
-        syncMetaThemeColor(prefs.theme);
+        if (normalized === 'dark') document.documentElement.classList.add('dark');
+        document.documentElement.setAttribute('data-theme', normalized);
+        try { localStorage.setItem('rk_theme', normalized); } catch (_) {}
+        syncMetaThemeColor(normalized);
       }
       if (typeof prefs.eyeWarmth === 'number') {
         const w = Math.max(0, Math.min(50, Math.round(prefs.eyeWarmth)));
@@ -648,7 +647,7 @@ const app = createApp({
       try {
         const meta = document.querySelector('meta[name="theme-color"]');
         if (!meta) return;
-        const map = { dark: '#131720', sepia: '#ECE1C8', green: '#C6E2CA', light: '#F5F7FC' };
+        const map = { dark: '#131720', light: '#F5F7FC' };
         meta.setAttribute('content', map[mode] || '#F5F7FC');
       } catch (e) {}
     }
@@ -989,23 +988,16 @@ const app = createApp({
       activeNavDropdown.value = activeNavDropdown.value === menu ? null : menu;
     }
 
-    // 1. 四态护眼外观引擎（晨曦 light / 暖纸 sepia / 豆沙绿 green / 柔暗夜 dark）+ 光学蓝光色温/亮度过滤
+    // 1. 双态外观引擎（晨曦 light / 柔暗夜 dark）+ 光学蓝光色温/亮度过滤
     const initialTheme = (() => {
       const cl = document.documentElement.classList;
       const dt = document.documentElement.getAttribute('data-theme');
-      if (cl.contains('rk-sepia') || dt === 'sepia') return 'sepia';
-      if (cl.contains('rk-green') || dt === 'green') return 'green';
       if (cl.contains('dark') || dt === 'dark') return 'dark';
       return 'light';
     })();
     const themeMode = ref(initialTheme);
     const isDarkMode = computed(() => themeMode.value === 'dark');
-    const themeModeLabel = computed(() => {
-      if (themeMode.value === 'dark') return '柔暗夜';
-      if (themeMode.value === 'sepia') return '暖纸';
-      if (themeMode.value === 'green') return '豆沙绿';
-      return '晨曦';
-    });
+    const themeModeLabel = computed(() => (themeMode.value === 'dark' ? '柔暗夜' : '晨曦'));
 
     const eyeWarmth = ref(Math.max(0, Math.min(50, parseInt(localStorage.getItem('rk_eye_warmth') || '0', 10) || 0)));
     const eyeBrightness = ref(Math.max(65, Math.min(100, parseInt(localStorage.getItem('rk_eye_brightness') || '100', 10) || 100)));
@@ -1051,12 +1043,10 @@ const app = createApp({
     }
 
     function setThemeMode(mode) {
-      const valid = (mode === 'light' || mode === 'sepia' || mode === 'green') ? mode : 'dark';
+      const valid = mode === 'dark' ? 'dark' : 'light';
       themeMode.value = valid;
       document.documentElement.classList.remove('dark', 'sepia', 'rk-sepia', 'green', 'rk-green');
       if (valid === 'dark') document.documentElement.classList.add('dark');
-      else if (valid === 'sepia') document.documentElement.classList.add('rk-sepia');
-      else if (valid === 'green') document.documentElement.classList.add('rk-green');
       document.documentElement.setAttribute('data-theme', valid);
       localStorage.setItem('rk_theme', valid);
       pushUiPrefsToCloud();
@@ -1073,16 +1063,9 @@ const app = createApp({
       });
     }
     function toggleDarkMode() {
-      const order = ['light', 'sepia', 'green', 'dark'];
-      const next = order[(order.indexOf(themeMode.value) + 1) % order.length];
+      const next = themeMode.value === 'dark' ? 'light' : 'dark';
       setThemeMode(next);
-      const tips = {
-        dark: '已开启柔暗夜护眼模式',
-        light: '已切换至晨曦极光模式',
-        sepia: '已切换至真·暖纸护眼模式',
-        green: '已切换至经典豆沙绿护眼模式'
-      };
-      showToast(tips[next], 'info', 1800);
+      showToast(next === 'dark' ? '已开启柔暗夜护眼模式' : '已切换至晨曦日间模式', 'info', 1800);
     }
 
     const isReduceMotion = ref(document.documentElement.classList.contains('rk-reduce-motion'));
@@ -8369,22 +8352,6 @@ const app = createApp({
           muted: '#94a3b8',
           grid: 'rgba(255, 255, 255, 0.08)',
           track: 'rgba(39, 39, 42, 0.45)'
-        };
-      }
-      if (mode === 'sepia') {
-        return {
-          text: '#2D2318',
-          muted: '#5E4E3B',
-          grid: 'rgba(110, 82, 46, 0.16)',
-          track: 'rgba(222, 205, 174, 0.72)'
-        };
-      }
-      if (mode === 'green') {
-        return {
-          text: '#15291A',
-          muted: '#36593E',
-          grid: 'rgba(21, 68, 34, 0.14)',
-          track: 'rgba(186, 219, 192, 0.72)'
         };
       }
       return {
