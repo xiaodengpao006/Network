@@ -6,14 +6,24 @@
     const stripUiEmoji = (deps && typeof deps.stripUiEmoji === 'function')
       ? deps.stripUiEmoji
       : (s) => String(s || '');
+    const onNeedKatex = (deps && typeof deps.onNeedKatex === 'function') ? deps.onNeedKatex : null;
+    const getKatexReadyTick = (deps && typeof deps.getKatexReadyTick === 'function') ? deps.getKatexReadyTick : null;
 
     const renderMarkdownCache = new Map();
+    const renderStemCache = new Map();
+    const formatOptionCache = new Map();
 
     function renderMarkdown(md, opts) {
       if (!md) return '';
+      if (getKatexReadyTick) getKatexReadyTick();
       // opts.breaks：题干/解析里的单个换行（配置清单、A错/B错分行）必须保留为 <br>，否则会挤成一行
       const keepBreaks = !!(opts && opts.breaks);
-      const cacheKey = (keepBreaks ? 'b:' : 'n:') + String(md);
+      const hasKatex = typeof window !== 'undefined' && typeof window.katex !== 'undefined' && typeof window.katex.renderToString === 'function';
+      const rawStr = String(md);
+      if (!hasKatex && onNeedKatex && rawStr.indexOf('$') !== -1) {
+        onNeedKatex();
+      }
+      const cacheKey = (hasKatex ? 'k1:' : 'k0:') + (keepBreaks ? 'b:' : 'n:') + rawStr;
       if (renderMarkdownCache.has(cacheKey)) {
         const hit = renderMarkdownCache.get(cacheKey);
         renderMarkdownCache.delete(cacheKey);
@@ -21,11 +31,10 @@
         return hit;
       }
 
-      const hasKatex = typeof window !== 'undefined' && typeof window.katex !== 'undefined' && typeof window.katex.renderToString === 'function';
       const mathTokens = [];
       const codeTokens = [];
 
-      let text = String(md);
+      let text = rawStr;
       // 清洗 Markdown 标题行中的原生 Emoji，与侧边大纲 TOC 文本保持一致
       text = text.replace(/^(#{1,6}\s+)(.*)$/gm, (_, hashes, title) => hashes + stripUiEmoji(title));
 
@@ -141,7 +150,7 @@
       // 步骤 6：为所有 Markdown 表格包裹横向滚动容器
       html = html.replace(/<table([\s\S]*?)<\/table>/g, '<div class="kb-table-wrap"><table$1</table></div>');
 
-      if (renderMarkdownCache.size >= 250) {
+      if (renderMarkdownCache.size >= 400) {
         const firstKey = renderMarkdownCache.keys().next().value;
         renderMarkdownCache.delete(firstKey);
       }
@@ -149,21 +158,40 @@
       return html;
     }
 
-    // 题干/解析专用：保留单个换行
+    // 题干/解析专用：保留单个换行（带轻量缓存避免倒计时/输入重绘重复正则切分）
     function renderStemMarkdown(md) {
       if (!md) return '';
-      const unified = String(md)
+      if (getKatexReadyTick) getKatexReadyTick();
+      const hasKatex = typeof window !== 'undefined' && typeof window.katex !== 'undefined' && typeof window.katex.renderToString === 'function';
+      const rawStr = String(md);
+      const skey = (hasKatex ? 'k1:' : 'k0:') + rawStr;
+      if (renderStemCache.has(skey)) {
+        return renderStemCache.get(skey);
+      }
+      const unified = rawStr
         .split(/(```[\s\S]*?```|`[^`\n]*`)/g)
         .map((seg, i) => (i % 2 === 1 ? seg : seg.replace(/（\s*）/g, '（ ）').replace(/\(\s+\)/g, '（ ）')))
         .join('');
-      return renderMarkdown(unified, { breaks: true });
+      const out = renderMarkdown(unified, { breaks: true });
+      if (renderStemCache.size >= 300) {
+        renderStemCache.delete(renderStemCache.keys().next().value);
+      }
+      renderStemCache.set(skey, out);
+      return out;
     }
 
     // 选项文本：只做 HTML 转义与指数上标，不做下划线下标，避免误伤 Local_Pref 之类的标识符
     function formatOptionHtml(text) {
       if (text === null || text === undefined) return '';
-      const safe = String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-      return safe.replace(/([0-9A-Za-z\)])\^(?:\(([^()\n]+)\)|(-?[0-9]+|[A-Za-z]))/g, (_, b, g1, g2) => `${b}<sup>${g1 || g2}</sup>`);
+      const rawStr = String(text);
+      if (formatOptionCache.has(rawStr)) return formatOptionCache.get(rawStr);
+      const safe = rawStr.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      const out = safe.replace(/([0-9A-Za-z\)])\^(?:\(([^()\n]+)\)|(-?[0-9]+|[A-Za-z]))/g, (_, b, g1, g2) => `${b}<sup>${g1 || g2}</sup>`);
+      if (formatOptionCache.size >= 400) {
+        formatOptionCache.delete(formatOptionCache.keys().next().value);
+      }
+      formatOptionCache.set(rawStr, out);
+      return out;
     }
 
     return {
