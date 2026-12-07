@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>峰的练习系统 v1.9.21 · 网络工程师备考平台</title>
+  <title>峰的练习系统 v1.9.22 · 网络工程师备考平台</title>
 
   <!-- PWA 原生应用与移动端全屏无边框沉浸配置 -->
   <link rel="manifest" href="/manifest.json">
@@ -204,7 +204,7 @@
 
         <!-- 极简底部版权 -->
         <footer class="mt-8 text-center text-xs text-slate-600 font-mono">
-          <span>峰的练习系统 v1.9.21 · 专注软考网络工程师 & 信息安全工程师备考</span>
+          <span>峰的练习系统 v1.9.22 · 专注软考网络工程师 & 信息安全工程师备考</span>
         </footer>
       </div>
     </div>
@@ -231,7 +231,7 @@
               <div class="min-w-0 hidden sm:block">
                 <div class="flex items-center gap-2">
                   <span class="text-[14.5px] font-bold tracking-[-0.02em] text-slate-900 dark:text-white leading-none">峰的练习系统</span>
-                  <span class="px-1.5 py-0.5 rounded-md text-[10.5px] font-mono font-semibold bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 border border-indigo-500/20 leading-none">v1.9.21</span>
+                  <span class="px-1.5 py-0.5 rounded-md text-[10.5px] font-mono font-semibold bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 border border-indigo-500/20 leading-none">v1.9.22</span>
                 </div>
                 <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1 leading-none hidden xl:block">
                   {{ activeExamTrack === 'security' ? '密码安全 · 攻防演练 · 等保合规' : '知识精讲 · 华为实操 · 仿真模考' }}
@@ -5870,7 +5870,7 @@
           <div class="rc-hero px-5 py-3.5 text-white flex flex-col gap-2.5">
             <div class="flex flex-col md:flex-row md:items-center justify-between gap-2.5">
               <div class="flex items-center gap-2.5 flex-wrap">
-                <span class="px-2 py-0.5 rounded-full bg-purple-500/20 border border-purple-400/30 text-[11px] font-bold text-purple-200"><lucide-icon name="film" class="w-3.5 h-3.5 inline-block align-[-2px] mr-0.5"></lucide-icon> 23 大模型</span>
+                <span class="px-2 py-0.5 rounded-full bg-purple-500/20 border border-purple-400/30 text-[11px] font-bold text-purple-200"><lucide-icon name="film" class="w-3.5 h-3.5 inline-block align-[-2px] mr-0.5"></lucide-icon> 27 大模型</span>
                 <h2 class="text-[15.5px] font-bold">网络协议动态可视化与知识流程图实验室</h2>
               </div>
               <div class="flex items-center gap-2 flex-wrap shrink-0">
@@ -5892,8 +5892,8 @@
             <div class="space-y-2.5">
               <div class="flex items-center gap-1.5 flex-wrap text-xs">
                 <button v-for="grp in [
-                  {k:'all', l:'全部模型 (23)'},
-                  {k:'flow', l:'进阶流程图 (6)'},
+                  {k:'all', l:'全部模型 (27)'},
+                  {k:'flow', l:'进阶流程图 (10)'},
                   {k:'base', l:'基础与编码'},
                   {k:'tcp', l:'TCP 与传输'},
                   {k:'route', l:'路由与交换'},
@@ -7135,6 +7135,208 @@
               </div>
             </div>
           </div>
+
+          <!-- 24. STP / RSTP 根桥与端口选举 4 步决策树 -->
+          <div v-if="visualLabTab === 'stp_tree'" class="rc-card p-5 sm:p-6 space-y-5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h3 class="text-base font-bold text-slate-900 dark:text-white"><lucide-icon name="git-branch" class="w-3.5 h-3.5 inline-block align-[-2px] mr-0.5"></lucide-icon> STP / RSTP 根桥与端口角色选举 4 步决策树（第6版核心）</h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">牢记「全部越小越优」铁律 + 对比 STP 5 状态与 RSTP 3 状态</p>
+              </div>
+              <div class="flex items-center gap-2 text-xs flex-wrap">
+                <button @click="stpTreeMode = 'rstp'" :class="stpTreeMode === 'rstp' ? 'bg-emerald-600 text-white font-bold' : 'bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-slate-200'" class="px-3 py-1.5 rounded-lg cursor-pointer">RSTP (802.1w · 3状态)</button>
+                <button @click="stpTreeMode = 'stp'" :class="stpTreeMode === 'stp' ? 'bg-indigo-600 text-white font-bold' : 'bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-slate-200'" class="px-3 py-1.5 rounded-lg cursor-pointer">传统 STP (802.1D · 5状态)</button>
+                <button @click="stpTreeStep = (stpTreeStep + 1) % 4" class="px-3.5 py-1.5 rounded-lg bg-indigo-600 text-white font-bold cursor-pointer">步进 ({{ stpTreeStep + 1 }}/4) →</button>
+              </div>
+            </div>
+            <div class="p-5 rounded-2xl obsidian-surface border border-white/10 space-y-4">
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                <button v-for="(st, idx) in stpTreeSteps" :key="idx" @click="stpTreeStep = idx"
+                  :class="stpTreeStep === idx ? 'bg-indigo-600/30 border-indigo-400 text-white' : (idx < stpTreeStep ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-200' : 'bg-white/[0.04] border-white/10 text-slate-400')"
+                  class="p-3 rounded-xl border text-left transition cursor-pointer space-y-1">
+                  <div class="text-xs font-bold">{{ st.title }}</div>
+                  <div class="text-[11px] opacity-85">{{ st.rule }}</div>
+                </button>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                <div class="p-4 rounded-xl bg-slate-900/75 border border-sky-500/30 space-y-2">
+                  <div class="font-bold text-sky-300 text-sm">{{ stpTreeSteps[stpTreeStep].title }}</div>
+                  <div class="text-amber-300 font-semibold">{{ stpTreeSteps[stpTreeStep].rule }}</div>
+                  <p class="text-slate-200 leading-relaxed">{{ stpTreeSteps[stpTreeStep].detail }}</p>
+                </div>
+                <div class="p-4 rounded-xl bg-emerald-950/40 border border-emerald-500/40 space-y-2">
+                  <div class="font-bold text-emerald-300 text-sm">
+                    {{ stpTreeMode === 'rstp' ? 'RSTP (802.1w) 精简 3 种端口状态（秒级收敛）' : '传统 STP (802.1D) 5 种端口状态（30~50秒收敛）' }}
+                  </div>
+                  <div class="flex flex-wrap gap-1.5 font-mono text-[11px]">
+                    <template v-if="stpTreeMode === 'rstp'">
+                      <span class="px-2 py-1 rounded bg-rose-500/20 text-rose-200 border border-rose-500/40">1. Discarding（不转发/不学MAC）</span>
+                      <span class="px-2 py-1 rounded bg-amber-500/20 text-amber-200 border border-amber-500/40">2. Learning（学MAC/不转发）</span>
+                      <span class="px-2 py-1 rounded bg-emerald-500/20 text-emerald-200 border border-emerald-500/40">3. Forwarding（正常转发）</span>
+                    </template>
+                    <template v-else>
+                      <span class="px-2 py-1 rounded bg-slate-700 text-slate-200">Disabled</span>
+                      <span class="px-2 py-1 rounded bg-rose-500/20 text-rose-200">Blocking (20s MaxAge)</span>
+                      <span class="px-2 py-1 rounded bg-amber-500/20 text-amber-200">Listening (15s)</span>
+                      <span class="px-2 py-1 rounded bg-sky-500/20 text-sky-200">Learning (15s)</span>
+                      <span class="px-2 py-1 rounded bg-emerald-500/20 text-emerald-200">Forwarding</span>
+                    </template>
+                  </div>
+                  <p class="text-slate-300 leading-relaxed">
+                    {{ stpTreeMode === 'rstp' ? 'RSTP 将 Disabled/Blocking/Listening 合并为 Discarding，并新增 Edge Port（边缘端口直接进入 Forwarding）与 P/A 握手秒级收敛！' : '传统 STP 依赖 2×Forward Delay (15s+15s=30s) 过渡，收敛慢，第 6 版重点考 RSTP 与 MSTP 多实例。' }}
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 25. IPv4 数据报分片计算与重组流程图 -->
+          <div v-if="visualLabTab === 'ipv4_frag'" class="rc-card p-5 sm:p-6 space-y-5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h3 class="text-base font-bold text-slate-900 dark:text-white"><lucide-icon name="layers" class="w-3.5 h-3.5 inline-block align-[-2px] mr-0.5"></lucide-icon> IPv4 数据报分片计算与目的主机重组流程图（第6版必考算术）</h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">自由修改总长度与 MTU，实时演示 8 字节对齐、MF 标志位与片偏移（÷8）计算</p>
+              </div>
+              <div class="flex items-center gap-2 text-xs flex-wrap font-mono">
+                <label class="inline-flex items-center gap-1.5 bg-slate-100 dark:bg-white/10 px-2.5 py-1 rounded-lg">
+                  <span>总长(B):</span>
+                  <input v-model.number="ipv4FragTotalLen" type="number" min="40" max="65535" class="w-20 px-1.5 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-300 dark:border-white/15 text-slate-900 dark:text-white">
+                </label>
+                <label class="inline-flex items-center gap-1.5 bg-slate-100 dark:bg-white/10 px-2.5 py-1 rounded-lg">
+                  <span>MTU(B):</span>
+                  <input v-model.number="ipv4FragMtu" type="number" min="68" max="9000" class="w-20 px-1.5 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-300 dark:border-white/15 text-slate-900 dark:text-white">
+                </label>
+              </div>
+            </div>
+            <div class="p-5 rounded-2xl obsidian-surface border border-white/10 space-y-4 text-xs">
+              <div class="flex items-center gap-2 flex-wrap font-mono text-sky-300">
+                <span class="px-2.5 py-1 rounded bg-sky-500/15 border border-sky-500/30">原始净载荷 = {{ Math.max(0, ipv4FragTotalLen - 20) }} B</span>
+                <span>→</span>
+                <span class="px-2.5 py-1 rounded bg-indigo-500/15 border border-indigo-500/30">单片最大数据 = ⌊({{ ipv4FragMtu }}-20)/8⌋×8 = {{ Math.floor((Math.max(68, ipv4FragMtu) - 20) / 8) * 8 }} B</span>
+                <span>→</span>
+                <span class="px-2.5 py-1 rounded bg-emerald-500/15 border border-emerald-500/30">共分 {{ ipv4FragList.length }} 片（仅在目的主机重组！）</span>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 font-mono">
+                <div v-for="fg in ipv4FragList" :key="fg.idx"
+                  class="p-3 rounded-xl border space-y-1.5"
+                  :class="fg.mf === 1 ? 'bg-indigo-500/15 border-indigo-400/50 text-indigo-100' : 'bg-emerald-500/15 border-emerald-400/50 text-emerald-100'">
+                  <div class="flex items-center justify-between font-bold">
+                    <span>分片 #{{ fg.idx }}</span>
+                    <span class="px-1.5 py-0.5 rounded bg-black/35 text-[11px]">MF = {{ fg.mf }} {{ fg.mf ? '(还有后续)' : '(最后一片)' }}</span>
+                  </div>
+                  <div>总长 = 20 + {{ fg.dataLen }} = <strong>{{ fg.totalLen }} B</strong></div>
+                  <div>片偏移 = {{ fg.offsetBytes }} ÷ 8 = <strong class="text-amber-300">{{ fg.fragOffset }}</strong></div>
+                </div>
+              </div>
+              <div class="p-3 rounded-xl bg-amber-500/15 border border-amber-500/35 text-amber-200 leading-relaxed">
+                <strong>第 6 版必考铁律：</strong>① 除最后一片外，每片数据长度必须是 <strong>8 字节整数倍</strong>；② 所有分片的 16 位标识（Identification）必须完全相同；③ 中间路由器只负责分片不负责重组，<strong>仅在最终目的主机重组</strong>；④ IPv6 中间路由器不允许分片（由源端 Path MTU Discovery 完成）。
+              </div>
+            </div>
+          </div>
+
+          <!-- 26. SDN 控制/数据面解耦 & VxLAN 大二层封装图（第6版新增重点） -->
+          <div v-if="visualLabTab === 'sdn_vxlan'" class="rc-card p-5 sm:p-6 space-y-5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h3 class="text-base font-bold text-slate-900 dark:text-white"><lucide-icon name="cpu" class="w-3.5 h-3.5 inline-block align-[-2px] mr-0.5"></lucide-icon> SDN 控制面/数据面解耦 & VxLAN Overlay 封装图（第6版新增重点）</h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">一键切换查看 SDN 三层解耦架构（OpenFlow 南北向）与 VxLAN 大二层 MAC-in-UDP 封装结构</p>
+              </div>
+              <div class="flex items-center gap-2 text-xs flex-wrap">
+                <button @click="sdnVxlanMode = 'sdn'" :class="sdnVxlanMode === 'sdn' ? 'bg-indigo-600 text-white font-bold' : 'bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-slate-200'" class="px-3.5 py-1.5 rounded-lg cursor-pointer">SDN 三层解耦架构</button>
+                <button @click="sdnVxlanMode = 'vxlan'" :class="sdnVxlanMode === 'vxlan' ? 'bg-emerald-600 text-white font-bold' : 'bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-slate-200'" class="px-3.5 py-1.5 rounded-lg cursor-pointer">VxLAN MAC-in-UDP 封装</button>
+              </div>
+            </div>
+            <div class="p-5 rounded-2xl obsidian-surface border border-white/10 space-y-3 text-xs">
+              <template v-if="sdnVxlanMode === 'sdn'">
+                <div class="p-3.5 rounded-xl bg-purple-500/15 border border-purple-400/40 text-purple-100 space-y-1">
+                  <div class="font-bold text-sm text-purple-200">1. 应用层（Application Plane）— 业务编排 / 流量调度 / 安全策略</div>
+                  <p class="opacity-90">通过 <strong>北向接口（Northbound API：RESTful API）</strong> 向控制器下发高层业务意图。</p>
+                </div>
+                <div class="text-center font-mono text-sky-300 font-bold">▲▼ 北向接口（RESTful API / JSON） ▲▼</div>
+                <div class="p-3.5 rounded-xl bg-sky-500/15 border border-sky-400/40 text-sky-100 space-y-1">
+                  <div class="font-bold text-sm text-sky-200">2. 控制层（Control Plane）— 集中式 SDN 控制器（网络“大脑”）</div>
+                  <p class="opacity-90">掌握全网全局拓扑视图，统一计算转发路径并生成流表（Flow Table），通过南向协议统一下发。</p>
+                </div>
+                <div class="text-center font-mono text-emerald-300 font-bold">▲▼ 南向接口（OpenFlow / NETCONF / OVSDB） ▲▼</div>
+                <div class="p-3.5 rounded-xl bg-emerald-500/15 border border-emerald-400/40 text-emerald-100 space-y-1">
+                  <div class="font-bold text-sm text-emerald-200">3. 转发/数据层（Data Plane）— 通用白盒交换机 / vSwitch（“手脚”）</div>
+                  <p class="opacity-90">剥离复杂路由计算，仅按控制器下发的流表（匹配域 + 动作 + 计数器）执行高速线速转发！</p>
+                </div>
+              </template>
+              <template v-else>
+                <div class="text-emerald-300 font-bold text-sm">VxLAN（MAC-in-UDP）Overlay 大二层隧道报文结构</div>
+                <div class="flex items-stretch gap-1.5 flex-wrap font-mono">
+                  <div class="flex-1 min-w-[110px] p-2.5 rounded-lg bg-sky-500/20 border border-sky-400 text-sky-200 text-center"><div class="font-bold">外层以太网头</div><div class="text-[10px]">Underlay 二层</div></div>
+                  <div class="flex-1 min-w-[110px] p-2.5 rounded-lg bg-sky-500/20 border border-sky-400 text-sky-200 text-center"><div class="font-bold">外层 IP 头</div><div class="text-[10px]">源/目 VTEP IP</div></div>
+                  <div class="flex-1 min-w-[110px] p-2.5 rounded-lg bg-indigo-500/25 border border-indigo-400 text-indigo-200 text-center"><div class="font-bold">外层 UDP 头</div><div class="text-[10px]">目的端口 4789</div></div>
+                  <div class="flex-1 min-w-[120px] p-2.5 rounded-lg bg-amber-500/25 border border-amber-400 text-amber-200 text-center"><div class="font-bold">VXLAN 头 (8B)</div><div class="text-[10px]">24位 VNI (1600万)</div></div>
+                  <div class="flex-1 min-w-[140px] p-2.5 rounded-lg bg-emerald-500/25 border border-emerald-400 text-emerald-200 text-center"><div class="font-bold">原始完整以太网帧</div><div class="text-[10px]">内层 MAC+IP+数据</div></div>
+                </div>
+                <div class="p-3 rounded-xl bg-slate-900/75 border border-emerald-500/35 text-slate-200 leading-relaxed">
+                  <strong>第 6 版核心考点：</strong>传统 VLAN 仅 12 位（最多 4094 个租户）且受限于二层广播域；VxLAN 由 <strong>VTEP</strong>（隧道端点）把原始二层帧封装进 UDP 4789 报文，用 <strong>24 位 VNI</strong> 隔离多达 1677 万个虚拟网络，轻松实现跨三层数据中心的虚拟机热迁移！
+                </div>
+              </template>
+            </div>
+          </div>
+
+          <!-- 27. ARP 解析 + 同/跨网段转发与 Proxy ARP 决策树 -->
+          <div v-if="visualLabTab === 'arp_route'" class="rc-card p-5 sm:p-6 space-y-5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h3 class="text-base font-bold text-slate-900 dark:text-white"><lucide-icon name="navigation" class="w-3.5 h-3.5 inline-block align-[-2px] mr-0.5"></lucide-icon> ARP 解析 + 同/跨网段转发决策树（含 Proxy ARP）</h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">彻底分清何时 ARP 问目标主机、何时 ARP 问默认网关，以及每跳 MAC 与 IP 的变与不变</p>
+              </div>
+              <div class="flex items-center gap-2 text-xs flex-wrap">
+                <button @click="arpRouteScenario = 'same'; arpRouteStep = 0" :class="arpRouteScenario === 'same' ? 'bg-emerald-600 text-white font-bold' : 'bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-slate-200'" class="px-3 py-1.5 rounded-lg cursor-pointer">同网段直连</button>
+                <button @click="arpRouteScenario = 'cross'; arpRouteStep = 0" :class="arpRouteScenario === 'cross' ? 'bg-indigo-600 text-white font-bold' : 'bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-slate-200'" class="px-3 py-1.5 rounded-lg cursor-pointer">跨网段经路由器</button>
+                <button @click="arpRouteScenario = 'proxy'; arpRouteStep = 0" :class="arpRouteScenario === 'proxy' ? 'bg-amber-600 text-white font-bold' : 'bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-slate-200'" class="px-3 py-1.5 rounded-lg cursor-pointer">代理 ARP</button>
+                <button @click="arpRouteStep = (arpRouteStep + 1) % 4" class="px-3.5 py-1.5 rounded-lg bg-indigo-600 text-white font-bold cursor-pointer">步进 ({{ arpRouteStep + 1 }}/4) →</button>
+              </div>
+            </div>
+            <div class="p-5 rounded-2xl obsidian-surface border border-white/10 space-y-4">
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                <button v-for="(st, idx) in arpRouteSteps" :key="idx" @click="arpRouteStep = idx"
+                  :class="arpRouteStep === idx ? 'bg-indigo-600/30 border-indigo-400 text-white' : (idx < arpRouteStep ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-200' : 'bg-white/[0.04] border-white/10 text-slate-400')"
+                  class="p-3 rounded-xl border text-left transition cursor-pointer space-y-1">
+                  <div class="text-xs font-bold">{{ st.title }}</div>
+                  <span class="inline-block text-[10.5px] font-mono px-1.5 py-0.5 rounded bg-black/30">{{ st.badge }}</span>
+                </button>
+              </div>
+              <div class="p-4 rounded-xl bg-slate-900/75 border border-sky-500/30 space-y-2 text-xs">
+                <div class="font-bold text-sky-300 text-sm">{{ arpRouteSteps[arpRouteStep].title }}</div>
+                <p class="text-slate-200 leading-relaxed">{{ arpRouteSteps[arpRouteStep].detail }}</p>
+                <div class="p-2.5 rounded-lg bg-emerald-500/15 border border-emerald-500/35 font-mono text-emerald-200 font-bold">
+                  {{ arpRouteSteps[arpRouteStep].macIp }}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 通用 10 秒真题即时自测条（自动覆盖全部 10 个进阶流程图，看图→秒测→记牢） -->
+          <div v-if="flowQuickQuizzes[visualLabTab]" class="rc-card p-4 sm:p-5 border-l-4 border-l-indigo-500 space-y-3">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <span class="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white">{{ flowQuickQuizzes[visualLabTab].q }}</span>
+              <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-indigo-500/12 text-indigo-600 dark:text-indigo-300 font-bold">10秒真题即时自测</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+              <button v-for="(opt, oIdx) in flowQuickQuizzes[visualLabTab].opts" :key="oIdx"
+                type="button" @click="pickFlowQuiz(visualLabTab, oIdx)"
+                :class="flowQuizPicked[visualLabTab] === undefined
+                  ? 'bg-slate-50 dark:bg-white/[0.04] border-slate-200 dark:border-white/10 hover:border-indigo-400 text-slate-800 dark:text-slate-100'
+                  : (oIdx === flowQuickQuizzes[visualLabTab].ans
+                    ? 'bg-emerald-500/15 border-emerald-500 text-emerald-800 dark:text-emerald-200 font-bold'
+                    : (flowQuizPicked[visualLabTab] === oIdx ? 'bg-rose-500/15 border-rose-500 text-rose-800 dark:text-rose-200 font-bold' : 'bg-slate-50/50 dark:bg-white/[0.02] border-slate-200/60 dark:border-white/[0.06] text-slate-400'))"
+                class="px-3.5 py-2 rounded-xl border text-left transition cursor-pointer">
+                {{ opt }}
+              </button>
+            </div>
+            <div v-if="flowQuizPicked[visualLabTab] !== undefined"
+              :class="flowQuizPicked[visualLabTab] === flowQuickQuizzes[visualLabTab].ans ? 'bg-emerald-500/10 border-emerald-500/35 text-emerald-800 dark:text-emerald-200' : 'bg-amber-500/10 border-amber-500/35 text-amber-900 dark:text-amber-200'"
+              class="p-3 rounded-xl border text-xs leading-relaxed">
+              <strong>{{ flowQuizPicked[visualLabTab] === flowQuickQuizzes[visualLabTab].ans ? '✓ 回答正确！' : '✕ 再记一下：' }}</strong>
+              {{ flowQuickQuizzes[visualLabTab].exp }}
+            </div>
+          </div>
         </div>
       </main>
 
@@ -8127,14 +8329,14 @@
   <div id="rk-eyecare-dim" aria-hidden="true"></div>
 
   <!-- Vue 3 前端核心响应式架构（离线全站零外部 CDN · 顺序 defer 加载） -->
-  <script src="/static/app/data-presets.js?v=1.9.21" defer></script>
-  <script src="/static/app/quiz-case-utils.js?v=1.9.21" defer></script>
-  <script src="/static/app/markdown-utils.js?v=1.9.21" defer></script>
-  <script src="/static/app/kv-sync.js?v=1.9.21" defer></script>
-  <script src="/static/app/exam-engine.js?v=1.9.21" defer></script>
-  <script src="/static/app/vrp-engine.js?v=1.9.21" defer></script>
-  <script src="/static/app/lucide-icons.js?v=1.9.21" defer></script>
-  <script src="/static/app/components.js?v=1.9.21" defer></script>
-  <script src="/static/app/app.js?v=1.9.21" defer></script>
+  <script src="/static/app/data-presets.js?v=1.9.22" defer></script>
+  <script src="/static/app/quiz-case-utils.js?v=1.9.22" defer></script>
+  <script src="/static/app/markdown-utils.js?v=1.9.22" defer></script>
+  <script src="/static/app/kv-sync.js?v=1.9.22" defer></script>
+  <script src="/static/app/exam-engine.js?v=1.9.22" defer></script>
+  <script src="/static/app/vrp-engine.js?v=1.9.22" defer></script>
+  <script src="/static/app/lucide-icons.js?v=1.9.22" defer></script>
+  <script src="/static/app/components.js?v=1.9.22" defer></script>
+  <script src="/static/app/app.js?v=1.9.22" defer></script>
 </body>
 </html>
