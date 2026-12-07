@@ -572,6 +572,15 @@
         return;
       }
 
+      // 5.5 用户视图 (<Device>) 拦截所有配置类命令并给出智能视图教学提示
+      if (mode === 'user') {
+        labTerminalLines.value.push({
+          type: 'error',
+          text: `Error: 视图位置不对！你当前在 <用户视图>，只能执行 display / ping / save 等查看命令。请先输入 "sys" (system-view) 进入 [系统视图] 后再执行配置命令！`
+        });
+        return;
+      }
+
       // 6. undo 命令支持（核心排错、IPv6 RA 开启与撤销回退）
       if (p0 === 'undo') {
         const subLower = parts.slice(1).join(' ').toLowerCase();
