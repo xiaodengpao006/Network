@@ -3608,7 +3608,7 @@ const app = createApp({
       { id: 'topic-bgp', title: 'BGP 选路 13 条法则口诀', desc: 'Weight > Local_Pref > Originate > AS_Path > Origin > MED', category: '考点速查', icon: 'zap', action: () => { jumpToKnowledgeArticle('routing-bgp-selection-1'); } },
       { id: 'topic-vlan', title: 'VLAN 划分与 Trunk 802.1Q 封装', desc: 'Access / Trunk / Hybrid 接口区别与华为CLI实操', category: '考点速查', icon: 'zap', action: () => { currentTab.value = 'lab'; switchLab('lab-vlan-trunk'); } },
       { id: 'topic-nat', title: 'NAT / NAPT / Easy IP / NAT Server 配置精讲', desc: '解决 IPv4 地址枯竭，公私网转换与华为配置填空速查', category: '考点速查', icon: 'zap', action: () => { jumpToKnowledgeArticle('huawei-case-1'); } },
-      { id: 'topic-shannon', title: '香农公式与奈奎斯特定理计算', desc: 'C = B · log₂(1 + S/N), 无噪声与有噪声极限容量对比', category: '考点速查', icon: 'zap', action: () => { jumpToKnowledgeArticle('datacom-nyquist-shannon-1'); } },
+      { id: 'topic-shannon', title: '香农公式与奈奎斯特定理计算', desc: 'C = W·log₂(1 + S/N) · R = 2W·log₂N，无噪声与有噪声极限容量对比', category: '考点速查', icon: 'zap', action: () => { jumpToKnowledgeArticle('datacom-nyquist-shannon-1'); } },
       { id: 'topic-raid', title: 'RAID 0/1/5/6/10、CPU流水线与海明码/CRC', desc: 'RAID5 利用率 (N-1)/N 且允许坏1块盘，RAID6 允许坏2块盘', category: '考点速查', icon: 'zap', action: () => { jumpToKnowledgeArticle('net-hw-os-1'); } },
       { id: 'topic-subnet', title: '子网掩码与主机数速算秒杀表', desc: '/24 到 /30 掩码对应表，快速计算有效主机数与块大小', category: '考点速查', icon: 'zap', action: () => { openScratchpad('subnet'); } },
 
