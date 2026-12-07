@@ -281,7 +281,7 @@ const app = createApp({
     const {
       isKVSyncSuppressed, setSuppressKVSync,
       getLocalKVTimestamp, setLocalKVTimestamp, wrapTimedKV, unwrapTimedKV, parseJsonSafe,
-      pushUserKVState, flushPendingKVStates, deleteCloudKVState
+      pushUserKVState, flushPendingKVStates, deleteCloudKVState, clearPendingKVStates
     } = window.RKQuiz.createKvSync({
       API_BASE: '/api',
       getToken: () => token.value,
@@ -4522,13 +4522,7 @@ const app = createApp({
       try { stopDiagnosis(); } catch (e) {}
       try { stopWeaknessQuiz(); } catch (e) {}
       if (autoNextTimer) { clearTimeout(autoNextTimer); autoNextTimer = null; }
-      Object.keys(kvSyncTimers).forEach((k) => {
-        clearTimeout(kvSyncTimers[k]);
-        delete kvSyncTimers[k];
-      });
-      Object.keys(kvPendingPayloads).forEach((k) => {
-        delete kvPendingPayloads[k];
-      });
+      clearPendingKVStates();
       cloudPaperExamDraftCache = null;
       activeNavDropdown.value = null;
       showPracticeNotePanel.value = false;
@@ -7793,7 +7787,7 @@ const app = createApp({
       const isCur = idx === examCurrentIndex.value;
       const base = answered
         ? 'bg-[#1D8A43] text-white border-[#187639]'
-        : 'bg-white text-slate-700 border-[#BFC8BC] hover:bg-[#F3F8EE]';
+        : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-[#BFC8BC] dark:border-slate-600 hover:bg-[#F3F8EE] dark:hover:bg-slate-700';
       return isCur
         ? `${base} ring-2 ring-[#EA6A15] border-[#EA6A15] font-bold`
         : `${base} font-medium`;

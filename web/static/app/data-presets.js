@@ -216,7 +216,7 @@
       clozePrompt: 'R = ( ? ) · log₂(N)', clozeAns: '2W', clozeOpts: ['2W', 'W', '4W', 'W/2']
     },
     {
-      id: 'f6', tag: '物理层', name: '香农定理（有噪）', formula: 'C = W · log₂(1 + S/N)',
+      id: 'f6', tag: '物理层', name: '香农定理（有噪）', formula: 'C = W·log₂(1 + S/N)',
       prereq: '先分清两个词：S/N 是“信号比噪声强多少倍”的纯比值，而题干给的 dB（分贝）是拿对数压缩过的刻度，必须先还原！',
       whyNeed: '现实里的网线和无线空气中都有杂音干扰，噪声越大，信号电平就越不敢分太密（奈氏失效），香农算出了有杂音时的绝对物理极限。',
       plain: 'W为带宽(Hz)，S/N是信噪比比值（dB=10·log₁₀(S/N)，30dB→1000，20dB→100）。',
@@ -388,7 +388,7 @@
       clozePrompt: '默认参考带宽 100Mbps 下，1000Mbps 接口的 OSPF Cost = ( ? )', clozeAns: '1', clozeOpts: ['1', '0.1', '10', '100']
     },
     {
-      id: 'f20', tag: '物理层', name: 'CDMA 码片正交解码', formula: '(S · T) / m ∈ { +1(发1), -1(发0), 0(未发) }',
+      id: 'f20', tag: '物理层', name: 'CDMA 码片正交解码', formula: '(S·T) / m ∈ { +1(发1), -1(发0), 0(未发) }',
       articleId: 'phy-cdma-mod-mux-1',
       prereq: 'CDMA 给每个站分配互不干扰的正交码片序列（把 0 写成 -1、1 写成 +1），任意两不同站码片内积都为 0。',
       whyNeed: '多个基站同一时间在同一频段一起发射无线电波，信号在空气中直接相加成混合向量 S，接收端靠内积把目标站的数据干净抠出来。',
