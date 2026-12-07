@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>峰的练习系统 v1.9.25 · 网络工程师备考平台</title>
+  <title>峰的练习系统 v1.9.26 · 网络工程师备考平台</title>
 
   <!-- PWA 原生应用与移动端全屏无边框沉浸配置 -->
   <link rel="manifest" href="/manifest.json">
@@ -20,9 +20,9 @@
   <!-- 本地化嵌入静态资源 (零外部 CDN 依赖 · 离线预编译静态 Tailwind · 非阻塞 defer 并行下载) -->
   <style>[v-cloak]{display:none!important}</style>
   <!-- 全站抽离样式表（Aurora Bento Design System · 零构建原生模块 · 随 release.ps1 自动同步缓存版本号） -->
-  <link rel="stylesheet" href="/static/app/styles.css?v=1.9.25">
+  <link rel="stylesheet" href="/static/app/styles.css?v=1.9.26">
   <!-- 静态预编译 Tailwind v3 CSS（完全消除 407KB 运行时 JIT 引擎与 DOM 扫描） -->
-  <link rel="stylesheet" href="/static/app/tailwind-built.css?v=1.9.25">
+  <link rel="stylesheet" href="/static/app/tailwind-built.css?v=1.9.26">
   <!-- 首屏仅加载 Vue 3 与轻量 Marked；KaTeX (270KB) 与 Chart.js (200KB) 改为按需懒加载，首屏减负 ~493KB -->
   <script src="/static/vendor/vue.global.prod.js" defer></script>
   <script src="/static/vendor/marked.min.js" defer></script>
@@ -202,7 +202,7 @@
 
         <!-- 极简底部版权 -->
         <footer class="mt-8 text-center text-xs text-slate-600 font-mono">
-          <span>峰的练习系统 v1.9.25 · 专注软考网络工程师 & 信息安全工程师备考</span>
+          <span>峰的练习系统 v1.9.26 · 专注软考网络工程师 & 信息安全工程师备考</span>
         </footer>
       </div>
     </div>
@@ -229,7 +229,7 @@
               <div class="min-w-0 hidden sm:block">
                 <div class="flex items-center gap-2">
                   <span class="text-[14.5px] font-bold tracking-[-0.02em] text-slate-900 dark:text-white leading-none">峰的练习系统</span>
-                  <span class="px-1.5 py-0.5 rounded-md text-[10.5px] font-mono font-semibold bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 border border-indigo-500/20 leading-none">v1.9.25</span>
+                  <span class="px-1.5 py-0.5 rounded-md text-[10.5px] font-mono font-semibold bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 border border-indigo-500/20 leading-none">v1.9.26</span>
                 </div>
                 <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1 leading-none hidden xl:block">
                   {{ activeExamTrack === 'security' ? '密码安全 · 攻防演练 · 等保合规' : '知识精讲 · 华为实操 · 仿真模考' }}
@@ -490,6 +490,10 @@
                   <button type="button" @click="exportPersonalStudyArchive('json'); activeNavDropdown = null" class="w-full px-3 py-2 rounded-xl flex items-center gap-2.5 text-left text-slate-700 dark:text-slate-200 hover:bg-indigo-500/10 hover:text-indigo-600 dark:hover:text-indigo-300 cursor-pointer transition">
                     <lucide-icon name="download" class="w-4 h-4 opacity-75"></lucide-icon><span>导出个人学习档案 (.json)</span>
                   </button>
+                  <button type="button" @click="triggerImportStudyArchive(); activeNavDropdown = null" class="w-full px-3 py-2 rounded-xl flex items-center gap-2.5 text-left text-slate-700 dark:text-slate-200 hover:bg-indigo-500/10 hover:text-indigo-600 dark:hover:text-indigo-300 cursor-pointer transition">
+                    <lucide-icon name="upload" class="w-4 h-4 opacity-75"></lucide-icon><span>导入学习档案恢复 (.json)</span>
+                  </button>
+                  <input id="importStudyArchiveInput" type="file" accept=".json" class="hidden" @change="handleImportStudyArchive">
                   <button type="button" @click="exportPersonalStudyArchive('md'); activeNavDropdown = null" class="w-full px-3 py-2 rounded-xl flex items-center gap-2.5 text-left text-slate-700 dark:text-slate-200 hover:bg-indigo-500/10 hover:text-indigo-600 dark:hover:text-indigo-300 cursor-pointer transition">
                     <lucide-icon name="file-text" class="w-4 h-4 opacity-75"></lucide-icon><span>导出个人学习档案 (.md)</span>
                   </button>
@@ -1272,7 +1276,7 @@
                       </h3>
                       <p class="text-xs text-slate-400 mt-0.5">近 10 次科目一模考走势 · 及格线 45 分</p>
                     </div>
-                    <button type="button" @click="quickStart('exam')" class="px-2.5 py-1 rounded-xl bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-600 dark:text-indigo-300 text-xs font-semibold cursor-pointer transition inline-flex items-center gap-1">
+                    <button type="button" @click="quickStart('exam')" class="px-2.5 py-1 rounded-xl bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-600 dark:text-indigo-300 text-xs font-semibold cursor-pointer transition inline-flex items-center gap-1 whitespace-nowrap shrink-0">
                       <span>去模考</span>
                       <lucide-icon name="arrow-right" class="w-3 h-3"></lucide-icon>
                     </button>
@@ -2908,13 +2912,18 @@
                 <div v-else class="space-y-3 max-h-[340px] overflow-y-auto pr-1">
                   <div class="obsidian-surface !rounded-2xl text-slate-200 p-3.5 font-mono text-xs leading-relaxed overflow-x-auto">
                     <div class="relative z-10">
-                      <div class="flex items-center justify-between mb-1.5">
-                        <span class="text-indigo-300 font-semibold">标准命令行配置脚本</span>
-                        <button type="button" @click="autoApplyLabSolution" class="px-2 py-0.5 rounded-md bg-indigo-500/30 hover:bg-indigo-500/50 text-indigo-100 font-sans text-[11px] font-semibold cursor-pointer transition">
-                          一键载入执行
-                        </button>
+                      <div class="flex items-center justify-between flex-wrap mb-1.5 gap-2">
+                        <span class="text-indigo-300 font-semibold whitespace-nowrap">标准配置脚本</span>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                          <button type="button" @click="copyCliText((activeLab.reference_solution || []).join('\n'), '参考配置脚本')" class="px-2 py-0.5 rounded-md bg-white/10 hover:bg-white/20 text-slate-200 font-sans text-[11px] font-semibold cursor-pointer transition whitespace-nowrap">
+                            复制脚本
+                          </button>
+                          <button type="button" @click="autoApplyLabSolution" class="px-2 py-0.5 rounded-md bg-indigo-500/30 hover:bg-indigo-500/50 text-indigo-100 font-sans text-[11px] font-semibold cursor-pointer transition whitespace-nowrap">
+                            一键载入
+                          </button>
+                        </div>
                       </div>
-                      <div v-for="(line, lIdx) in (activeLab.reference_solution || [])" :key="lIdx" class="whitespace-pre-wrap break-all">{{ line }}</div>
+                      <div v-for="(line, lIdx) in (activeLab.reference_solution || [])" :key="lIdx" class="rk-cli-code whitespace-pre-wrap break-all" v-html="highlightHuaweiCli(line)"></div>
                     </div>
                   </div>
                   <div v-if="activeLab.exam_analysis" class="inset-zone p-3.5 border-l-[3px] border-l-amber-500 text-xs text-slate-700 dark:text-slate-200 whitespace-pre-line leading-relaxed">
@@ -3152,6 +3161,10 @@
                   <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">适用设备：{{ huaweiCliTemplates[huaweiCliActiveIdx].device }} · 每一行标明了「必须所在的视图」「简写」与「白话含义」</p>
                 </div>
                 <div class="flex items-center gap-2 flex-wrap text-xs shrink-0">
+                  <button type="button" @click="copyCliText(huaweiCliTemplates[huaweiCliActiveIdx].lines.map(x => x.cmd).join('\n'), '整段配置脚本')"
+                    class="px-3 py-1.5 rounded-xl border border-slate-300 dark:border-white/15 text-slate-700 dark:text-slate-200 hover:border-indigo-400 font-semibold transition cursor-pointer">
+                    复制整段脚本
+                  </button>
                   <button type="button" @click="huaweiCliClozeMode = !huaweiCliClozeMode; huaweiCliClozeChecked = false"
                     :class="huaweiCliClozeMode ? 'bg-amber-500 text-slate-950 font-extrabold' : 'bg-indigo-600 text-white font-bold'"
                     class="px-3.5 py-1.5 rounded-xl transition cursor-pointer">
@@ -3207,7 +3220,13 @@
                       </div>
                     </template>
                     <template v-else>
-                      <div class="font-bold text-indigo-700 dark:text-sky-300 break-all">{{ line.cmd }}</div>
+                      <div class="flex items-start justify-between gap-2">
+                        <div class="rk-cli-code font-bold break-all" v-html="highlightHuaweiCli(line.cmd)"></div>
+                        <button type="button" @click="copyCliText(line.cmd, '命令')" title="复制该条命令"
+                          class="px-1.5 py-0.5 rounded bg-slate-200/70 dark:bg-white/10 hover:bg-indigo-500/20 text-[10.5px] font-sans text-slate-600 dark:text-slate-300 shrink-0 cursor-pointer">
+                          复制
+                        </button>
+                      </div>
                       <div v-if="line.alias" class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">考场简写：{{ line.alias }}</div>
                     </template>
                   </div>
@@ -4353,7 +4372,7 @@
           <div v-else-if="examState.isStarted && !examState.isSubmitted"
             class="max-w-[1260px] mx-auto rounded-xl border border-[#B8D0B0] dark:border-slate-700/80 shadow-lg bg-[#EBF4E3] dark:bg-[#131823]">
             <!-- 官方湛蓝考试顶栏（外层不设 overflow-hidden，确保 sticky 贴合全局 60px 导航下方不遮挡内容） -->
-            <div class="bg-gradient-to-r from-[#0D7BE5] to-[#1078E0] text-white px-4 py-2.5 flex items-center justify-between flex-wrap gap-3 sticky top-[60px] z-30 rounded-t-xl shadow-sm">
+            <div class="bg-gradient-to-r from-[#0D7BE5] to-[#1078E0] text-white px-4 py-2.5 flex items-center justify-between flex-wrap gap-3 lg:sticky lg:top-[60px] z-30 rounded-t-xl shadow-sm">
               <div class="flex items-center gap-2.5 min-w-0">
                 <div class="w-9 h-9 rounded-full bg-white/20 border border-white/40 flex items-center justify-center shrink-0">
                   <lucide-icon name="user" class="w-5 h-5 text-white"></lucide-icon>
@@ -4741,7 +4760,7 @@
           <div v-else-if="paperExamState.isStarted && !paperExamState.isSubmitted"
             class="max-w-[1260px] mx-auto rounded-xl border border-[#B8D0B0] dark:border-slate-700/80 shadow-lg bg-[#EBF4E3] dark:bg-[#131823]">
             <!-- 官方湛蓝考试顶栏（外层不设 overflow-hidden，确保 sticky 贴合全局 60px 导航下方不遮挡内容） -->
-            <div class="bg-gradient-to-r from-[#0D7BE5] to-[#1078E0] text-white px-4 py-2.5 flex items-center justify-between flex-wrap gap-3 sticky top-[60px] z-30 rounded-t-xl shadow-sm">
+            <div class="bg-gradient-to-r from-[#0D7BE5] to-[#1078E0] text-white px-4 py-2.5 flex items-center justify-between flex-wrap gap-3 lg:sticky lg:top-[60px] z-30 rounded-t-xl shadow-sm">
               <div class="flex items-center gap-2.5 min-w-0">
                 <div class="w-9 h-9 rounded-full bg-white/20 border border-white/40 flex items-center justify-center shrink-0">
                   <lucide-icon name="user" class="w-5 h-5 text-white"></lucide-icon>
@@ -7259,12 +7278,12 @@
                   <div class="font-bold text-sm text-purple-200">1. 应用层（Application Plane）— 业务编排 / 流量调度 / 安全策略</div>
                   <p class="opacity-90">通过 <strong>北向接口（Northbound API：RESTful API）</strong> 向控制器下发高层业务意图。</p>
                 </div>
-                <div class="text-center font-mono text-sky-300 font-bold">▲▼ 北向接口（RESTful API / JSON） ▲▼</div>
+                <div class="text-center font-mono text-sky-300 font-bold whitespace-nowrap">↕ 北向接口 (RESTful API / JSON)</div>
                 <div class="p-3.5 rounded-xl bg-sky-500/15 border border-sky-400/40 text-sky-100 space-y-1">
                   <div class="font-bold text-sm text-sky-200">2. 控制层（Control Plane）— 集中式 SDN 控制器（网络“大脑”）</div>
                   <p class="opacity-90">掌握全网全局拓扑视图，统一计算转发路径并生成流表（Flow Table），通过南向协议统一下发。</p>
                 </div>
-                <div class="text-center font-mono text-emerald-300 font-bold">▲▼ 南向接口（OpenFlow / NETCONF / OVSDB） ▲▼</div>
+                <div class="text-center font-mono text-emerald-300 font-bold whitespace-nowrap">↕ 南向接口 (OpenFlow / NETCONF)</div>
                 <div class="p-3.5 rounded-xl bg-emerald-500/15 border border-emerald-400/40 text-emerald-100 space-y-1">
                   <div class="font-bold text-sm text-emerald-200">3. 转发/数据层（Data Plane）— 通用白盒交换机 / vSwitch（“手脚”）</div>
                   <p class="opacity-90">剥离复杂路由计算，仅按控制器下发的流表（匹配域 + 动作 + 计数器）执行高速线速转发！</p>
@@ -7276,7 +7295,7 @@
                   <div class="flex-1 min-w-[110px] p-2.5 rounded-lg bg-sky-500/20 border border-sky-400 text-sky-200 text-center"><div class="font-bold">外层以太网头</div><div class="text-[10px]">Underlay 二层</div></div>
                   <div class="flex-1 min-w-[110px] p-2.5 rounded-lg bg-sky-500/20 border border-sky-400 text-sky-200 text-center"><div class="font-bold">外层 IP 头</div><div class="text-[10px]">源/目 VTEP IP</div></div>
                   <div class="flex-1 min-w-[110px] p-2.5 rounded-lg bg-indigo-500/25 border border-indigo-400 text-indigo-200 text-center"><div class="font-bold">外层 UDP 头</div><div class="text-[10px]">目的端口 4789</div></div>
-                  <div class="flex-1 min-w-[120px] p-2.5 rounded-lg bg-amber-500/25 border border-amber-400 text-amber-200 text-center"><div class="font-bold">VXLAN 头 (8B)</div><div class="text-[10px]">24位 VNI (1600万)</div></div>
+                  <div class="flex-1 min-w-[120px] p-2.5 rounded-lg bg-amber-500/25 border border-amber-400 text-amber-200 text-center"><div class="font-bold">VXLAN 头 (8B)</div><div class="text-[10px]">24位 VNI 租户</div></div>
                   <div class="flex-1 min-w-[140px] p-2.5 rounded-lg bg-emerald-500/25 border border-emerald-400 text-emerald-200 text-center"><div class="font-bold">原始完整以太网帧</div><div class="text-[10px]">内层 MAC+IP+数据</div></div>
                 </div>
                 <div class="p-3 rounded-xl bg-slate-900/75 border border-emerald-500/35 text-slate-200 leading-relaxed">
@@ -8282,6 +8301,31 @@
           </div>
         </div>
 
+        <!-- A4 打印第 1 部分：21 条第 6 版必考公式 -->
+        <div class="mb-5">
+          <h2 class="text-sm font-black border-l-4 border-indigo-700 pl-2 mb-2 text-slate-900">一、软考高频必考公式速查（第 6 版标准符号 · {{ formulaList.length }} 条）</h2>
+          <div class="grid grid-cols-3 gap-2 text-[11px]">
+            <div v-for="f in formulaList" :key="'pr-f-' + f.id" class="border border-slate-300 rounded p-1.5 break-inside-avoid">
+              <div class="font-bold text-slate-800">{{ f.name }}</div>
+              <div class="rk-formula-math text-xs font-bold text-indigo-800 mt-0.5" v-html="formatFormulaHtml(f.formula)"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- A4 打印第 2 部分：12 大 display 排错黄金命令 -->
+        <div class="mb-5">
+          <h2 class="text-sm font-black border-l-4 border-emerald-700 pl-2 mb-2 text-slate-900">二、华为下午排错 12 大黄金 display 命令</h2>
+          <div class="grid grid-cols-2 gap-1.5 text-[11px]">
+            <div v-for="(dc, dIdx) in huaweiCliDisplayCmds" :key="'pr-dc-' + dIdx" class="border border-slate-300 rounded p-1.5 break-inside-avoid">
+              <span class="font-mono font-bold text-indigo-800">{{ dc.cmd }}</span>
+              <span class="font-mono text-slate-500 ml-1">({{ dc.alias }})</span>
+              <div class="text-slate-700">{{ dc.scene }}</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- A4 打印第 3 部分：个人顽固错题集 -->
+        <h2 v-if="printCheatSheetItems && printCheatSheetItems.length" class="text-sm font-black border-l-4 border-rose-700 pl-2 mb-2 text-slate-900">三、个人顽固错题与速记解析（{{ printCheatSheetItems.length }} 题）</h2>
         <div class="print-columns grid grid-cols-2 gap-4 text-xs">
           <div v-for="(item, idx) in printCheatSheetItems" :key="idx" class="print-item border border-slate-300 rounded-lg p-2.5 break-inside-avoid space-y-1.5 bg-slate-50/50">
             <div class="flex items-center justify-between font-bold text-xs">
@@ -8336,14 +8380,14 @@
   <div id="rk-eyecare-dim" aria-hidden="true"></div>
 
   <!-- Vue 3 前端核心响应式架构（离线全站零外部 CDN · 顺序 defer 加载） -->
-  <script src="/static/app/data-presets.js?v=1.9.25" defer></script>
-  <script src="/static/app/quiz-case-utils.js?v=1.9.25" defer></script>
-  <script src="/static/app/markdown-utils.js?v=1.9.25" defer></script>
-  <script src="/static/app/kv-sync.js?v=1.9.25" defer></script>
-  <script src="/static/app/exam-engine.js?v=1.9.25" defer></script>
-  <script src="/static/app/vrp-engine.js?v=1.9.25" defer></script>
-  <script src="/static/app/lucide-icons.js?v=1.9.25" defer></script>
-  <script src="/static/app/components.js?v=1.9.25" defer></script>
-  <script src="/static/app/app.js?v=1.9.25" defer></script>
+  <script src="/static/app/data-presets.js?v=1.9.26" defer></script>
+  <script src="/static/app/quiz-case-utils.js?v=1.9.26" defer></script>
+  <script src="/static/app/markdown-utils.js?v=1.9.26" defer></script>
+  <script src="/static/app/kv-sync.js?v=1.9.26" defer></script>
+  <script src="/static/app/exam-engine.js?v=1.9.26" defer></script>
+  <script src="/static/app/vrp-engine.js?v=1.9.26" defer></script>
+  <script src="/static/app/lucide-icons.js?v=1.9.26" defer></script>
+  <script src="/static/app/components.js?v=1.9.26" defer></script>
+  <script src="/static/app/app.js?v=1.9.26" defer></script>
 </body>
 </html>
