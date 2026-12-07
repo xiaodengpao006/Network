@@ -2172,6 +2172,7 @@ const app = createApp({
         device: '二层/三层交换机 (S5700)',
         examFreq: '下午必考 · ★★★★★',
         labId: 'lab-vlan-trunk',
+        whyFail: '如果不划 VLAN，全公司电脑都在同一个广播域，一台主机发 ARP 广播全网泛洪卡顿；如果 Trunk 漏配 allow-pass，华为默认只放行 VLAN 1，跨交换机的 VLAN 10/20 流量会被直接丢弃！',
         lines: [
           { view: '<SW>', cmd: 'system-view', alias: 'sys', note: '从用户视图进入系统视图（所有配置第一步）' },
           { view: '[SW]', cmd: 'vlan batch 10 20', alias: 'v b 10 20', note: '一次性批量创建 VLAN 10 和 VLAN 20', clozeAns: 'vlan batch 10 20', clozeHint: '批量创建 VLAN 10 和 20' },
@@ -2188,6 +2189,7 @@ const app = createApp({
         device: '核心三层交换机 / 出口路由器',
         examFreq: '下午高频 · ★★★★★',
         labId: 'lab-svi-routing',
+        whyFail: '不同 VLAN 之间二层完全隔离，必须靠三层网关（Vlanif 或单臂子接口）转发；华为子接口若漏敲 arp broadcast enable，路由器无法发送 ARP 广播解析终端 MAC，跨网段必 ping 不通！',
         lines: [
           { view: '[Core-SW]', cmd: 'interface Vlanif 10', alias: 'int vlan 10', note: '创建并进入 VLAN 10 的三层逻辑网关接口（SVI）', clozeAns: 'interface Vlanif 10', clozeHint: '进入 VLAN 10 三层逻辑接口' },
           { view: '[Core-Vlanif10]', cmd: 'ip address 192.168.10.1 24', alias: 'ip add 192.168.10.1 24', note: '配置 VLAN 10 的默认网关 IP（可用 /24 或 255.255.255.0）' },
@@ -2202,6 +2204,7 @@ const app = createApp({
         device: '企业路由器 (AR2220) / 三层交换机',
         examFreq: '下午压轴 · ★★★★★',
         labId: 'lab-ospf-area',
+        whyFail: 'OSPF 若把反掩码 0.0.0.255 错写成正掩码 255.255.255.0，接口将无法被正确匹配进 OSPF，邻居关系根本建不起来；Router-ID 冲突则会直接卡死在 ExStart 状态！',
         lines: [
           { view: '[R1]', cmd: 'ospf 1 router-id 1.1.1.1', alias: 'ospf 1 rou 1.1.1.1', note: '启动 OSPF 进程 1 并手工指定唯一 Router-ID', clozeAns: 'ospf 1 router-id 1.1.1.1', clozeHint: '启动进程 1 并配 Router-ID' },
           { view: '[R1-ospf-1]', cmd: 'area 0', alias: 'a 0', note: '进入骨干区域 Area 0（多区域必连 Area 0）' },
@@ -2216,6 +2219,7 @@ const app = createApp({
         device: '出口网关路由器',
         examFreq: '下午必考 · ★★★★★',
         labId: 'lab-acl-nat',
+        whyFail: '内网 192.168.x.x 是私网地址，运营商公网路由器直接丢弃！不配 nat outbound 2000，数据包出得去回不来；浮动备用路由若不调大 preference（>60），会和主路由等价负载分担而不是主备切换！',
         lines: [
           { view: '[GW]', cmd: 'acl 2000', alias: 'acl 2000', note: '创建基本 ACL（2000~2999 仅匹配源 IP；3000~3999 高级 ACL 匹配五元组）' },
           { view: '[GW-acl-2000]', cmd: 'rule 5 permit source 192.168.1.0 0.0.0.255', alias: 'ru 5 p s ...', note: '允许内网网段做 NAT（注意 ACL 同样使用反掩码！）', clozeAns: 'rule 5 permit source 192.168.1.0 0.0.0.255', clozeHint: 'ACL 2000 允许 192.168.1.0/24' },
@@ -2230,6 +2234,7 @@ const app = createApp({
         device: '双核心三层交换机',
         examFreq: '下午高频 · ★★★★★',
         labId: 'lab-dhcp-relay-vrrp-track',
+        whyFail: '双核心拉两根线若不配 Eth-Trunk 或 STP 会瞬间引发二层广播风暴瘫痪全网；VRRP 若不配 Track 降权 30（120-30=90<100），上行光纤断了主网关仍霸占 Master，全网照样断网！',
         lines: [
           { view: '[Core]', cmd: 'interface Eth-Trunk 1', alias: 'int eth-t 1', note: '创建链路聚合逻辑接口 Eth-Trunk 1' },
           { view: '[Core-Eth-Trunk1]', cmd: 'mode lacp-static', alias: 'mode lacp', note: '配置为静态 LACP 聚合模式（支持链路状态自动检测与 M:N 备份）', clozeAns: 'mode lacp-static', clozeHint: '设为静态 LACP 模式' },
@@ -2245,6 +2250,7 @@ const app = createApp({
         device: '华为 USG6000E 防火墙',
         examFreq: '下午压轴 · ★★★★★',
         labId: 'lab-usg-firewall',
+        whyFail: '防火墙默认一切流量拒绝（default deny）：接口不加安全域直接丢包；访问防火墙自身漏放行 Local 域或漏开 service-manage 必 Ping 不通；外网访问 DMZ 服务器不配 nat server 则无法映射到内网！',
         lines: [
           { view: '[USG]', cmd: 'firewall zone trust', alias: 'fw z t', note: '进入 Trust 内网安全区域（默认优先级 85）' },
           { view: '[USG-zone-trust]', cmd: 'add interface GigabitEthernet 1/0/1', alias: 'add int g1/0/1', note: '将内网接口加入 Trust 区域（接口未入域则丢弃一切流量！）', clozeAns: 'add interface GigabitEthernet 1/0/1', clozeHint: '将 G1/0/1 加入 Trust 域' },
@@ -2260,6 +2266,7 @@ const app = createApp({
         device: '华为 AC6605 无线控制器',
         examFreq: '下午试题二高频 · ★★★★☆',
         labId: 'lab-wlan-capwap',
+        whyFail: '不配 capwap source interface，AP 无法与 AC 建立 UDP 5246 控制隧道，AP 永远无法上线；直接转发模式下交换机接 AP 的端口若漏放行生业务 VLAN，手机连上 Wi-Fi 也拿不到 IP！',
         lines: [
           { view: '[AC]', cmd: 'capwap source interface vlanif 100', alias: 'capwap s i vlanif 100', note: '指定建立 CAPWAP 隧道（UDP 5246/5247）的 AC 源接口', clozeAns: 'capwap source interface vlanif 100', clozeHint: '指定 CAPWAP 源接口 Vlanif 100' },
           { view: '[AC]', cmd: 'wlan', alias: 'wlan', note: '进入无线业务配置总视图' },
@@ -2275,6 +2282,7 @@ const app = createApp({
         device: '网关路由器 / 核心交换机',
         examFreq: '网工+信安双轨必考 · ★★★★☆',
         labId: 'lab-ssh-aaa',
+        whyFail: '不禁用明文 Telnet（TCP 23），管理员密码在网内抓包直接裸奔（等保必不通过）；IPsec VPN 漏在出接口挂载 ipsec policy 或两端 ACL 感兴趣流不镜像，隧道永远协商不起来！',
         lines: [
           { view: '[SW]', cmd: 'stelnet server enable', alias: 'stelnet s e', note: '全局开启华为 SSH（STelnet）服务端', clozeAns: 'stelnet server enable', clozeHint: '开启 STelnet 服务' },
           { view: '[SW-aaa]', cmd: 'local-user admin service-type ssh', alias: 'local-u ... ssh', note: '在 AAA 视图下授权账号允许通过 SSH 登录' },
@@ -2321,6 +2329,167 @@ const app = createApp({
         switchLab(labId);
       }
       scrollToTop();
+    }
+
+    // ================= 零基础上手引导：今日 15 分钟微任务 + 4 阶段路线图 + 以错带学一键直达 =================
+    const showBeginnerRoadmap = ref(false);
+    const todayDateStr = new Date().toISOString().slice(0, 10);
+    const todayMicroFlowDone = ref(localStorage.getItem('rk_micro_flow_' + todayDateStr) === '1');
+    const dailyFlowRotation = [
+      { k: 'ospf_fsm', label: 'OSPF 邻居 7 状态机 + 卡死诊断' },
+      { k: 'fw_flow', label: '华为防火墙转发与会话表决策' },
+      { k: 'tls_flow', label: 'HTTPS / TLS 握手与数字签名' },
+      { k: 'vlan', label: 'VLAN 802.1Q 标签封装流转' },
+      { k: 'encap', label: 'OSI / TCP-IP 报文逐层封装' },
+      { k: 'ipv6_slaac', label: 'IPv6 SLAAC 与 M/O 标志位决策' },
+      { k: 'capwap_flow', label: 'WLAN Fit AP 上线 CAPWAP 隧道' }
+    ];
+    const todayMicroFlowPick = computed(() => {
+      const dayNum = Math.floor(Date.now() / 86400000);
+      return dailyFlowRotation[dayNum % dailyFlowRotation.length];
+    });
+    const todayMicroSteps = computed(() => [
+      {
+        key: 'flow',
+        title: '1. 看懂 1 个原理（3分钟）',
+        desc: todayMicroFlowPick.value.label,
+        done: todayMicroFlowDone.value,
+        cta: '看流程图'
+      },
+      {
+        key: 'quiz',
+        title: '2. 趁热打铁 5 道题（5分钟）',
+        desc: `今日已刷 ${stats.today_answered || 0} / 5 题`,
+        done: (stats.today_answered || 0) >= 5,
+        cta: '去刷 5 题'
+      },
+      {
+        key: 'cli',
+        title: '3. 动手敲 1 次实操/默写（5分钟）',
+        desc: dailyLabDone.value ? '今日实操已达成' : '体验华为 CLI 挖空默写或 VRP 靶场',
+        done: !!(dailyLabDone.value || (dailyFlashcardCount.value || 0) >= 5),
+        cta: '去练手'
+      }
+    ]);
+    const todayMicroDoneCount = computed(() => todayMicroSteps.value.filter(s => s.done).length);
+
+    function openVisualLabModel(modelKey) {
+      todayMicroFlowDone.value = true;
+      try { localStorage.setItem('rk_micro_flow_' + todayDateStr, '1'); } catch (e) {}
+      currentTab.value = 'visual-lab';
+      visualLabGroup.value = 'all';
+      if (modelKey) switchVisualLabTab(modelKey);
+      scrollToTop();
+    }
+
+    function openHuaweiCliTemplate(tplIdx = 0, cloze = false) {
+      currentTab.value = 'huawei-cli';
+      huaweiCliSubTab.value = 'templates';
+      huaweiCliActiveIdx.value = Math.max(0, Math.min(huaweiCliTemplates.length - 1, tplIdx));
+      huaweiCliClozeMode.value = !!cloze;
+      huaweiCliClozeChecked.value = false;
+      scrollToTop();
+    }
+
+    function startTodayMicroStep(stepKey) {
+      if (stepKey === 'flow') {
+        openVisualLabModel(todayMicroFlowPick.value.k);
+      } else if (stepKey === 'quiz') {
+        currentTab.value = 'practice';
+        scrollToTop();
+      } else {
+        openHuaweiCliTemplate(0, true);
+      }
+    }
+
+    function startNextTodayMicroStep() {
+      const next = todayMicroSteps.value.find(s => !s.done) || todayMicroSteps.value[0];
+      startTodayMicroStep(next.key);
+    }
+
+    const beginnerRoadmapStages = [
+      {
+        stage: '阶段 1 · 入门筑基',
+        goal: '搞懂报文封装、二进制与 VLSM 子网划分',
+        actions: [
+          { label: '报文封装动画', fn: () => openVisualLabModel('encap') },
+          { label: 'VLSM 切蛋糕', fn: () => openVisualLabModel('vlsm') },
+          { label: '进制子网演练', fn: () => { currentTab.value = 'calc'; scrollToTop(); } }
+        ]
+      },
+      {
+        stage: '阶段 2 · 交换与路由核心',
+        goal: '拿下 VLAN/Trunk、OSPF 反掩码、STP 与 VRRP',
+        actions: [
+          { label: 'OSPF 七状态机', fn: () => openVisualLabModel('ospf_fsm') },
+          { label: 'VLAN/OSPF CLI 宝典', fn: () => openHuaweiCliTemplate(0, false) },
+          { label: 'VRP 实操第 1 关', fn: () => jumpFromCliToLab('lab-vlan-trunk') }
+        ]
+      },
+      {
+        stage: '阶段 3 · 安全、防火墙与无线',
+        goal: '吃透 USG 防火墙、HTTPS/IPsec 与 WLAN CAPWAP',
+        actions: [
+          { label: '防火墙决策图', fn: () => openVisualLabModel('fw_flow') },
+          { label: 'TLS/IPsec 流程图', fn: () => openVisualLabModel('tls_flow') },
+          { label: '防火墙 CLI 默写', fn: () => openHuaweiCliTemplate(5, true) }
+        ]
+      },
+      {
+        stage: '阶段 4 · 下午案例与全真冲刺',
+        goal: '刷透 41 套下午真题并完成 240m 双科连考',
+        actions: [
+          { label: '下午案例真题', fn: () => { currentTab.value = 'case'; scrollToTop(); } },
+          { label: '12 大排错命令', fn: () => { currentTab.value = 'huawei-cli'; huaweiCliSubTab.value = 'cheatsheet'; scrollToTop(); } },
+          { label: '官方全真模考', fn: () => { currentTab.value = 'exam'; scrollToTop(); } }
+        ]
+      }
+    ];
+
+    function getQuestionLearningLinks(q) {
+      if (!q) return [];
+      const hay = `${q.domain || ''} ${q.title || ''} ${q.explanation || ''}`.toLowerCase();
+      const links = [];
+      if (/ospf|dr\/bdr|exstart|lsa|nssa/.test(hay)) {
+        links.push({ label: '看 OSPF 七状态机图', icon: 'git-branch', action: () => openVisualLabModel('ospf_fsm') });
+        links.push({ label: '练 OSPF 华为命令', icon: 'terminal', action: () => jumpFromCliToLab('lab-ospf-area') });
+      } else if (/防火墙|usg|安全域|trust|untrust|dmz|nat\s*server/.test(hay)) {
+        links.push({ label: '看防火墙转发决策图', icon: 'shield', action: () => openVisualLabModel('fw_flow') });
+        links.push({ label: '练 USG 防火墙 CLI', icon: 'code', action: () => openHuaweiCliTemplate(5, true) });
+      } else if (/vlan|trunk|802\.1q|access|hybrid|单臂/.test(hay)) {
+        links.push({ label: '看 VLAN 802.1Q 动画', icon: 'film', action: () => openVisualLabModel('vlan') });
+        links.push({ label: '练 VLAN/Trunk CLI', icon: 'terminal', action: () => jumpFromCliToLab('lab-vlan-trunk') });
+      } else if (/https|tls|ssl|数字签名|数字证书|ca|非对称/.test(hay)) {
+        links.push({ label: '看 HTTPS/TLS 握手图', icon: 'lock', action: () => openVisualLabModel('tls_flow') });
+      } else if (/ipsec|ike|esp|ah|vpn/.test(hay)) {
+        links.push({ label: '看 IPsec 封装流程图', icon: 'shield-check', action: () => openVisualLabModel('ipsec_flow') });
+        links.push({ label: '练 IPsec VPN 靶场', icon: 'terminal', action: () => jumpFromCliToLab('lab-ipsec-vpn') });
+      } else if (/ipv6|slaac|dad|ra|rs|ndp|ospfv3/.test(hay)) {
+        links.push({ label: '看 IPv6 SLAAC 决策图', icon: 'globe', action: () => openVisualLabModel('ipv6_slaac') });
+        links.push({ label: '练 IPv6/OSPFv3 靶场', icon: 'terminal', action: () => jumpFromCliToLab('lab-ipv6-ospfv3') });
+      } else if (/wlan|capwap|fit\s*ap|ac|ssid|802\.11/.test(hay)) {
+        links.push({ label: '看 WLAN CAPWAP 图', icon: 'wifi', action: () => openVisualLabModel('capwap_flow') });
+        links.push({ label: '练 WLAN AC 靶场', icon: 'terminal', action: () => jumpFromCliToLab('lab-wlan-capwap') });
+      } else if (/bgp|as_path|local_pref|med/.test(hay)) {
+        links.push({ label: '看 BGP 选路 PK 擂台', icon: 'trophy', action: () => openVisualLabModel('bgp') });
+        links.push({ label: '练 BGP 建邻靶场', icon: 'terminal', action: () => jumpFromCliToLab('lab-bgp-import') });
+      } else if (/vrrp|mstp|stp|生成树|eth-trunk|lacp/.test(hay)) {
+        links.push({ label: '看 STP/路由动画', icon: 'film', action: () => openVisualLabModel('routing') });
+        links.push({ label: '练高可用 CLI 模板', icon: 'code', action: () => openHuaweiCliTemplate(4, true) });
+      } else if (/nat|acl|pat|easy-ip/.test(hay)) {
+        links.push({ label: '看 NAT/PAT 动画', icon: 'film', action: () => openVisualLabModel('nat') });
+        links.push({ label: '练 ACL+NAT 靶场', icon: 'terminal', action: () => jumpFromCliToLab('lab-acl-nat') });
+      } else if (/tcp|三次握手|四次挥手|滑动窗口|拥塞|慢开始/.test(hay)) {
+        links.push({ label: '看 TCP 握手/拥塞图', icon: 'film', action: () => openVisualLabModel('tcp') });
+      } else if (/dhcp|dora|中继/.test(hay)) {
+        links.push({ label: '看 DHCP 四步曲动画', icon: 'film', action: () => openVisualLabModel('dhcp') });
+      } else if (/dns|递归|迭代/.test(hay)) {
+        links.push({ label: '看 DNS 解析流程图', icon: 'film', action: () => openVisualLabModel('dns') });
+      } else if (/子网|vlsm|cidr|掩码|汇总/.test(hay)) {
+        links.push({ label: '看 VLSM 切蛋糕图', icon: 'film', action: () => openVisualLabModel('vlsm') });
+        links.push({ label: '去进制子网演练场', icon: 'calculator', action: () => { currentTab.value = 'calc'; scrollToTop(); } });
+      }
+      return links.slice(0, 3);
     }
     const waveBits = ref('01101001');
     const waveSvgPaths = computed(() => {
@@ -8868,6 +9037,9 @@ const app = createApp({
       huaweiCliSubTab, huaweiCliActiveIdx, huaweiCliClozeMode, huaweiCliClozeAnswers, huaweiCliClozeChecked,
       huaweiCliViews, huaweiCliTemplates, huaweiCliDisplayCmds,
       checkHuaweiCliCloze, resetHuaweiCliCloze, isHuaweiCliBlankCorrect, jumpFromCliToLab,
+      showBeginnerRoadmap, todayMicroFlowDone, todayMicroFlowPick, todayMicroSteps, todayMicroDoneCount,
+      openVisualLabModel, openHuaweiCliTemplate, startTodayMicroStep, startNextTodayMicroStep,
+      beginnerRoadmapStages, getQuestionLearningLinks,
       visualQuiz, visualQuizStreak, startVisualQuiz, answerVisualQuiz, secDeployPicks, secDeployResult, checkSecDeploy,
       t568bWires, t568bOrder, t568bResult, pickWire, resetT568b, scrollToTop, isClickSpeakEnabled, toggleClickSpeak, speechRate, toggleSpeechRate, isSpeakFullName, toggleSpeakFullName, lastSpokenInfo, isSpeakBarCollapsed, toggleSpeakBarCollapsed,
       vocabBook, vocabQuizMode, showVocabModal, vocabQuizCard, vocabQuizStreak, isInVocabBook, toggleVocabBook, removeVocabItem, seedDefaultVocab, openVocabQuiz, nextVocabQuizCard, answerVocabQuiz,
