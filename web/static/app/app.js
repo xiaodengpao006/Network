@@ -1298,7 +1298,7 @@ const app = createApp({
       { tab: 'sec-crypto', track: 'security', icon: 'lock', title: '密码学与编码演练台', desc: 'RSA 手算推导 · 凯撒/Base64/SHA-256/雪崩' },
       { tab: 'lab', track: 'network', icon: 'terminal', title: '华为 VRP 实操实验台', desc: '模拟交换机/路由器 CLI · 检查点评分' },
       { tab: 'calc', track: 'network', icon: 'calculator', title: '进制与子网演练场', desc: 'VLSM掩码计算 · 算术教练 · 公式闯关 · 随机自测' },
-      { tab: 'visual-lab', track: 'shared', icon: 'film', title: '协议可视化实验室', desc: '17大核心模型 · 封装/握手/VLAN/NAT/STP', badge: '动画' },
+      { tab: 'visual-lab', track: 'shared', icon: 'film', title: '协议可视化实验室', desc: '23大核心模型 · 封装/OSPF/防火墙/TLS/IPsec/IPv6', badge: '动画' },
       { tab: 'english', track: 'shared', icon: 'globe', title: '71~75 专业英语词库', desc: '历年最后5道大题完形填空 · 考点术语' }
     ];
     const visibleLabTools = computed(() => {
@@ -1880,7 +1880,13 @@ const app = createApp({
       {k:'dhcp', g:'app', l:'DHCP四步曲'},
       {k:'dns', g:'app', l:'DNS递归/迭代'},
       {k:'nat', g:'app', l:'NAT/PAT'},
-      {k:'games', g:'app', l:'动手配对'}
+      {k:'games', g:'app', l:'动手配对'},
+      {k:'ospf_fsm', g:'flow', l:'OSPF七状态机'},
+      {k:'fw_flow', g:'flow', l:'防火墙转发决策'},
+      {k:'tls_flow', g:'flow', l:'HTTPS/TLS握手'},
+      {k:'ipsec_flow', g:'flow', l:'IPsec VPN封装'},
+      {k:'ipv6_slaac', g:'flow', l:'IPv6 SLAAC与M/O'},
+      {k:'capwap_flow', g:'flow', l:'WLAN CAPWAP上线'}
     ];
     const filteredVisualLabModels = computed(() => {
       if (visualLabGroup.value === 'all') return visualLabModels;
@@ -1962,9 +1968,186 @@ const app = createApp({
         else if (visualLabTab.value === 'bgp') bgpStep.value = bgpStep.value >= 7 ? 1 : bgpStep.value + 1;
         else if (visualLabTab.value === 'congestion') congNextRound('ok');
         else if (visualLabTab.value === 'routing') stpStep.value = (stpStep.value + 1) % 4;
+        else if (visualLabTab.value === 'ospf_fsm') ospfFsmStep.value = (ospfFsmStep.value + 1) % 7;
+        else if (visualLabTab.value === 'fw_flow') fwFlowStep.value = (fwFlowStep.value + 1) % 6;
+        else if (visualLabTab.value === 'tls_flow') tlsFlowStep.value = (tlsFlowStep.value + 1) % 5;
+        else if (visualLabTab.value === 'ipsec_flow') ipsecStep.value = (ipsecStep.value + 1) % 3;
+        else if (visualLabTab.value === 'ipv6_slaac') ipv6FlowStep.value = (ipv6FlowStep.value + 1) % 5;
+        else if (visualLabTab.value === 'capwap_flow') capwapStep.value = (capwapStep.value + 1) % 7;
         else stopVisualAutoPlay();
       }, 1600);
     }
+
+    // 18~23 新增 6 大高频知识流程图模型（OSPF状态机 / 防火墙转发 / TLS握手 / IPsec / IPv6 SLAAC / WLAN CAPWAP）
+    const ospfFsmStep = ref(0);
+    const ospfFsmStates = [
+      { code: 'Down', label: '1. Down（初始关闭）', pkt: '尚未收到任何 Hello 报文', desc: '接口刚启用 OSPF，尚未收到邻居发来的 Hello 报文，向组播地址 224.0.0.5 发送首个 Hello。', trap: '卡在 Down：检查接口是否 UP、network 宣告网段/反掩码是否正确、是否误配 silent-interface。' },
+      { code: 'Init', label: '2. Init（单向发现）', pkt: '收到对方 Hello（但 Neighbor 字段尚无自己 Router-ID）', desc: '已收到对端 Hello，知道对方存在，但对方还未确认收到自己的 Hello（单向通信状态）。', trap: '卡在 Init（高频排错）：单向链路故障、ACL 拦截协议号 89、认证密码或认证类型不一致、Hello/Dead 时间不匹配。' },
+      { code: '2-Way', label: '3. 2-Way（双向邻居 + DR/BDR 选举）', pkt: '收到含自己 Router-ID 的 Hello 报文', desc: '双方建立正式邻居关系（Neighbor）！在广播/NBMA 网络中此时选举 DR/BDR（先比优先级 0~255，0 不参选；再比 Router-ID 大者胜，非抢占）。', trap: '卡在 2-Way：在广播网中，两个 DROther 之间永久停留在 2-Way 是【完全正常】的！无需建立邻接。' },
+      { code: 'ExStart', label: '4. ExStart（准启动 + 主从选举）', pkt: '交互空 DD 报文（I=1, M=1, MS=1）', desc: '协商 DD 报文初始序列号并选举主从关系（Master/Slave）：Router-ID 较大的一方成为 Master，主导后续 DD 序号递增。', trap: '卡在 ExStart（下午案例必考）：两端接口 MTU 不一致（华为默认不开启 MTU 检查，若配置 ospf mtu-enable 且两端不相等必卡此态）或 Router-ID 冲突。' },
+      { code: 'Exchange', label: '5. Exchange（目录交换）', pkt: '互发携带 LSA 头摘要的 DD 报文', desc: '双方交换 LSDB 目录摘要（仅 LSA 头部，非完整 LSA），通过对比目录找出本地缺失或更旧的 LSA 列表。', trap: '卡在 Exchange：同样常由 MTU 不匹配或 DD 报文分片丢失引起。' },
+      { code: 'Loading', label: '6. Loading（请求与同步）', pkt: 'LSR 请求 → LSU 更新 → LSAck 确认', desc: '向邻居发送 LSR 请求缺失的完整 LSA，对端回复 LSU 携带详细链路状态，收到后回 LSAck 可靠确认。', trap: '卡在 Loading：LSU 报文过大被中间设备丢弃、内存不足或 LSA 校验和异常。' },
+      { code: 'Full', label: '7. Full（完全邻接 · 收敛完成）', pkt: 'LSDB 完全一致，运行 SPF 算法算路', desc: '双方 LSDB 同步完毕，建立正式邻接关系（Adjacency），各自运行 Dijkstra SPF 算法计算无环最短路径并写入路由表！', trap: '考试结论：广播网中 DR/BDR 与所有路由器均达 Full；DROther 与 DROther 停留在 2-Way。' }
+    ];
+
+    const fwFlowScenario = ref('outbound');
+    const fwFlowStep = ref(0);
+    const fwFlowSteps = computed(() => {
+      if (fwFlowScenario.value === 'inbound_dmz') {
+        return [
+          { title: '1. 收到公网首包', tag: 'Untrust → DMZ', detail: '外部客户端访问公网映射地址 202.100.1.10:80（目标为内网 DMZ Web 服务器 172.16.1.10:80）。', highlight: '首包进入防火墙，先查现有会话表。' },
+          { title: '2. 查会话表（未命中）', tag: 'Session Miss', detail: '首包尚未建立会话，必须走完整安全检查流程（若是后续回包命中会话表，则直接快速转发，不再重查安全策略）。', highlight: '状态检测防火墙核心：首包严查，后续包直通。' },
+          { title: '3. 目的 NAT（NAT Server）转换', tag: 'Server-Map 命中', detail: '命中预先配置的 nat server 规则，将目的 IP 从公网 202.100.1.10 转换为私网 172.16.1.10！', highlight: '考场高频坑：华为防火墙中，NAT Server 目的地址转换发生在【查路由之前】，因此安全策略的目的地址应写转换后的私网地址或 DMZ 区域！' },
+          { title: '4. 查路由确定出接口与安全区域', tag: 'Zone: Untrust → DMZ', detail: '按转换后的目的 IP 172.16.1.10 查路由表，确定出接口属于 DMZ 区域（优先级 50），入接口为 Untrust（优先级 5）。', highlight: '方向判定：Untrust(5) → DMZ(50) 为入方向（Inbound）。' },
+          { title: '5. 匹配安全策略（Security Policy）', tag: 'Action: Permit', detail: '匹配规则：source-zone untrust → destination-zone dmz → destination-address 172.16.1.10 → service http → action permit。', highlight: '默认策略 default-action 为 deny，不放行则首包直接丢弃！' },
+          { title: '6. 建立会话表并转发至 DMZ', tag: 'Session Created', detail: '防火墙写入五元组会话表项，并将报文转发至 DMZ 服务器；服务器回包自动命中会话表原路返回。', highlight: '记住华为 USG 顺序：NAT Server → 查路由定区域 → 安全策略 → 源 NAT → 建会话。' }
+        ];
+      }
+      if (fwFlowScenario.value === 'local_ping') {
+        return [
+          { title: '1. 内网主机 Ping 防火墙接口', tag: 'Trust → Local', detail: '内网 PC（192.168.10.10）向防火墙 Trust 接口（192.168.10.1）发起 ICMP Echo Request。', highlight: '目的地址是防火墙自身接口 IP！' },
+          { title: '2. 查会话表（未命中）', tag: 'Session Miss', detail: '首包无会话记录，进入首包控制面检查流程。', highlight: '首包必经安全策略与接口服务管理检查。' },
+          { title: '3. 查路由确定目的区域为 Local', tag: 'Zone: Trust → Local', detail: '目的 IP 属于防火墙本机直连地址，因此目的安全区域判定为 Local（最高优先级 100）！', highlight: '高频必考：任何访问防火墙自身的流量（Ping/SSH/Web网管/OSPF），目的区域都是 Local！' },
+          { title: '4. 检查接口 service-manage 开关', tag: 'service-manage ping permit', detail: '华为 USG6000 接口默认禁止 Ping/SSH/HTTP，必须在对应接口下开启 service-manage ping permit。', highlight: '只配安全策略不开 service-manage 依然 Ping 不通！' },
+          { title: '5. 匹配 Trust → Local 安全策略', tag: 'Action: Permit', detail: '匹配 source-zone trust → destination-zone local → service icmp → action permit。', highlight: '缺一不可：接口 service-manage + Trust→Local 安全策略同时放行。' },
+          { title: '6. 防火墙回复 ICMP Echo Reply', tag: 'Session Created', detail: '建立会话表，防火墙本机构造 ICMP 回包返回内网 PC，测试连通成功。', highlight: '排错口诀：Ping 不通防火墙，一查 service-manage，二查 Local 安全策略！' }
+        ];
+      }
+      return [
+        { title: '1. 收到内网访问公网首包', tag: 'Trust → Untrust', detail: '内网 PC（192.168.10.10:52001）访问公网网站（114.114.114.114:443）。', highlight: '首包进入防火墙 Trust 区域接口。' },
+        { title: '2. 查会话表（未命中）', tag: 'Session Miss', detail: '状态检测防火墙先查五元组会话表，首包未命中，转入慢速首包检查流程。', highlight: '后续同连接数据包（含公网回包）命中会话表后直接硬件快转！' },
+        { title: '3. 查路由确定出接口与安全区域', tag: 'Zone: Trust → Untrust', detail: '查默认路由指向公网出口，确定入区域 Trust（优先级 85）→ 出区域 Untrust（优先级 5）。', highlight: '高优先级 → 低优先级为出方向（Outbound）。' },
+        { title: '4. 匹配安全策略（Security Policy）', tag: 'Action: Permit', detail: '匹配规则：source-zone trust → destination-zone untrust → source-address 192.168.10.0/24 → action permit。', highlight: '安全策略匹配在【源 NAT 之前】，因此源地址应写转换前的内网私网网段！' },
+        { title: '5. 执行源 NAT（Easy-IP / 地址池）', tag: 'PAT 源地址转换', detail: '命中 nat-policy（trust → untrust），将私网源 IP 192.168.10.10:52001 转换为公网出口 IP 202.100.1.2:10245。', highlight: '若未配置源 NAT，私网报文发到公网后将无法路由回包！' },
+        { title: '6. 建立会话表并转发至公网', tag: 'Session Created', detail: '同时记录转换前后的五元组会话表，将报文发出；公网回包到达时自动反向还原目的 IP 并直通放行。', highlight: '华为 USG 黄金顺序：查路由定区域 → 安全策略(匹配私网IP) → 源 NAT → 建会话转发。' }
+      ];
+    });
+
+    const tlsFlowStep = ref(0);
+    const tlsFlowSteps = [
+      { phase: '1. ClientHello', dir: '客户端 → 服务器', crypto: '明文协商', detail: '客户端发送支持的 TLS 版本（如 TLS 1.2/1.3）、加密套件列表及客户端随机数 Random_C。', keyPoint: '此时尚未加密，仅协商双方共同支持的密码算法组合。' },
+      { phase: '2. ServerHello + 数字证书', dir: '服务器 → 客户端', crypto: 'CA 私钥签名', detail: '服务器选定加密套件，发送服务器随机数 Random_S 及由权威 CA 签发的数字证书（内含服务器公钥 + CA 数字签名）。', keyPoint: '防中间人冒充：证书绑定了“域名 ↔ 服务器公钥”，由 CA 用私钥对证书摘要签名。' },
+      { phase: '3. 客户端验证证书真伪', dir: '客户端本地验签', crypto: 'CA 公钥验签 + 哈希比对', detail: '浏览器用内置的受信任 CA 公钥解密证书签名得到摘要 H1，同时对证书明文重新计算哈希 H2，若 H1 == H2 且域名/有效期匹配则证书可信！', keyPoint: '高频必考：数字签名 = 【私钥签名，公钥验签】，保证完整性与抗抵赖性！' },
+      { phase: '4. 密钥交换（协商会话密钥）', dir: '客户端 ↔ 服务器', crypto: '非对称加密 / ECDHE', detail: '客户端生成预主密钥 Pre-Master Secret，用【服务器公钥】加密发送（或双方通过 ECDHE 协商），服务器用【服务器私钥】解密，双方结合 Random_C + Random_S 导出相同的对称会话密钥。', keyPoint: '高频必考：加密传输密钥 = 【公钥加密，私钥解密】，解决对称密钥分发难题！' },
+      { phase: '5. 对称加密安全通信', dir: '客户端 ⇄ 服务器', crypto: 'AES-GCM 对称加密 + MAC', detail: '握手结束（Finished），后续全部 HTTP 业务数据使用刚协商好的对称会话密钥（如 AES-256-GCM）进行高速加密传输与完整性校验。', keyPoint: '核心原则：非对称加密只用于握手传密钥（慢），对称加密用于实际业务传数据（快）！' }
+    ];
+
+    const ipsecProto = ref('esp');
+    const ipsecMode = ref('tunnel');
+    const ipsecStep = ref(0);
+    const ipsecFlowStages = [
+      { stage: '阶段 1：IKE Phase 1（建立 ISAKMP SA）', port: 'UDP 500（NAT-T 为 UDP 4500）', desc: '两端 VPN 网关通过主模式（6包）或野蛮模式（3包）完成身份认证（预共享密钥 PSK / 数字证书）并协商出一个安全的加密控制通道（IKE SA），保护阶段 2 的协商过程。' },
+      { stage: '阶段 2：IKE Phase 2（快速模式协商 IPsec SA）', port: '在 IKE SA 加密保护下进行', desc: '通过 3 个报文协商保护实际业务数据的单向 IPsec SA（安全联盟）：确定安全协议（AH 或 ESP）、封装模式（传输或隧道）、加密算法（AES）与认证算法（SHA-256）。' },
+      { stage: '阶段 3：IPsec 数据面封装与加密转发', port: 'ESP 协议号 50 / AH 协议号 51', desc: '命中 ACL 感兴趣流的业务报文按协商好的 IPsec SA 进行封装加密后发往对端网关，对端解封装还原原始 IP 包转发至内网。' }
+    ];
+    const ipsecPacketDiagram = computed(() => {
+      const isEsp = ipsecProto.value === 'esp';
+      const isTunnel = ipsecMode.value === 'tunnel';
+      if (isEsp && isTunnel) {
+        return {
+          title: 'ESP 隧道模式（站点到站点 VPN 最常用！）',
+          blocks: [
+            { label: '新 IP 头（公网网关IP）', cls: 'bg-sky-500/20 border-sky-400 text-sky-200', scope: '公网路由' },
+            { label: 'ESP 头 (SPI/Seq)', cls: 'bg-indigo-500/25 border-indigo-400 text-indigo-200', scope: '认证范围' },
+            { label: '原 IP 头 + TCP/UDP + 业务数据', cls: 'bg-emerald-500/25 border-emerald-400 text-emerald-200', scope: '加密 + 认证' },
+            { label: 'ESP 尾', cls: 'bg-emerald-500/20 border-emerald-400 text-emerald-200', scope: '加密 + 认证' },
+            { label: 'ESP 认证尾(ICV)', cls: 'bg-amber-500/25 border-amber-400 text-amber-200', scope: '校验摘要' }
+          ],
+          enc: '原 IP 头 + 负载 + ESP 尾（隐藏内网真实 IP！）',
+          auth: 'ESP 头 + 原 IP 头 + 负载 + ESP 尾（不含新 IP 头）',
+          nat: '支持 NAT 穿越（NAT-T，外层加 UDP 4500 封装）'
+        };
+      }
+      if (isEsp && !isTunnel) {
+        return {
+          title: 'ESP 传输模式（端到端主机通信）',
+          blocks: [
+            { label: '原 IP 头', cls: 'bg-sky-500/20 border-sky-400 text-sky-200', scope: '明文路由' },
+            { label: 'ESP 头 (SPI/Seq)', cls: 'bg-indigo-500/25 border-indigo-400 text-indigo-200', scope: '认证范围' },
+            { label: 'TCP/UDP + 业务数据', cls: 'bg-emerald-500/25 border-emerald-400 text-emerald-200', scope: '加密 + 认证' },
+            { label: 'ESP 尾', cls: 'bg-emerald-500/20 border-emerald-400 text-emerald-200', scope: '加密 + 认证' },
+            { label: 'ESP 认证尾(ICV)', cls: 'bg-amber-500/25 border-amber-400 text-amber-200', scope: '校验摘要' }
+          ],
+          enc: '仅加密传输层负载（TCP/UDP + 数据）+ ESP 尾，不隐藏原 IP 头',
+          auth: 'ESP 头 + 负载 + ESP 尾（不含原 IP 头）',
+          nat: '支持 NAT 穿越（UDP 4500）'
+        };
+      }
+      if (!isEsp && isTunnel) {
+        return {
+          title: 'AH 隧道模式（只认证防篡改，不加密！）',
+          blocks: [
+            { label: '新 IP 头', cls: 'bg-amber-500/25 border-amber-400 text-amber-200', scope: '纳入认证' },
+            { label: 'AH 头 (ICV摘要)', cls: 'bg-indigo-500/25 border-indigo-400 text-indigo-200', scope: '认证范围' },
+            { label: '原 IP 头 + TCP/UDP + 明文数据', cls: 'bg-rose-500/20 border-rose-400 text-rose-200', scope: '明文传输·仅认证' }
+          ],
+          enc: '无加密！AH 协议仅提供数据源认证、完整性与抗重放，不提供机密性',
+          auth: '整个报文（含新 IP 头中不变字段 + AH 头 + 原 IP 头 + 负载）',
+          nat: '不支持 NAT！因为 NAT 修改外层 IP 头会破坏 AH 完整性校验'
+        };
+      }
+      return {
+        title: 'AH 传输模式（端到端纯认证，不加密）',
+        blocks: [
+          { label: '原 IP 头', cls: 'bg-amber-500/25 border-amber-400 text-amber-200', scope: '纳入认证' },
+          { label: 'AH 头 (ICV摘要)', cls: 'bg-indigo-500/25 border-indigo-400 text-indigo-200', scope: '认证范围' },
+          { label: 'TCP/UDP + 明文数据', cls: 'bg-rose-500/20 border-rose-400 text-rose-200', scope: '明文传输·仅认证' }
+        ],
+        enc: '无加密！业务数据明文传输',
+        auth: '原 IP 头（不变字段）+ AH 头 + 传输层数据',
+        nat: '不支持 NAT！修改原 IP 头即导致 AH 校验失败丢包'
+      };
+    });
+
+    const ipv6FlagM = ref(0);
+    const ipv6FlagO = ref(0);
+    const ipv6FlowStep = ref(0);
+    const ipv6FlowSteps = [
+      { title: '1. 生成链路本地地址（Link-Local）', pkt: 'FE80::/10 + EUI-64（或随机接口ID）', desc: '主机网卡启动后立即自动生成 FE80:: 开头的链路本地地址（EUI-64：在 48 位 MAC 中间插入 FFFE，并将第 7 位 U/L 比特取反），此时状态为 Tentative（试验态）。' },
+      { title: '2. DAD 重复地址检测', pkt: '发送 NS（ICMPv6 Type 135）→ 等待 NA（Type 136）', desc: '主机以源地址 :: 向自己的被请求节点组播地址（FF02::1:FFxx:xxxx）发送 NS 报文。若无人回复 NA，则确认地址唯一，链路本地地址正式生效！' },
+      { title: '3. 发送路由器请求（RS）', pkt: 'RS（ICMPv6 Type 133）→ FF02::2（所有路由器组播）', desc: '主机主动向链路内所有 IPv6 路由器组播发送 RS 报文，询问当前网段的 IPv6 前缀与网关信息。' },
+      { title: '4. 接收路由器通告（RA）并检查 M / O 标志位', pkt: 'RA（ICMPv6 Type 134）携带 64 位前缀 + M/O 标志', desc: '网关路由器回复 RA 报文，通告 64 位网络前缀（如 2001:DB8:10::/64）、默认网关（路由器 FE80:: 地址）以及关键的 M 标志和 O 标志。' },
+      { title: '5. 按 M / O 标志位决策最终地址与 DNS 获取方式', pkt: 'M=0/1 与 O=0/1 决定 SLAAC vs DHCPv6', desc: '主机严格按 RA 报文中的 M（Managed）与 O（Other）标志位执行对应分支，生成全球单播地址并再做一次 DAD 检测即可上网。' }
+    ];
+    const ipv6DecisionSummary = computed(() => {
+      if (ipv6FlagM.value === 1) {
+        return {
+          mode: '有状态 DHCPv6（Stateful DHCPv6）',
+          badge: 'M = 1（无论 O 为 0 或 1）',
+          ipFrom: '由 DHCPv6 服务器集中分配 IPv6 地址（并记录租约）',
+          otherFrom: '由 DHCPv6 服务器同步下发 DNS / 域名等其他参数',
+          note: '默认网关依然来自 RA 报文的源链路本地地址！DHCPv6 本身不下发默认网关。'
+        };
+      }
+      if (ipv6FlagO.value === 1) {
+        return {
+          mode: '无状态 DHCPv6（SLAAC + Stateless DHCPv6）',
+          badge: 'M = 0, O = 1',
+          ipFrom: '由 RA 64 位前缀 + 本地接口 ID 通过 SLAAC 自动拼出 IPv6 地址',
+          otherFrom: '向 DHCPv6 服务器仅请求 DNS 服务器地址等其他配置参数',
+          note: '企业园区最常用组合：既免去了维护地址租约的负担，又能稳定下发内网 DNS！'
+        };
+      }
+      return {
+        mode: '纯无状态自动配置（Pure SLAAC）',
+        badge: 'M = 0, O = 0（默认）',
+        ipFrom: '完全由 RA 64 位前缀 + EUI-64/随机接口 ID 自动生成全球单播地址',
+        otherFrom: '不联系 DHCPv6 服务器（DNS 可通过 RA 中的 RDNSS 选项下发）',
+        note: '零配置即插即用，完全不依赖 DHCPv6 服务器。'
+      };
+    });
+
+    const capwapForwardMode = ref('direct');
+    const capwapStep = ref(0);
+    const capwapStages = [
+      { stage: '1. AP 获取 IP 与 AC 地址', proto: 'DHCP + Option 43', desc: 'Fit AP 上电后通过管理 VLAN 发送 DHCP 请求，获取自身 IP 地址；若 AP 与 AC 跨三层网段，DHCP 服务器通过 Option 43 告知 AP 无线控制器 AC 的 IP 地址。' },
+      { stage: '2. Discovery（发现 AC）', proto: 'UDP 5246（CAPWAP 控制端口）', desc: 'AP 发送 Discovery Request 报文（同网段广播 / 跨网段单播给 Option 43 指定的 AC），AC 回复 Discovery Response。' },
+      { stage: '3. Join（建立 CAPWAP 控制隧道）', proto: 'UDP 5246 + DTLS（可选加密）', desc: 'AP 向选定的 AC 发起 Join Request，AC 校验 AP 的 MAC/SN 认证（白名单/不认证）并检查 License 额度，通过后建立 CAPWAP 控制隧道。' },
+      { stage: '4. Image Data（版本检查与升级）', proto: 'CAPWAP 控制隧道', desc: 'AC 比对 AP 当前软件版本与期望版本，若不一致则自动向 AP 推送最新固件并触发 AP 重启升级。' },
+      { stage: '5. Configure（下发业务配置）', proto: 'CAPWAP 控制隧道', desc: 'AC 将提前规划好的 SSID、射频信道/功率、安全模板（WPA2/WPA3）、业务 VLAN 与转发模式全部下发给 AP。' },
+      { stage: '6. Data Check（建立 CAPWAP 数据隧道）', proto: 'UDP 5247（CAPWAP 数据端口）', desc: '双方建立 UDP 5247 数据隧道并开启 Keepalive 保活探测（同时控制隧道使用 Echo 报文保活）。' },
+      { stage: '7. Run（正常上线提供 Wi-Fi 服务）', proto: '管理面 UDP 5246 / 数据面按转发模式分流', desc: 'AP 状态变为 normal，向外发射无线 SSID 信号！此后无线用户的业务数据按「直接转发」或「隧道转发」路径转发。' }
+    ];
     const waveBits = ref('01101001');
     const waveSvgPaths = computed(() => {
       const clean = (waveBits.value || '01101001').replace(/[^01]/g, '').slice(0, 10) || '0';
@@ -8502,6 +8685,12 @@ const app = createApp({
       stpStep, stpPrios, stpComputed, ospfStep, ospfStates, vlanStep, natStep, csmacdStep, csmacdRetry,
       vlsmHostsInput, vlsmSlices, congCwnd, congSsthresh, congLog, congNextRound, congReset, congSvgPoints, dhcpStep, dhcpRelayMode, dnsStep,
       bgpA, bgpB, bgpStep, bgpPkResult, bgpRandom,
+      ospfFsmStep, ospfFsmStates,
+      fwFlowScenario, fwFlowStep, fwFlowSteps,
+      tlsFlowStep, tlsFlowSteps,
+      ipsecProto, ipsecMode, ipsecStep, ipsecFlowStages, ipsecPacketDiagram,
+      ipv6FlagM, ipv6FlagO, ipv6FlowStep, ipv6FlowSteps, ipv6DecisionSummary,
+      capwapForwardMode, capwapStep, capwapStages,
       visualQuiz, visualQuizStreak, startVisualQuiz, answerVisualQuiz, secDeployPicks, secDeployResult, checkSecDeploy,
       t568bWires, t568bOrder, t568bResult, pickWire, resetT568b, scrollToTop, isClickSpeakEnabled, toggleClickSpeak, speechRate, toggleSpeechRate, isSpeakFullName, toggleSpeakFullName, lastSpokenInfo, isSpeakBarCollapsed, toggleSpeakBarCollapsed,
       vocabBook, vocabQuizMode, showVocabModal, vocabQuizCard, vocabQuizStreak, isInVocabBook, toggleVocabBook, removeVocabItem, seedDefaultVocab, openVocabQuiz, nextVocabQuizCard, answerVocabQuiz,
