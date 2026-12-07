@@ -147,10 +147,13 @@ func (h *ExamHandler) takePaper(ctx context.Context, userID int64, paperID strin
 }
 
 // restorePaper 交卷失败时把试卷放回原存储层，允许用户重试。
-func (h *ExamHandler) restorePaper(ctx context.Context, userID int64, p issuedPaper, fromSession bool) {
+// 使用独立超时上下文，避免因客户端断连导致 c.Request.Context() 已取消而恢复失败丢卷。
+func (h *ExamHandler) restorePaper(_ context.Context, userID int64, p issuedPaper, fromSession bool) {
 	if fromSession {
 		if ss, ok := h.sessionSvc(); ok {
-			_ = ss.RestoreExamSession(ctx, userID, p.id)
+			restoreCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			defer cancel()
+			_ = ss.RestoreExamSession(restoreCtx, userID, p.id)
 			return
 		}
 	}
@@ -265,7 +268,7 @@ func (h *ExamHandler) SubmitExam(c *gin.Context) {
 	}
 	req.Answers = safeAnswers
 	req.QuestionIDs = paper.ids
-	if strings.TrimSpace(req.Subject) == "" && paper.subject != "" {
+	if paper.subject != "" {
 		req.Subject = paper.subject
 	}
 

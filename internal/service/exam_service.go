@@ -226,7 +226,7 @@ func (s *DefaultExamService) SubmitExam(ctx context.Context, userID int64, req m
 		}
 		// 未作答的题仍计入错题本与 SRS，但不写答题流水，避免交白卷拉低正确率并刷出“今日已学习”假打卡
 		if isAnswered {
-			if supportsBatchWrite {
+			if supportsBatchWrite || supportsAtomicWrite {
 				pendingLogs = append(pendingLogs, answerLog)
 			} else if err := s.quizRepo.LogAnswer(ctx, answerLog); err != nil {
 				return nil, fmt.Errorf("记录模考答题流水失败: %w", err)

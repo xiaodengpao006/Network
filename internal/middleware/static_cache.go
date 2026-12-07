@@ -381,12 +381,12 @@ func (j *CachedCatalogJSON) Serve(c *gin.Context, currentVersion uint64, loader 
 	gz := precompressBestGzip(raw, "application/json")
 
 	j.mu.Lock()
-	if currentVersion > j.version || (currentVersion == j.version && j.raw == nil) {
+	if j.raw == nil || currentVersion > j.version {
 		j.version = currentVersion
 		j.raw = raw
 		j.gzipped = gz
 		j.etag = etag
-	} else {
+	} else if j.raw != nil {
 		raw, gz, etag = j.raw, j.gzipped, j.etag
 	}
 	j.mu.Unlock()

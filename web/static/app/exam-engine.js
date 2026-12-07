@@ -330,16 +330,37 @@
     });
 
     function startMorningExamTimer() {
+      if (paperExamState.timerInterval) {
+        clearInterval(paperExamState.timerInterval);
+        paperExamState.timerInterval = null;
+      }
+      paperExamTick = null;
       morningExamTick = startDeadlineTimer(examState, persistMorningExamDraft, () => submitExam());
     }
 
     function startPaperExamTimer() {
+      if (examState.timerInterval) {
+        clearInterval(examState.timerInterval);
+        examState.timerInterval = null;
+      }
+      morningExamTick = null;
       paperExamTick = startDeadlineTimer(paperExamState, persistPaperExamDraft, () => submitAfternoonPaper());
     }
 
     function resetExamToLobby() {
-      if (examState.timerInterval) clearInterval(examState.timerInterval);
-      if (paperExamState.timerInterval) clearInterval(paperExamState.timerInterval);
+      if (examState.timerInterval) {
+        clearInterval(examState.timerInterval);
+        examState.timerInterval = null;
+      }
+      if (paperExamState.timerInterval) {
+        clearInterval(paperExamState.timerInterval);
+        paperExamState.timerInterval = null;
+      }
+      morningExamTick = null;
+      paperExamTick = null;
+      if (typeof deps.onResetExam === 'function') {
+        deps.onResetExam();
+      }
       examState.isStarted = false;
       examState.isSubmitted = false;
       paperExamState.isStarted = false;

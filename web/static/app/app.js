@@ -4522,7 +4522,23 @@ const app = createApp({
       try { stopDiagnosis(); } catch (e) {}
       try { stopWeaknessQuiz(); } catch (e) {}
       if (autoNextTimer) { clearTimeout(autoNextTimer); autoNextTimer = null; }
+      if (lightStatsTimer) { clearTimeout(lightStatsTimer); lightStatsTimer = null; }
+      loadQuestionsSeq++;
+      cancelOfficialSubmitConfirm();
       clearPendingKVStates();
+      Object.keys(essayGradeResults).forEach(k => delete essayGradeResults[k]);
+      Object.keys(essayGrading).forEach(k => delete essayGrading[k]);
+      Object.keys(subQChecked).forEach(k => delete subQChecked[k]);
+      Object.keys(subQCheckResults).forEach(k => delete subQCheckResults[k]);
+      Object.keys(subQChecking).forEach(k => delete subQChecking[k]);
+      Object.keys(paperResultExpanded).forEach(k => delete paperResultExpanded[k]);
+      if (accuracyChartInstance) { try { accuracyChartInstance.destroy(); } catch (e) {} accuracyChartInstance = null; }
+      if (examTrendChartInstance) { try { examTrendChartInstance.destroy(); } catch (e) {} examTrendChartInstance = null; }
+      if (examRadarChartInstance) { try { examRadarChartInstance.destroy(); } catch (e) {} examRadarChartInstance = null; }
+      authMode.value = 'login';
+      loginForm.username = '';
+      loginForm.password = '';
+      loginError.value = '';
       cloudPaperExamDraftCache = null;
       activeNavDropdown.value = null;
       showPracticeNotePanel.value = false;
@@ -5050,14 +5066,19 @@ const app = createApp({
       }
     }
 
+    let suppressCaseDraftWatch = false;
     function restoreCaseDraft(id) {
+      suppressCaseDraftWatch = true;
       Object.keys(caseAnswers).forEach(k => delete caseAnswers[k]);
       Object.keys(subQChecked).forEach(k => delete subQChecked[k]);
       Object.keys(subQCheckResults).forEach(k => delete subQCheckResults[k]);
       Object.keys(subQChecking).forEach(k => delete subQChecking[k]);
       Object.keys(essayGradeResults).forEach(k => delete essayGradeResults[k]);
       Object.keys(essayGrading).forEach(k => delete essayGrading[k]);
-      if (!id) return;
+      if (!id) {
+        nextTick(() => { suppressCaseDraftWatch = false; });
+        return;
+      }
       try {
         const raw = localStorage.getItem(scopedKey('rk_case_draft_' + id));
         if (raw) {
@@ -5068,6 +5089,7 @@ const app = createApp({
           }
         }
       } catch (e) {}
+      nextTick(() => { suppressCaseDraftWatch = false; });
     }
 
     async function toggleSubQCheck(subIdx, forceRecheck = false) {
@@ -5169,6 +5191,7 @@ const app = createApp({
 
     function resetCaseAnswers() {
       if (confirm('确认清空当前案例的所有已填答案并重新作答？')) {
+        suppressCaseDraftWatch = true;
         Object.keys(caseAnswers).forEach(k => delete caseAnswers[k]);
         Object.keys(subQChecked).forEach(k => delete subQChecked[k]);
         Object.keys(subQCheckResults).forEach(k => delete subQCheckResults[k]);
@@ -5179,6 +5202,7 @@ const app = createApp({
           localStorage.removeItem(scopedKey('rk_case_draft_' + activeCase.value.id));
           deleteCloudKVState('case_draft:' + activeCase.value.id);
         }
+        nextTick(() => { suppressCaseDraftWatch = false; });
       }
     }
 
@@ -6909,7 +6933,8 @@ const app = createApp({
       setCloudPaperExamDraftCache: (v) => { cloudPaperExamDraftCache = v; },
       pushUserKVState, deleteCloudKVState, loadAfternoonPaperSets, prepareQuestionOptions,
       playMechanicalClick, fireConfetti, renderExamRadarChart,
-      loadWrongBook, loadSRSList, loadDashboard, markDailyLabDone, resetCaseTimer, scrollToTop, showToast
+      loadWrongBook, loadSRSList, loadDashboard, markDailyLabDone, resetCaseTimer, scrollToTop, showToast,
+      onResetExam: () => cancelOfficialSubmitConfirm()
     });
     getExamFlushDraftFn = getExamFlushDraft;
     // 错题本、错题重练与交互式 SRS
@@ -7253,7 +7278,7 @@ const app = createApp({
 
     // 剪贴板图片粘贴上传 (Ctrl+V)
     async function handlePasteImage(event) {
-      const items = (event.clipboardData || event.originalEvent.clipboardData).items;
+      const items = (event && event.clipboardData && event.clipboardData.items) || [];
       for (let item of items) {
         if (item.type.indexOf('image') !== -1) {
           const file = item.getAsFile();
@@ -8073,20 +8098,21 @@ const app = createApp({
     });
 
     watch(caseAnswers, (val) => {
-      if (activeCase.value && activeCase.value.id && !isKVSyncSuppressed()) {
+      if (activeCase.value && activeCase.value.id && !suppressCaseDraftWatch && !isKVSyncSuppressed()) {
         const cid = activeCase.value.id;
         const hasVal = Object.keys(val).length > 0;
         const now = Date.now();
-        const wrapped = wrapTimedKV(JSON.parse(JSON.stringify(val)), now);
         try {
           if (hasVal) {
+            const wrapped = wrapTimedKV(JSON.parse(JSON.stringify(val)), now);
             localStorage.setItem(scopedKey('rk_case_draft_' + cid), JSON.stringify(wrapped));
+            setLocalKVTimestamp('case_draft:' + cid, now);
+            pushUserKVState('case_draft:' + cid, wrapped, 1000);
           } else {
             localStorage.removeItem(scopedKey('rk_case_draft_' + cid));
+            deleteCloudKVState('case_draft:' + cid);
           }
         } catch (e) {}
-        setLocalKVTimestamp('case_draft:' + cid, now);
-        pushUserKVState('case_draft:' + cid, wrapped, 1000);
       }
     }, { deep: true });
 
