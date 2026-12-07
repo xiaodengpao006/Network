@@ -1143,5 +1143,194 @@ Router-A 规划如下：
 1. 为什么降权值必须选 30（而不是默认的 10）？主网关优先级 120、备网关默认 100；若只降 10 变成 110 仍然大于 100 无法切主！降 30 后变为 90 < 100，备网关才能立刻抢占成为新 Master！
 2. 配置完毕强烈建议执行 display vrrp 和 display ip pool / display dhcp 查看中继地址与 VRRP Track 联动状态。`,
 		},
+		{
+			ID:          "lab-wlan-capwap",
+			Title:       "实验十八：WLAN 旁挂式 AC + Fit AP（CAPWAP 隧道与业务模板下发）",
+			Category:    "无线局域网与 CAPWAP 实战",
+			Difficulty:  4,
+			Description: `【试题背景与考题需求】：某企业园区采用华为旁挂式无线控制器 AC6605 集中管理 Fit AP，管理 VLAN 为 VLAN 100（AC 管理接口 Vlanif 100），办公无线业务 VLAN 为 VLAN 20，采用直接转发模式。
+要求：
+1. 指定 CAPWAP 隧道源接口为 Vlanif 100 (capwap source interface vlanif 100)；
+2. 进入 wlan 视图，创建安全模板 sec-office，配置 WPA2-PSK AES 加密 (security wpa2 psk pass-phrase Admin@123 aes)；
+3. 创建 SSID 模板 ssid-office，配置无线名称为 Office-WiFi (ssid Office-WiFi)；
+4. 创建 VAP 模板 vap-office，配置直接转发 (forward-mode direct-forward) 并绑定业务 VLAN 20 (service-vlan vlan-id 20)。`,
+			TopologyText: `
+   [ 无线终端 STA ] ~~~(SSID: Office-WiFi / VLAN 20)~~~ [ Fit AP ]
+                                                           | Trunk (PVID 100, 放行 VLAN 100 & 20)
+                                                  [ 核心交换机 Core-SW ] ----(CAPWAP UDP 5246/5247)---- [ AC6605 (Vlanif100) ]
+`,
+			DeviceName: "AC6605",
+			Checkpoints: []models.LabCheckpoint{
+				{
+					ID:          "cp-wlan-capwap",
+					Title:       "指定 CAPWAP 源接口 Vlanif 100",
+					CommandHint: "capwap source interface vlanif 100",
+					TargetKey:   "wlan:capwap:vlanif100",
+				},
+				{
+					ID:          "cp-wlan-sec",
+					Title:       "配置安全模板 WPA2-PSK AES 加密",
+					CommandHint: "wlan -> security-profile name sec-office -> security wpa2 psk pass-phrase Admin@123 aes",
+					TargetKey:   "wlan:security:wpa2",
+				},
+				{
+					ID:          "cp-wlan-ssid",
+					Title:       "配置 SSID 模板名称 Office-WiFi",
+					CommandHint: "ssid-profile name ssid-office -> ssid Office-WiFi",
+					TargetKey:   "wlan:ssid:office",
+				},
+				{
+					ID:          "cp-wlan-vap",
+					Title:       "VAP 模板设为直接转发并绑定业务 VLAN 20",
+					CommandHint: "vap-profile name vap-office -> forward-mode direct-forward -> service-vlan vlan-id 20",
+					TargetKey:   "wlan:vap:direct:vlan20",
+				},
+			},
+			ReferenceSolution: []string{
+				"system-view",
+				"capwap source interface vlanif 100",
+				"wlan",
+				" security-profile name sec-office",
+				"  security wpa2 psk pass-phrase Admin@123 aes",
+				"  quit",
+				" ssid-profile name ssid-office",
+				"  ssid Office-WiFi",
+				"  quit",
+				" vap-profile name vap-office",
+				"  forward-mode direct-forward",
+				"  service-vlan vlan-id 20",
+				"  security-profile sec-office",
+				"  ssid-profile ssid-office",
+				"  quit",
+				"return",
+			},
+			ExamAnalysis: `【架构师考场答题秘籍】：
+1. 软考下午试题二 WLAN 配置铁律：先配 capwap source interface（建立控制隧道 UDP 5246），再进 wlan 视图配三大模板（安全模板 + SSID 模板 + VAP 模板），最后在 AP 组中引用 VAP 模板！
+2. 直接转发（direct-forward）下业务流量不经过 AC，因此交换机连接 AP 的接口必须放行管理 VLAN 与业务 VLAN。`,
+		},
+		{
+			ID:          "lab-ssh-aaa",
+			Title:       "实验十九：SSH (STelnet) 安全远程管理与 AAA 本地认证加固",
+			Category:    "网络设备安全加固",
+			Difficulty:  3,
+			Description: `【试题背景与考题需求】：等保 2.0 测评要求关闭明文 Telnet，全面启用加密 SSH（华为称为 STelnet）远程登录，并通过 AAA 本地账户进行身份鉴别。
+要求：
+1. 全局开启 STelnet 服务 (stelnet server enable)；
+2. 进入 aaa 视图，创建本地管理员账号 admin，配置密文密码并授权服务类型为 ssh (local-user admin password cipher Huawei@123 / local-user admin service-type ssh)；
+3. 进入虚拟终端视图 user-interface vty 0 4，设置认证模式为 AAA (authentication-mode aaa)；
+4. 限制 VTY 仅允许 SSH 协议接入，彻底禁用 Telnet (protocol inbound ssh)。`,
+			TopologyText: `
+   [ 运维终端 PC ] ====(TCP 22 · SSHv2 加密通道)====> [ Core-SW (VTY 0~4 · AAA认证) ]
+                                                        (禁止明文 TCP 23 Telnet)
+`,
+			DeviceName: "Core-SW",
+			Checkpoints: []models.LabCheckpoint{
+				{
+					ID:          "cp-ssh-enable",
+					Title:       "全局开启 STelnet 服务 (stelnet server enable)",
+					CommandHint: "stelnet server enable",
+					TargetKey:   "ssh:stelnet:enable",
+				},
+				{
+					ID:          "cp-ssh-aaa-user",
+					Title:       "AAA 下创建 admin 账号并开启 ssh 服务类型",
+					CommandHint: "aaa -> local-user admin password cipher Huawei@123 -> local-user admin service-type ssh",
+					TargetKey:   "ssh:aaa:user:admin",
+				},
+				{
+					ID:          "cp-ssh-vty-aaa",
+					Title:       "VTY 0 4 启用 AAA 认证模式",
+					CommandHint: "user-interface vty 0 4 -> authentication-mode aaa",
+					TargetKey:   "ssh:vty:aaa",
+				},
+				{
+					ID:          "cp-ssh-inbound",
+					Title:       "VTY 0 4 仅放行 SSH 协议 (protocol inbound ssh)",
+					CommandHint: "protocol inbound ssh",
+					TargetKey:   "ssh:vty:inbound:ssh",
+				},
+			},
+			ReferenceSolution: []string{
+				"system-view",
+				"stelnet server enable",
+				"aaa",
+				" local-user admin password cipher Huawei@123",
+				" local-user admin privilege level 15",
+				" local-user admin service-type ssh",
+				" quit",
+				"user-interface vty 0 4",
+				" authentication-mode aaa",
+				" protocol inbound ssh",
+				"return",
+			},
+			ExamAnalysis: `【架构师考场答题秘籍】：
+1. 华为设备开启 SSH 登录的 4 大必考步骤：stelnet server enable → aaa 创建 local-user（配密码/权限/service-type ssh）→ VTY 下 authentication-mode aaa → protocol inbound ssh！
+2. 真机上还常配合 rsa local-key-pair create 生成密钥对以及 ssh user admin authentication-type password。`,
+		},
+		{
+			ID:          "lab-ipsec-vpn",
+			Title:       "实验二十：IPsec VPN 站点到站点安全隧道（ACL + 提议 + IKE + 策略应用）",
+			Category:    "防火墙与 VPN 隧道实战",
+			Difficulty:  5,
+			Description: `【试题背景与考题需求】：总部（内网 192.168.10.0/24）与分部（内网 192.168.20.0/24，公网网关 202.100.2.2）之间需通过公网出口 G0/0/1 建立 IPsec VPN 加密隧道（ESP + AES-128）。
+要求：
+1. 创建高级 ACL 3000，定义需要加密的感兴趣流：允许 192.168.10.0/24 访问 192.168.20.0/24；
+2. 创建 IPsec 安全提议 p1，配置 ESP 加密算法为 aes-128 (esp encryption-algorithm aes-128)；
+3. 创建 IKE 对等体 peer1，指定对端公网网关地址 202.100.2.2 (remote-address 202.100.2.2)；
+4. 创建 IPsec 安全策略 map1 10 isakmp 并在公网出口 G0/0/1 上应用 (ipsec policy map1)。`,
+			TopologyText: `
+   [ 总部内网 192.168.10.0/24 ] --- [ HQ-GW (G0/0/1) ] ====(IPsec ESP 隧道)==== [ Branch-GW (202.100.2.2) ] --- [ 分部 192.168.20.0/24 ]
+`,
+			DeviceName: "HQ-GW",
+			Checkpoints: []models.LabCheckpoint{
+				{
+					ID:          "cp-ipsec-acl",
+					Title:       "ACL 3000 定义总部→分部感兴趣流",
+					CommandHint: "acl 3000 -> rule permit ip source 192.168.10.0 0.0.0.255 destination 192.168.20.0 0.0.0.255",
+					TargetKey:   "ipsec:acl:3000",
+				},
+				{
+					ID:          "cp-ipsec-prop",
+					Title:       "创建 IPsec 提议 p1 并启用 ESP AES-128",
+					CommandHint: "ipsec proposal p1 -> esp encryption-algorithm aes-128",
+					TargetKey:   "ipsec:proposal:p1",
+				},
+				{
+					ID:          "cp-ipsec-ike",
+					Title:       "创建 IKE 对等体 peer1 指向 202.100.2.2",
+					CommandHint: "ike peer peer1 -> remote-address 202.100.2.2",
+					TargetKey:   "ipsec:ike:peer1",
+				},
+				{
+					ID:          "cp-ipsec-apply",
+					Title:       "公网出口 G0/0/1 应用 ipsec policy map1",
+					CommandHint: "ipsec policy map1 10 isakmp -> interface G0/0/1 -> ipsec policy map1",
+					TargetKey:   "ipsec:policy:applied:g0/0/1",
+				},
+			},
+			ReferenceSolution: []string{
+				"system-view",
+				"acl 3000",
+				" rule 5 permit ip source 192.168.10.0 0.0.0.255 destination 192.168.20.0 0.0.0.255",
+				" quit",
+				"ipsec proposal p1",
+				" esp encryption-algorithm aes-128",
+				" quit",
+				"ike peer peer1",
+				" remote-address 202.100.2.2",
+				" quit",
+				"ipsec policy map1 10 isakmp",
+				" security acl 3000",
+				" ike-peer peer1",
+				" proposal p1",
+				" quit",
+				"interface GigabitEthernet 0/0/1",
+				" ipsec policy map1",
+				"return",
+			},
+			ExamAnalysis: `【架构师考场答题秘籍】：
+1. IPsec VPN 配置“四步串联口诀”：① ACL 圈感兴趣流 → ② IPsec 提议选加密认证算法 → ③ IKE 对等体指对端公网 IP → ④ IPsec Policy 把前三者粘在一起并挂到公网出接口！
+2. 考试易错点：总部与分部的 ACL 感兴趣流源/目的网段必须互为镜像，且 NAT 策略中要先 deny 掉 VPN 感兴趣流避免被误做公网 NAT！`,
+		},
 	}
 }

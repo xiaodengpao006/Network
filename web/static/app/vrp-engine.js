@@ -1339,6 +1339,138 @@
         return;
       }
 
+      // ===== 新增实验十八~二十：WLAN CAPWAP / SSH+AAA / IPsec VPN 命令支持 =====
+      if (!deviceConfig.wlan) deviceConfig.wlan = { capwapSrc: '', secWpa2: false, ssid: '', vapDirect: false, vapVlan: 0 };
+      if (!deviceConfig.ssh) deviceConfig.ssh = { stelnet: false, users: {}, vtyAaa: false, vtyInboundSsh: false };
+      if (!deviceConfig.ipsec) deviceConfig.ipsec = { acl3000Match: false, proposals: {}, ikePeers: {}, policies: {}, appliedIf: {} };
+
+      if (lower.startsWith('capwap source interface')) {
+        deviceConfig.wlan.capwapSrc = lower.replace(/^capwap source interface\s+/, '').replace(/\s+/g, '');
+        return;
+      }
+      if (lower === 'wlan') {
+        currentDeviceMode.value = 'wlan';
+        currentSubViewParam.value = '';
+        return;
+      }
+      if (lower.startsWith('security-profile name') || lower.startsWith('ssid-profile name') || lower.startsWith('vap-profile name')) {
+        currentDeviceMode.value = 'wlan';
+        currentSubViewParam.value = parts[2] || '';
+        return;
+      }
+      if (mode === 'wlan') {
+        if (lower.includes('wpa2') && (lower.includes('aes') || lower.includes('psk'))) {
+          deviceConfig.wlan.secWpa2 = true;
+          return;
+        }
+        if (lower.startsWith('ssid ') && !lower.startsWith('ssid-profile')) {
+          deviceConfig.wlan.ssid = parts.slice(1).join(' ');
+          return;
+        }
+        if (lower.includes('forward-mode') && lower.includes('direct-forward')) {
+          deviceConfig.wlan.vapDirect = true;
+          return;
+        }
+        if (lower.startsWith('service-vlan')) {
+          const m = lower.match(/(\d+)/);
+          if (m) deviceConfig.wlan.vapVlan = Number(m[1]);
+          return;
+        }
+        if (lower.startsWith('security-profile ') || lower.startsWith('ssid-profile ')) {
+          return;
+        }
+      }
+
+      if (lower === 'stelnet server enable') {
+        deviceConfig.ssh.stelnet = true;
+        return;
+      }
+      if (lower === 'aaa') {
+        currentDeviceMode.value = 'aaa';
+        currentSubViewParam.value = '';
+        return;
+      }
+      if (mode === 'aaa' && lower.startsWith('local-user')) {
+        const u = parts[1] || 'admin';
+        if (!deviceConfig.ssh.users[u]) deviceConfig.ssh.users[u] = { hasPass: false, ssh: false };
+        if (lower.includes('password')) deviceConfig.ssh.users[u].hasPass = true;
+        if (lower.includes('service-type') && lower.includes('ssh')) deviceConfig.ssh.users[u].ssh = true;
+        return;
+      }
+      if (lower.startsWith('user-interface vty')) {
+        currentDeviceMode.value = 'vty';
+        currentSubViewParam.value = parts.slice(2).join(' ');
+        return;
+      }
+      if (mode === 'vty') {
+        if (lower === 'authentication-mode aaa') { deviceConfig.ssh.vtyAaa = true; return; }
+        if (lower === 'protocol inbound ssh') { deviceConfig.ssh.vtyInboundSsh = true; return; }
+      }
+
+      if (mode === 'acl' && String(currentSubViewParam.value) === '3000' && lower.includes('permit') && lower.includes('192.168.10.0') && lower.includes('192.168.20.0')) {
+        deviceConfig.ipsec.acl3000Match = true;
+        return;
+      }
+      if (lower.startsWith('ipsec proposal')) {
+        const pname = parts[2] || 'p1';
+        currentDeviceMode.value = 'ipsec-prop';
+        currentSubViewParam.value = pname;
+        if (!deviceConfig.ipsec.proposals[pname]) deviceConfig.ipsec.proposals[pname] = { aes128: false };
+        return;
+      }
+      if (mode === 'ipsec-prop' && lower.includes('esp') && lower.includes('aes-128')) {
+        const pname = currentSubViewParam.value || 'p1';
+        if (!deviceConfig.ipsec.proposals[pname]) deviceConfig.ipsec.proposals[pname] = { aes128: false };
+        deviceConfig.ipsec.proposals[pname].aes128 = true;
+        return;
+      }
+      if (lower.startsWith('ike peer')) {
+        const peer = parts[2] || 'peer1';
+        currentDeviceMode.value = 'ike-peer';
+        currentSubViewParam.value = peer;
+        if (!deviceConfig.ipsec.ikePeers[peer]) deviceConfig.ipsec.ikePeers[peer] = { remote: '' };
+        return;
+      }
+      if (mode === 'ike-peer' && lower.startsWith('remote-address')) {
+        const peer = currentSubViewParam.value || 'peer1';
+        if (!deviceConfig.ipsec.ikePeers[peer]) deviceConfig.ipsec.ikePeers[peer] = { remote: '' };
+        deviceConfig.ipsec.ikePeers[peer].remote = parts[1] || '';
+        return;
+      }
+      if (lower.startsWith('ipsec policy')) {
+        const polName = parts[2] || 'map1';
+        if (mode === 'interface') {
+          const ifName = currentSubViewParam.value || '';
+          deviceConfig.ipsec.appliedIf[ifName] = polName;
+          return;
+        }
+        currentDeviceMode.value = 'ipsec-policy';
+        currentSubViewParam.value = polName;
+        deviceConfig.ipsec.policies[polName] = true;
+        return;
+      }
+      if (mode === 'ipsec-policy' && (lower.startsWith('security acl') || lower.startsWith('ike-peer') || lower.startsWith('proposal'))) {
+        return;
+      }
+
+      // ===== 智能视图错位教学提示（防止新手在错误视图敲命令一头雾水） =====
+      const ifOnlyCmd = /^(port\s+|ip\s+address|nat\s+outbound|vrrp\s+|arp\s+broadcast|dot1q\s+|eth-trunk\s+\d|stp\s+edged-port|dhcp\s+select|dhcp\s+relay|ospfv3\s+|ipv6\s+enable|ipv6\s+address|undo\s+ipv6\s+nd)/i.test(lower);
+      if (ifOnlyCmd && mode !== 'interface') {
+        labTerminalLines.value.push({
+          type: 'error',
+          text: `Error: 视图位置不对！你当前在 [${mode}] 视图，该命令属于【接口视图】——请先输入 "interface G0/0/1"（或 Vlanif 10）进入接口后再执行。`
+        });
+        return;
+      }
+      const sysOnlyCmd = /^(vlan\s+|ospf\s+|bgp\s+|acl\s+|dhcp\s+enable|stp\s+mode|firewall\s+zone|security-policy|nat\s+server|capwap\s+|stelnet\s+|aaa$|user-interface\s+|ipsec\s+proposal|ike\s+peer)/i.test(lower);
+      if (sysOnlyCmd && mode === 'user') {
+        labTerminalLines.value.push({
+          type: 'error',
+          text: `Error: 你当前在 <用户视图>，只能执行 display / ping / save 等查看命令！请先输入 "sys" (system-view) 进入 [系统视图]。`
+        });
+        return;
+      }
+
       labTerminalLines.value.push({
         type: 'error',
         text: `Error: Unrecognized command found at '^' position. (可输入 "?" 查看当前视图可用命令)`
@@ -1964,6 +2096,38 @@
       } else if (tKey === 'vrrp:vrid10:track:g0/0/2:30') {
         const i = deviceConfig.interfaces['Vlanif10'];
         return !!(i && i.vrrpTrackIf === 'GigabitEthernet0/0/2' && i.vrrpTrackReduced === 30);
+      } else if (tKey === 'wlan:capwap:vlanif100') {
+        return !!(deviceConfig.wlan && deviceConfig.wlan.capwapSrc === 'vlanif100');
+      } else if (tKey === 'wlan:security:wpa2') {
+        return !!(deviceConfig.wlan && deviceConfig.wlan.secWpa2);
+      } else if (tKey === 'wlan:ssid:office') {
+        return !!(deviceConfig.wlan && deviceConfig.wlan.ssid.toLowerCase() === 'office-wifi');
+      } else if (tKey === 'wlan:vap:direct:vlan20') {
+        return !!(deviceConfig.wlan && deviceConfig.wlan.vapDirect && deviceConfig.wlan.vapVlan === 20);
+      } else if (tKey === 'ssh:stelnet:enable') {
+        return !!(deviceConfig.ssh && deviceConfig.ssh.stelnet);
+      } else if (tKey === 'ssh:aaa:user:admin') {
+        const u = deviceConfig.ssh && deviceConfig.ssh.users && deviceConfig.ssh.users.admin;
+        return !!(u && u.hasPass && u.ssh);
+      } else if (tKey === 'ssh:vty:aaa') {
+        return !!(deviceConfig.ssh && deviceConfig.ssh.vtyAaa);
+      } else if (tKey === 'ssh:vty:inbound:ssh') {
+        return !!(deviceConfig.ssh && deviceConfig.ssh.vtyInboundSsh);
+      } else if (tKey === 'ipsec:acl:3000') {
+        const rules3000 = (deviceConfig.acl && deviceConfig.acl['3000']) || [];
+        return rules3000.some(r => {
+          const rl = String(r).toLowerCase();
+          return rl.includes('permit') && rl.includes('192.168.10.0') && rl.includes('192.168.20.0');
+        });
+      } else if (tKey === 'ipsec:proposal:p1') {
+        const p = deviceConfig.ipsec && deviceConfig.ipsec.proposals && deviceConfig.ipsec.proposals.p1;
+        return !!(p && p.aes128);
+      } else if (tKey === 'ipsec:ike:peer1') {
+        const p = deviceConfig.ipsec && deviceConfig.ipsec.ikePeers && deviceConfig.ipsec.ikePeers.peer1;
+        return !!(p && p.remote === '202.100.2.2');
+      } else if (tKey === 'ipsec:policy:applied:g0/0/1') {
+        const app = deviceConfig.ipsec && deviceConfig.ipsec.appliedIf && deviceConfig.ipsec.appliedIf['GigabitEthernet0/0/1'];
+        return !!(app && app.toLowerCase() === 'map1');
       }
       return false;
     }
