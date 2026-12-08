@@ -157,16 +157,22 @@
         }
         const styled = inner.split('\n').map((line) => {
           if (/^\s*#/.test(line)) return `<span class="cli-cmt">${line}</span>`;
-          let l = line;
-          // 弱化行首华为设备提示符 [Huawei-xxx] 或 <Huawei>
-          l = l.replace(/^(\s*(?:\[[^\]\n]{1,48}\]|&lt;[^&\n]{1,48}&gt;))(\s*)/, '<span class="cli-prompt">$1</span>$2');
-          // 柔和标注 IPv4 / 掩码
-          l = l.replace(/\b(\d{1,3}(?:\.\d{1,3}){3}(?:\/\d{1,2})?)\b/g, '<span class="cli-ip">$1</span>');
-          // 柔和标注动作词
-          l = l.replace(/\b(permit|deny|enable|disable|primary|secondary|direct-forward|tunnel-forward|lacp-static|isakmp|cipher|aes-128|aes|wpa2|psk|ssh|aaa|nssa|stub)\b/gi, '<span class="cli-act">$1</span>');
-          // 柔和标注核心命令关键字
-          l = l.replace(/\b(system-view|interface|vlan|batch|port|link-type|access|trunk|hybrid|default|allow-pass|ip|address|pool|mask|gateway-list|dns-list|excluded-ip-address|dot1q|termination|vid|arp|broadcast|ospf|router-id|area|network|abr-summary|import-route|acl|rule|source|destination|nat|outbound|server|route-static|preference|eth-trunk|mode|stp|instance|root|vrrp|vrid|virtual-ip|priority|track|reduced|firewall|zone|trust|untrust|dmz|local|security-policy|source-zone|destination-zone|action|capwap|wlan|security-profile|ssid-profile|vap-profile|service-vlan|stelnet|local-user|service-type|user-interface|vty|authentication-mode|protocol|inbound|ipsec|proposal|esp|ike|peer|remote-address|policy|display|undo|quit|return|dhcp|select|relay|server-ip)\b/gi, '<span class="cli-kw">$1</span>');
-          return l;
+          let prefix = '';
+          let body = line;
+          const pm = line.match(/^(\s*(?:\[[^\]\n]{1,48}\]|&lt;[^&\n]{1,48}&gt;)\s*)(.*)$/);
+          if (pm) {
+            prefix = `<span class="cli-prompt">${pm[1]}</span>`;
+            body = pm[2];
+          }
+          // 单遍词法高亮：避免先插入 <span class="cli-ip"> 后被 \bip\b 二次匹配破坏 HTML 标签
+          const tokenRe = /(\b\d{1,3}(?:\.\d{1,3}){3}(?:\/\d{1,2})?\b)|(\b(?:permit|deny|enable|disable|primary|secondary|direct-forward|tunnel-forward|lacp-static|isakmp|cipher|aes-128|aes|wpa2|psk|ssh|aaa|nssa|stub)\b)|(\b(?:system-view|interface|vlan|batch|port|link-type|access|trunk|hybrid|default|allow-pass|ip|address|pool|mask|gateway-list|dns-list|excluded-ip-address|dot1q|termination|vid|arp|broadcast|ospf|router-id|area|network|abr-summary|import-route|acl|rule|source|destination|nat|outbound|server|route-static|preference|eth-trunk|mode|stp|instance|root|vrrp|vrid|virtual-ip|priority|track|reduced|firewall|zone|trust|untrust|dmz|local|security-policy|source-zone|destination-zone|action|capwap|wlan|security-profile|ssid-profile|vap-profile|service-vlan|stelnet|local-user|service-type|user-interface|vty|authentication-mode|protocol|inbound|ipsec|proposal|esp|ike|peer|remote-address|policy|display|undo|quit|return|dhcp|select|relay|server-ip)\b)/gi;
+          body = body.replace(tokenRe, (m, ipTok, actTok, kwTok) => {
+            if (ipTok) return `<span class="cli-ip">${ipTok}</span>`;
+            if (actTok) return `<span class="cli-act">${actTok}</span>`;
+            if (kwTok) return `<span class="cli-kw">${kwTok}</span>`;
+            return m;
+          });
+          return prefix + body;
         }).join('\n');
         return `<pre${preAttr}><code${codeAttr}>${styled}</code></pre>`;
       });

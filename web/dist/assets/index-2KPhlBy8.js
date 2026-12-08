@@ -186,7 +186,7 @@ Please report this to https://github.com/markedjs/marked.`,r){const n="<p>An err
 \r
         <!-- 极简底部版权 -->\r
         <footer class="mt-8 text-center text-xs text-slate-600 font-mono">\r
-          <span>峰的练习系统 v2.0.4 · 专注软考网络工程师 & 信息安全工程师备考</span>\r
+          <span>峰的练习系统 v2.0.5 · 专注软考网络工程师 & 信息安全工程师备考</span>\r
         </footer>\r
       </div>\r
     </div>\r
@@ -213,7 +213,7 @@ Please report this to https://github.com/markedjs/marked.`,r){const n="<p>An err
               <div class="min-w-0 hidden sm:block">\r
                 <div class="flex items-center gap-2">\r
                   <span class="text-[14.5px] font-bold tracking-[-0.02em] text-slate-900 dark:text-white leading-none">峰的练习系统</span>\r
-                  <span class="px-1.5 py-0.5 rounded-md text-[10.5px] font-mono font-semibold bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 border border-indigo-500/20 leading-none">v2.0.4</span>\r
+                  <span class="px-1.5 py-0.5 rounded-md text-[10.5px] font-mono font-semibold bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 border border-indigo-500/20 leading-none">v2.0.5</span>\r
                 </div>\r
                 <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1 leading-none hidden xl:block">\r
                   {{ activeExamTrack === 'security' ? '密码安全 · 攻防演练 · 等保合规' : '知识精讲 · 华为实操 · 仿真模考' }}\r
@@ -5394,7 +5394,7 @@ Please report this to https://github.com/markedjs/marked.`,r){const n="<p>An err
                     <button @click="speakText(term.term)" title="朗读发音" class="text-slate-400 hover:text-indigo-600 transition text-xs cursor-pointer"><lucide-icon name="volume-2" class="w-3.5 h-3.5 inline-block align-[-2px]"></lucide-icon></button>\r
                     <button @click="toggleVocabBook(term.term, term.translation)"\r
                       :class="isInVocabBook(term.term) ? 'text-amber-500 font-bold' : 'text-slate-400 hover:text-amber-500'"\r
-                      class="ml-auto text-xs transition cursor-pointer inline-flex items-center gap-1"\r
+                      class="ml-auto text-xs transition cursor-pointer inline-flex items-center gap-1 whitespace-nowrap shrink-0"\r
                       :title="isInVocabBook(term.term) ? '移出生词本' : '加入生词本'">\r
                       <lucide-icon name="star" class="w-3.5 h-3.5"></lucide-icon>\r
                       <span>{{ isInVocabBook(term.term) ? '已藏' : '收藏' }}</span>\r
@@ -8348,4 +8348,4 @@ Please report this to https://github.com/markedjs/marked.`,r){const n="<p>An err
         </div>\r
       </div>\r
     </template>\r
-  `,ae=window;ae.Vue=_t;ae.marked=A;ae.katex=Et;ae.Chart=Ue;ae.confetti=kr;wr({immediate:!0});const lt=Mt(),J=Cr(lt);Tr(()=>{J.refreshPending()});async function Ir(){var n;await q(()=>import("./data-presets-BPs98vsS.js"),[]),await q(()=>import("./quiz-case-utils-BeIysfSR.js"),[]),await q(()=>import("./markdown-utils-9cbDzEtG.js"),[]),await q(()=>import("./kv-sync-BT8vSnAD.js"),[]),await q(()=>import("./exam-engine-DbXzbEuU.js"),[]),await q(()=>import("./vrp-engine-xayTeumt.js"),[]),await q(()=>import("./lucide-icons-Dzfaquc_.js"),[]),await q(()=>import("./components-BsXaT8WV.js"),[]),await q(()=>import("./app-DtDcnVqd.js"),[]);const r=document.getElementById("app");r&&(r.innerHTML=Rr);const e=(n=window.__RK_MOUNT_APP__)==null?void 0:n.call(window,s=>{s.use(lt),s.use(ce)});e&&yr(e);const t=async()=>{await Ar(a=>{var p;(p=e==null?void 0:e.showToast)==null||p.call(e,`已自动将 ${a} 条离线刷题记录同步至云端`,"success")})>0&&(J.lastSyncedAt=Date.now()),await J.refreshPending()};window.addEventListener("online",()=>{J.isOnline=!0,t()}),window.addEventListener("offline",()=>{J.isOnline=!1}),J.refreshPending(),navigator.onLine&&t()}Ir();
+  `,ae=window;ae.Vue=_t;ae.marked=A;ae.katex=Et;ae.Chart=Ue;ae.confetti=kr;wr({immediate:!0});const lt=Mt(),J=Cr(lt);Tr(()=>{J.refreshPending()});async function Ir(){var n;await q(()=>import("./data-presets-BPs98vsS.js"),[]),await q(()=>import("./quiz-case-utils-BeIysfSR.js"),[]),await q(()=>import("./markdown-utils-CPIHE8F6.js"),[]),await q(()=>import("./kv-sync-BT8vSnAD.js"),[]),await q(()=>import("./exam-engine-DbXzbEuU.js"),[]),await q(()=>import("./vrp-engine-xayTeumt.js"),[]),await q(()=>import("./lucide-icons-Dzfaquc_.js"),[]),await q(()=>import("./components-BsXaT8WV.js"),[]),await q(()=>import("./app-CJT2SXo2.js"),[]);const r=document.getElementById("app");r&&(r.innerHTML=Rr);const e=(n=window.__RK_MOUNT_APP__)==null?void 0:n.call(window,s=>{s.use(lt),s.use(ce)});e&&yr(e);const t=async()=>{await Ar(a=>{var p;(p=e==null?void 0:e.showToast)==null||p.call(e,`已自动将 ${a} 条离线刷题记录同步至云端`,"success")})>0&&(J.lastSyncedAt=Date.now()),await J.refreshPending()};window.addEventListener("online",()=>{J.isOnline=!0,t()}),window.addEventListener("offline",()=>{J.isOnline=!1}),J.refreshPending(),navigator.onLine&&t()}Ir();

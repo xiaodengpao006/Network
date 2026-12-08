@@ -2408,16 +2408,23 @@ const app = createApp({
 
     function highlightHuaweiCli(raw) {
       if (!raw) return '';
-      let s = String(raw).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      const s = String(raw).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
       if (/^\s*#/.test(s)) return `<span class="cli-cmt">${s}</span>`;
-      s = s.replace(/^(\s*(?:\[[^\]\n]{1,48}\]|&lt;[^&\n]{1,48}&gt;))(\s*)/, '<span class="cli-prompt">$1</span>$2');
-      // 高亮 IPv4 / 掩码 / 前缀
-      s = s.replace(/\b(\d{1,3}(?:\.\d{1,3}){3}(?:\/\d{1,2})?)\b/g, '<span class="cli-ip">$1</span>');
-      // 高亮动作与策略关键字
-      s = s.replace(/\b(permit|deny|enable|disable|primary|secondary|direct-forward|tunnel-forward|lacp-static|isakmp|cipher|aes-128|aes|wpa2|psk|ssh|aaa|nssa|stub)\b/gi, '<span class="cli-act">$1</span>');
-      // 高亮华为 VRP 核心命令关键字
-      s = s.replace(/\b(system-view|interface|vlan|batch|port|link-type|access|trunk|hybrid|default|allow-pass|ip|address|dot1q|termination|vid|arp|broadcast|ospf|router-id|area|network|abr-summary|import-route|acl|rule|source|destination|nat|outbound|server|route-static|preference|eth-trunk|mode|stp|instance|root|vrrp|vrid|virtual-ip|priority|track|reduced|firewall|zone|trust|untrust|dmz|local|security-policy|source-zone|destination-zone|action|capwap|wlan|security-profile|ssid-profile|vap-profile|service-vlan|stelnet|local-user|service-type|user-interface|vty|authentication-mode|protocol|inbound|ipsec|proposal|esp|ike|peer|remote-address|policy|display|undo|quit|return|dhcp|select|relay|server-ip)\b/gi, '<span class="cli-kw">$1</span>');
-      return s;
+      let prefix = '';
+      let body = s;
+      const pm = s.match(/^(\s*(?:\[[^\]\n]{1,48}\]|&lt;[^&\n]{1,48}&gt;)\s*)(.*)$/);
+      if (pm) {
+        prefix = `<span class="cli-prompt">${pm[1]}</span>`;
+        body = pm[2];
+      }
+      const tokenRe = /(\b\d{1,3}(?:\.\d{1,3}){3}(?:\/\d{1,2})?\b)|(\b(?:permit|deny|enable|disable|primary|secondary|direct-forward|tunnel-forward|lacp-static|isakmp|cipher|aes-128|aes|wpa2|psk|ssh|aaa|nssa|stub)\b)|(\b(?:system-view|interface|vlan|batch|port|link-type|access|trunk|hybrid|default|allow-pass|ip|address|pool|mask|gateway-list|dns-list|excluded-ip-address|dot1q|termination|vid|arp|broadcast|ospf|router-id|area|network|abr-summary|import-route|acl|rule|source|destination|nat|outbound|server|route-static|preference|eth-trunk|mode|stp|instance|root|vrrp|vrid|virtual-ip|priority|track|reduced|firewall|zone|trust|untrust|dmz|local|security-policy|source-zone|destination-zone|action|capwap|wlan|security-profile|ssid-profile|vap-profile|service-vlan|stelnet|local-user|service-type|user-interface|vty|authentication-mode|protocol|inbound|ipsec|proposal|esp|ike|peer|remote-address|policy|display|undo|quit|return|dhcp|select|relay|server-ip)\b)/gi;
+      body = body.replace(tokenRe, (m, ipTok, actTok, kwTok) => {
+        if (ipTok) return `<span class="cli-ip">${ipTok}</span>`;
+        if (actTok) return `<span class="cli-act">${actTok}</span>`;
+        if (kwTok) return `<span class="cli-kw">${kwTok}</span>`;
+        return m;
+      });
+      return prefix + body;
     }
 
     async function copyCliText(txt, label = '命令') {
