@@ -22,14 +22,14 @@ const routes: RouteRecordRaw[] = [
       {
         path: 'quiz',
         name: 'quiz',
-        component: () => import('@/views/PlaceholderView.vue'),
-        meta: { title: '智能刷题', phase: 'Phase 2', desc: '专项刷题、AI 流式解析与 Dexie 离线刷题工作台' },
+        component: () => import('@/views/QuizView.vue'),
+        meta: { title: '智能刷题' },
       },
       {
         path: 'wrong-book',
         name: 'wrong-book',
-        component: () => import('@/views/PlaceholderView.vue'),
-        meta: { title: '错题攻坚', phase: 'Phase 2', desc: '间隔重复复习、连对移出与错题笔记' },
+        component: () => import('@/views/WrongBookView.vue'),
+        meta: { title: '错题攻坚' },
       },
       {
         path: 'exam',

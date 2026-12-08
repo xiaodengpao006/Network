@@ -38,6 +38,10 @@ export function setAuthToken(token: string) {
   }
 }
 
+function buildUrl(path: string): string {
+  return path.startsWith('/api') ? path : `/api${path.startsWith('/') ? path : `/${path}`}`;
+}
+
 export async function apiRequest<T>(
   path: string,
   options: RequestInit & { skipAuth?: boolean } = {}
@@ -56,8 +60,7 @@ export async function apiRequest<T>(
     }
   }
 
-  const url = path.startsWith('/api') ? path : `/api${path.startsWith('/') ? path : `/${path}`}`;
-  const resp = await fetch(url, { ...rest, headers });
+  const resp = await fetch(buildUrl(path), { ...rest, headers });
 
   if (resp.status === 401 && !skipAuth) {
     unauthorizedHandler?.();
@@ -76,6 +79,63 @@ export async function apiRequest<T>(
   }
 
   return data as T;
+}
+
+export async function streamSSE(
+  path: string,
+  body: unknown,
+  onChunk: (text: string) => void,
+  signal?: AbortSignal
+): Promise<void> {
+  const headers = new Headers({ 'Content-Type': 'application/json' });
+  const token = getAuthToken();
+  if (token) {
+    headers.set('Authorization', `Bearer ${token}`);
+  }
+
+  const resp = await fetch(buildUrl(path), {
+    method: 'POST',
+    headers,
+    body: JSON.stringify(body),
+    signal,
+  });
+
+  if (resp.status === 401) {
+    unauthorizedHandler?.();
+  }
+
+  if (!resp.ok || !resp.body) {
+    const errText = await resp.text().catch(() => '');
+    throw new ApiError(errText || `流式请求失败 (${resp.status})`, resp.status);
+  }
+
+  const reader = resp.body.getReader();
+  const decoder = new TextDecoder('utf-8');
+  let buffer = '';
+
+  while (true) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    const lines = buffer.split('\n');
+    buffer = lines.pop() ?? '';
+
+    for (const rawLine of lines) {
+      const line = rawLine.trim();
+      if (!line.startsWith('data:')) continue;
+      const payload = line.slice(5).trim();
+      if (!payload || payload === '[DONE]') continue;
+      try {
+        const parsed = JSON.parse(payload) as { content?: string; chunk?: string; delta?: string; error?: string };
+        if (parsed.error) throw new ApiError(parsed.error, 500);
+        const piece = parsed.content ?? parsed.chunk ?? parsed.delta ?? '';
+        if (piece) onChunk(piece);
+      } catch (e) {
+        if (e instanceof ApiError) throw e;
+        onChunk(payload);
+      }
+    }
+  }
 }
 
 export const api = {
