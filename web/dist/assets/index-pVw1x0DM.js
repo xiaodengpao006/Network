@@ -186,7 +186,7 @@ Please report this to https://github.com/markedjs/marked.`,r){const n="<p>An err
 \r
         <!-- 极简底部版权 -->\r
         <footer class="mt-8 text-center text-xs text-slate-600 font-mono">\r
-          <span>峰的练习系统 v2.0.6 · 专注软考网络工程师 & 信息安全工程师备考</span>\r
+          <span>峰的练习系统 v2.0.7 · 专注软考网络工程师 & 信息安全工程师备考</span>\r
         </footer>\r
       </div>\r
     </div>\r
@@ -213,7 +213,7 @@ Please report this to https://github.com/markedjs/marked.`,r){const n="<p>An err
               <div class="min-w-0 hidden sm:block">\r
                 <div class="flex items-center gap-2">\r
                   <span class="text-[14.5px] font-bold tracking-[-0.02em] text-slate-900 dark:text-white leading-none">峰的练习系统</span>\r
-                  <span class="px-1.5 py-0.5 rounded-md text-[10.5px] font-mono font-semibold bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 border border-indigo-500/20 leading-none">v2.0.6</span>\r
+                  <span class="px-1.5 py-0.5 rounded-md text-[10.5px] font-mono font-semibold bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 border border-indigo-500/20 leading-none">v2.0.7</span>\r
                 </div>\r
                 <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1 leading-none hidden xl:block">\r
                   {{ activeExamTrack === 'security' ? '密码安全 · 攻防演练 · 等保合规' : '知识精讲 · 华为实操 · 仿真模考' }}\r
@@ -2950,7 +2950,7 @@ Please report this to https://github.com/markedjs/marked.`,r){const n="<p>An err
             </div>\r
 \r
             <!-- 右侧：L3 黑曜石磨砂华为 VRP 命令行仿真终端（支持自由缩放宽高） -->\r
-            <div v-resizable="'lab-terminal'" class="flex-1 w-full min-w-0 obsidian-surface flex flex-col min-h-[540px] text-slate-200">\r
+            <div v-resizable="'lab-terminal'" class="flex-1 w-full min-w-0 obsidian-surface vrp-terminal-box flex flex-col min-h-[540px] text-slate-200">\r
               <!-- 终端顶栏 -->\r
               <div class="relative z-10 obsidian-terminal-bar px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-[12px] font-mono">\r
                 <div class="flex items-center gap-2.5 min-w-0">\r

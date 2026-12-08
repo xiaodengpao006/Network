@@ -98,3 +98,52 @@ html:not(.dark) button:disabled {
   color: #64748B;
   border-color: rgba(15, 23, 42, 0.12);
 }
+
+/* 6. 修复浅色模式下首页 Hero 卡片内半透明白字/浅色胶囊对比度不足（保留独立 VRP 终端暗色控制台） */
+html:not(.dark) .obsidian-surface:not(.vrp-terminal-box) [class*="text-white"],
+html:not(.dark) .rc-hero [class*="text-white"] {
+  color: #1E293B !important;
+}
+html:not(.dark) .obsidian-surface:not(.vrp-terminal-box) .text-slate-100,
+html:not(.dark) .obsidian-surface:not(.vrp-terminal-box) .text-slate-200,
+html:not(.dark) .obsidian-surface:not(.vrp-terminal-box) .text-slate-300,
+html:not(.dark) .obsidian-surface:not(.vrp-terminal-box) .text-slate-400,
+html:not(.dark) .obsidian-surface:not(.vrp-terminal-box) .text-zinc-300,
+html:not(.dark) .obsidian-surface:not(.vrp-terminal-box) .text-zinc-400,
+html:not(.dark) .rc-hero .text-slate-400,
+html:not(.dark) .rc-hero .text-zinc-400 {
+  color: #475569 !important;
+}
+html:not(.dark) .obsidian-surface:not(.vrp-terminal-box) .text-indigo-200,
+html:not(.dark) .obsidian-surface:not(.vrp-terminal-box) .text-indigo-300,
+html:not(.dark) .rc-hero .text-indigo-300 {
+  color: #4338CA !important;
+}
+html:not(.dark) .obsidian-surface:not(.vrp-terminal-box) .text-emerald-200,
+html:not(.dark) .obsidian-surface:not(.vrp-terminal-box) .text-emerald-300,
+html:not(.dark) .rc-hero .text-emerald-300 {
+  color: #047857 !important;
+}
+html:not(.dark) .obsidian-surface:not(.vrp-terminal-box) [class*="bg-white/"],
+html:not(.dark) .rc-hero [class*="bg-white/"] {
+  background-color: rgba(255, 255, 255, 0.85) !important;
+  border-color: rgba(15, 23, 42, 0.14) !important;
+  color: #334155 !important;
+}
+html:not(.dark) .obsidian-surface:not(.vrp-terminal-box) [class*="bg-white/"]:hover,
+html:not(.dark) .rc-hero [class*="bg-white/"]:hover {
+  background-color: #FFFFFF !important;
+  color: #4F46E5 !important;
+}
+html:not(.dark) .rc-hero .bg-indigo-600,
+html:not(.dark) .rc-hero .bg-indigo-600 *,
+html:not(.dark) .obsidian-surface:not(.vrp-terminal-box) .bg-indigo-600,
+html:not(.dark) .obsidian-surface:not(.vrp-terminal-box) .bg-indigo-600 * {
+  color: #FFFFFF !important;
+}
+/* 保持 VRP 命令行仿真终端为专属护眼深灰控制台 */
+html:not(.dark) .vrp-terminal-box {
+  background: #0F1420 !important;
+  color: #DCE4F0 !important;
+  border-color: rgba(148, 163, 184, 0.22) !important;
+}
