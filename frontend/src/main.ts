@@ -7,8 +7,9 @@ import confetti from 'canvas-confetti';
 import { registerSW } from 'virtual:pwa-register';
 
 import 'katex/dist/katex.min.css';
-import '@/styles/tailwind.css';
 import '@/styles/original.css';
+import '@/styles/tailwind.css';
+import '@/styles/light-overrides.css';
 
 import { router, bindTabHistorySync } from '@/router';
 import { useOfflineStore } from '@/stores/offline';

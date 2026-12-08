@@ -186,7 +186,7 @@ Please report this to https://github.com/markedjs/marked.`,r){const n="<p>An err
 \r
         <!-- 极简底部版权 -->\r
         <footer class="mt-8 text-center text-xs text-slate-600 font-mono">\r
-          <span>峰的练习系统 v2.0.5 · 专注软考网络工程师 & 信息安全工程师备考</span>\r
+          <span>峰的练习系统 v2.0.6 · 专注软考网络工程师 & 信息安全工程师备考</span>\r
         </footer>\r
       </div>\r
     </div>\r
@@ -213,7 +213,7 @@ Please report this to https://github.com/markedjs/marked.`,r){const n="<p>An err
               <div class="min-w-0 hidden sm:block">\r
                 <div class="flex items-center gap-2">\r
                   <span class="text-[14.5px] font-bold tracking-[-0.02em] text-slate-900 dark:text-white leading-none">峰的练习系统</span>\r
-                  <span class="px-1.5 py-0.5 rounded-md text-[10.5px] font-mono font-semibold bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 border border-indigo-500/20 leading-none">v2.0.5</span>\r
+                  <span class="px-1.5 py-0.5 rounded-md text-[10.5px] font-mono font-semibold bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 border border-indigo-500/20 leading-none">v2.0.6</span>\r
                 </div>\r
                 <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1 leading-none hidden xl:block">\r
                   {{ activeExamTrack === 'security' ? '密码安全 · 攻防演练 · 等保合规' : '知识精讲 · 华为实操 · 仿真模考' }}\r
@@ -1535,7 +1535,7 @@ Please report this to https://github.com/markedjs/marked.`,r){const n="<p>An err
                     <input v-model="kbOnlyWeakOrUnmastered" type="checkbox" class="rounded text-indigo-600 cursor-pointer">\r
                     <span>仅看薄弱 / 未吃透</span>\r
                   </span>\r
-                  <span class="font-mono text-emerald-600 dark:text-emerald-400">{{ masteredArticleIds.length }}/{{ knowledgeArticles.length }}</span>\r
+                  <span class="font-mono text-emerald-600 dark:text-emerald-400">{{ masteredArticleIds.length }}/{{ filteredKnowledgeArticles.length }}</span>\r
                 </label>\r
 \r
                 <div class="space-y-1.5 overflow-y-auto rc-scroll pr-1 flex-1 min-h-0">\r
@@ -3176,12 +3176,12 @@ Please report this to https://github.com/markedjs/marked.`,r){const n="<p>An err
                 <div v-for="(line, lIdx) in huaweiCliTemplates[huaweiCliActiveIdx].lines" :key="lIdx"\r
                   class="p-3 rounded-xl border border-slate-200/80 dark:border-white/[0.08] bg-slate-50/70 dark:bg-white/[0.025] grid grid-cols-1 lg:grid-cols-12 gap-2.5 items-center">\r
                   <div class="lg:col-span-2">\r
-                    <span class="inline-block px-2 py-0.5 rounded bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-emerald-300 font-mono text-[11.5px] font-bold">\r
+                    <span class="inline-block px-2.5 py-1 rounded-md bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-emerald-300 font-mono text-xs sm:text-[13px] font-bold">\r
                       {{ line.view }}\r
                     </span>\r
                   </div>\r
 \r
-                  <div class="lg:col-span-5 font-mono text-xs sm:text-[13px]">\r
+                  <div class="lg:col-span-5 font-mono text-[15px] sm:text-base leading-relaxed">\r
                     <template v-if="huaweiCliClozeMode && line.clozeAns">\r
                       <div class="space-y-1">\r
                         <div class="flex items-center gap-2">\r
@@ -3214,11 +3214,11 @@ Please report this to https://github.com/markedjs/marked.`,r){const n="<p>An err
                           复制\r
                         </button>\r
                       </div>\r
-                      <div v-if="line.alias" class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">考场简写：{{ line.alias }}</div>\r
+                      <div v-if="line.alias" class="text-xs sm:text-[13px] text-slate-500 dark:text-slate-400 mt-1">考场简写：{{ line.alias }}</div>\r
                     </template>\r
                   </div>\r
 \r
-                  <div class="lg:col-span-5 text-xs text-slate-700 dark:text-slate-200 leading-relaxed">\r
+                  <div class="lg:col-span-5 text-[13px] sm:text-sm text-slate-700 dark:text-slate-200 leading-relaxed">\r
                     {{ line.note }}\r
                   </div>\r
                 </div>\r
