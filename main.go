@@ -422,12 +422,14 @@ func main() {
 		}
 	}
 
-	// 7. 嵌入式前端静态资源与单页面路由 (SPA + 零外部依赖 Local Vendor)
-	// PWA 原生应用支持: manifest.json 与 service-worker（统一启用内容指纹 ETag + 304 + 预压缩 Gzip）
+	// 7. 嵌入式 Vite + Vue 3 SPA 静态资源与 History 模式单页回退 (单文件绿色部署)
+	// PWA 原生应用支持: manifest.webmanifest / sw.js / workbox-*.js（统一启用内容指纹 ETag + 304 + 预压缩 Gzip）
 	forceEmbed := os.Getenv("FORCE_EMBED") == "1"
-	assetCache := middleware.NewStaticAssetCache("web", web.StaticFS, forceEmbed)
+	assetCache := middleware.NewStaticAssetCache(filepath.Join("web", "dist"), web.DistFS(), forceEmbed)
 
-	manifestHandler := assetCache.ServeSingle("manifest.json", "application/manifest+json; charset=utf-8", "public, max-age=3600", nil)
+	manifestHandler := assetCache.ServeSingle("manifest.webmanifest", "application/manifest+json; charset=utf-8", "public, max-age=3600", nil)
+	r.GET("/manifest.webmanifest", manifestHandler)
+	r.HEAD("/manifest.webmanifest", manifestHandler)
 	r.GET("/manifest.json", manifestHandler)
 	r.HEAD("/manifest.json", manifestHandler)
 
@@ -437,29 +439,35 @@ func main() {
 	r.GET("/sw.js", swHandler)
 	r.HEAD("/sw.js", swHandler)
 
-	// 静态资源：默认优先读取磁盘 web/static 便于热更新，设置 FORCE_EMBED=1 时强制使用内嵌资源
-	// vendor 与 icons 永久缓存；/static/app/* 业务模块采用 ETag 协商缓存，便于热更新与发版即时生效
-	if assetCache.HasDiskDir("static") {
-		log.Println("[STATIC] 检测到本地 web/static 目录，优先采用磁盘热加载静态资源 (设置 FORCE_EMBED=1 可强制使用内嵌资源)")
+	if assetCache.HasDiskDir("assets") {
+		log.Println("[STATIC] 检测到本地 web/dist/assets 目录，优先采用磁盘热加载静态资源 (设置 FORCE_EMBED=1 可强制使用内嵌资源)")
 	}
-	staticHandler := assetCache.ServeStaticTree()
-	r.GET("/static/*filepath", staticHandler)
-	r.HEAD("/static/*filepath", staticHandler)
+	assetsHandler := assetCache.ServePrefixedTree("assets", "public, max-age=31536000, immutable")
+	r.GET("/assets/*filepath", assetsHandler)
+	r.HEAD("/assets/*filepath", assetsHandler)
 
-	// 静态单文件 index.html 服务 (优先读取本地磁盘 web/index.html 热更新，后备嵌入式资源)
+	iconsHandler := assetCache.ServePrefixedTree("icons", "public, max-age=86400")
+	r.GET("/icons/*filepath", iconsHandler)
+	r.HEAD("/icons/*filepath", iconsHandler)
+
+	// History 模式 SPA 回退 (优先匹配 dist 根目录文件如 workbox-*.js，其余回退至 index.html)
 	r.NoRoute(func(c *gin.Context) {
 		if c.Request.URL.Path == "/api" || strings.HasPrefix(c.Request.URL.Path, "/api/") {
 			c.JSON(http.StatusNotFound, gin.H{"error": "API route not found"})
 			return
 		}
-		// 单页应用回退仅适用于浏览器导航（GET/HEAD），其他方法返回 405 风格的 404
 		if c.Request.Method != http.MethodGet && c.Request.Method != http.MethodHead {
 			c.String(http.StatusNotFound, "404 not found")
 			return
 		}
-		// 缺失的上传图片与静态资源应返回真实 404，而不是返回首页 HTML（会导致图片显示为坏图且无报错）
-		if strings.HasPrefix(c.Request.URL.Path, "/uploads/") || strings.HasPrefix(c.Request.URL.Path, "/static/") {
+		if strings.HasPrefix(c.Request.URL.Path, "/uploads/") ||
+			strings.HasPrefix(c.Request.URL.Path, "/assets/") ||
+			strings.HasPrefix(c.Request.URL.Path, "/icons/") ||
+			strings.HasPrefix(c.Request.URL.Path, "/static/") {
 			c.String(http.StatusNotFound, "404 not found")
+			return
+		}
+		if assetCache.ServeExactFile(c, c.Request.URL.Path) {
 			return
 		}
 		if !assetCache.ServeNoRouteSPA(c) {

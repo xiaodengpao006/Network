@@ -18,10 +18,13 @@ export interface LoginResp {
 }
 
 export interface SubjectConfig {
-  id: number;
+  id?: number;
   name: string;
-  enabled: boolean;
+  display_name?: string;
+  is_active?: boolean;
+  enabled?: boolean;
   exam_date?: string;
+  remaining_days?: number;
 }
 
 export interface DomainStat {

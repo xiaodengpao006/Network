@@ -28,8 +28,13 @@ export const useAuthStore = defineStore('auth', () => {
 
   const examCountdownDays = computed(() => {
     const active = subjects.value.find((s) => s.name === currentSubject.value);
-    const targetStr = active?.exam_date || '2027-05-29';
-    const target = new Date(`${targetStr}T09:00:00+08:00`).getTime();
+    if (typeof active?.remaining_days === 'number' && Number.isFinite(active.remaining_days)) {
+      return Math.max(0, active.remaining_days);
+    }
+    const raw = (active?.exam_date || '2027-05-22').trim();
+    const normalized = raw.includes(' ') ? raw.replace(' ', 'T') + '+08:00' : `${raw}T09:00:00+08:00`;
+    const target = new Date(normalized).getTime();
+    if (Number.isNaN(target)) return 0;
     const diff = Math.ceil((target - Date.now()) / (1000 * 60 * 60 * 24));
     return Math.max(0, diff);
   });
