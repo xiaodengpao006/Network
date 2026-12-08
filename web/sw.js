@@ -1,5 +1,5 @@
-// 峰的练习系统 - PWA 极速离线与安装支持 Service Worker (Aurora Bento v1.9.30)
-const CACHE_NAME = 'rk-quiz-v1.9.30';
+// 峰的练习系统 - PWA 极速离线与安装支持 Service Worker (Aurora Bento v1.9.31)
+const CACHE_NAME = 'rk-quiz-v1.9.31';
 const ASSETS_TO_CACHE = [
   '/',
   '/manifest.json',
@@ -11,17 +11,17 @@ const ASSETS_TO_CACHE = [
   '/static/vendor/katex.min.js',
   '/static/vendor/katex.min.css',
   '/static/vendor/chart.umd.js',
-  '/static/app/styles.css?v=1.9.30',
-  '/static/app/tailwind-built.css?v=1.9.30',
-  '/static/app/data-presets.js?v=1.9.30',
-  '/static/app/quiz-case-utils.js?v=1.9.30',
-  '/static/app/markdown-utils.js?v=1.9.30',
-  '/static/app/kv-sync.js?v=1.9.30',
-  '/static/app/exam-engine.js?v=1.9.30',
-  '/static/app/vrp-engine.js?v=1.9.30',
-  '/static/app/lucide-icons.js?v=1.9.30',
-  '/static/app/components.js?v=1.9.30',
-  '/static/app/app.js?v=1.9.30'
+  '/static/app/styles.css?v=1.9.31',
+  '/static/app/tailwind-built.css?v=1.9.31',
+  '/static/app/data-presets.js?v=1.9.31',
+  '/static/app/quiz-case-utils.js?v=1.9.31',
+  '/static/app/markdown-utils.js?v=1.9.31',
+  '/static/app/kv-sync.js?v=1.9.31',
+  '/static/app/exam-engine.js?v=1.9.31',
+  '/static/app/vrp-engine.js?v=1.9.31',
+  '/static/app/lucide-icons.js?v=1.9.31',
+  '/static/app/components.js?v=1.9.31',
+  '/static/app/app.js?v=1.9.31'
 ];
 
 self.addEventListener('install', (event) => {

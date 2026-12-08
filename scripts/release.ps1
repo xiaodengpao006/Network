@@ -11,27 +11,29 @@ try {
     Write-Host "==> Syncing version to v$Version ..." -ForegroundColor Cyan
     $verFile = "internal\version\version.go"
     $verText = [System.IO.File]::ReadAllText($verFile, [System.Text.UTF8Encoding]::new($false))
+    $oldMatch = [regex]::Match($verText, 'Version\s*=\s*"([^"]+)"')
+    if (-not $oldMatch.Success) { throw "Cannot parse Version from $verFile" }
+    $oldVer = $oldMatch.Groups[1].Value
+
     $verText = [regex]::Replace($verText, 'Version\s*=\s*"[^"]+"', "Version = `"$Version`"")
     $today = Get-Date -Format "yyyy-MM-dd"
     $verText = [regex]::Replace($verText, 'BuildTime\s*=\s*"[^"]+"', "BuildTime = `"$today`"")
     [System.IO.File]::WriteAllText($verFile, $verText, [System.Text.UTF8Encoding]::new($false))
 
-    $pkgFile = "frontend\package.json"
-    if (Test-Path $pkgFile) {
-      $pkgText = [System.IO.File]::ReadAllText($pkgFile, [System.Text.UTF8Encoding]::new($false))
-      $pkgText = [regex]::Replace($pkgText, '"version"\s*:\s*"[^"]+"', "`"version`": `"$Version`"", 1)
-      [System.IO.File]::WriteAllText($pkgFile, $pkgText, [System.Text.UTF8Encoding]::new($false))
+    foreach ($f in @("web\sw.js", "web\index.html")) {
+      $txt = [System.IO.File]::ReadAllText($f, [System.Text.UTF8Encoding]::new($false))
+      $txt = $txt.Replace("v$oldVer", "v$Version").Replace("?v=$oldVer", "?v=$Version")
+      [System.IO.File]::WriteAllText($f, $txt, [System.Text.UTF8Encoding]::new($false))
     }
   }
 
-  Write-Host "==> Building Vite + Vue 3 + TypeScript + PWA Frontend..." -ForegroundColor Cyan
-  Push-Location "frontend"
-  try {
-    npm.cmd run build
-    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-  } finally {
-    Pop-Location
-  }
+  Write-Host "==> Building Tailwind CSS..." -ForegroundColor Cyan
+  node scripts/build_tailwind.js
+  if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+  Write-Host "==> Running Frontend Safety Verification..." -ForegroundColor Cyan
+  node scripts/verify_frontend.js
+  if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
   Write-Host "==> Running Go Vet & Full Test Suite..." -ForegroundColor Cyan
   $env:CGO_ENABLED = "0"
