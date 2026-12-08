@@ -4075,7 +4075,8 @@ const app = createApp({
         const preferred = getPreferredKbArticleId(filteredKnowledgeArticles.value);
         if (preferred) activeArticleID.value = preferred;
       }
-      if (!userNavigatedTab && pos.last_tab && RESTORABLE_TABS.has(pos.last_tab) && currentTab.value !== pos.last_tab) {
+      const urlPathTab = typeof window !== 'undefined' ? window.location.pathname.replace(/^\/+/, '').split('/')[0] : '';
+      if (!userNavigatedTab && !urlPathTab && pos.last_tab && RESTORABLE_TABS.has(pos.last_tab) && currentTab.value !== pos.last_tab) {
         programmaticTabTarget = pos.last_tab;
         currentTab.value = pos.last_tab;
       }
@@ -9122,9 +9123,7 @@ const app = createApp({
           try { flushPendingKVStates(); } catch (_) {}
           setTimeout(() => window.location.reload(), 1200);
         });
-        window.addEventListener('load', () => {
-          navigator.serviceWorker.register('/sw.js').catch(() => {});
-        });
+        // Service Worker registration managed by vite-plugin-pwa (Workbox)
       }
     });
 

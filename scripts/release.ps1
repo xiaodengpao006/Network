@@ -1,4 +1,4 @@
-param(
+﻿param(
   [string]$Version = ""
 )
 
@@ -21,6 +21,20 @@ try {
       $pkgText = [System.IO.File]::ReadAllText($pkgPath, [System.Text.UTF8Encoding]::new($false))
       $pkgText = [regex]::Replace($pkgText, '"version"\s*:\s*"[^"]+"', "`"version`": `"$Version`"", 1)
       [System.IO.File]::WriteAllText($pkgPath, $pkgText, [System.Text.UTF8Encoding]::new($false))
+    }
+
+    $feIndexPath = Join-Path $rootDir "frontend\index.html"
+    if (Test-Path $feIndexPath) {
+      $feIdxText = [System.IO.File]::ReadAllText($feIndexPath, [System.Text.UTF8Encoding]::new($false))
+      $feIdxText = [regex]::Replace($feIdxText, '峰的练习系统 v[0-9]+\.[0-9]+(?:\.[0-9]+)?', "峰的练习系统 v$Version")
+      [System.IO.File]::WriteAllText($feIndexPath, $feIdxText, [System.Text.UTF8Encoding]::new($false))
+    }
+
+    $feTplPath = Join-Path $rootDir "frontend\src\legacy\app-template.html"
+    if (Test-Path $feTplPath) {
+      $feTplText = [System.IO.File]::ReadAllText($feTplPath, [System.Text.UTF8Encoding]::new($false))
+      $feTplText = [regex]::Replace($feTplText, '\bv[0-9]+\.[0-9]+\.[0-9]+\b', "v$Version")
+      [System.IO.File]::WriteAllText($feTplPath, $feTplText, [System.Text.UTF8Encoding]::new($false))
     }
   }
 

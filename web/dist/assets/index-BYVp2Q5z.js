@@ -186,7 +186,7 @@ Please report this to https://github.com/markedjs/marked.`,r){const n="<p>An err
 \r
         <!-- 极简底部版权 -->\r
         <footer class="mt-8 text-center text-xs text-slate-600 font-mono">\r
-          <span>峰的练习系统 v1.9.31 · 专注软考网络工程师 & 信息安全工程师备考</span>\r
+          <span>峰的练习系统 v2.0.4 · 专注软考网络工程师 & 信息安全工程师备考</span>\r
         </footer>\r
       </div>\r
     </div>\r
@@ -213,7 +213,7 @@ Please report this to https://github.com/markedjs/marked.`,r){const n="<p>An err
               <div class="min-w-0 hidden sm:block">\r
                 <div class="flex items-center gap-2">\r
                   <span class="text-[14.5px] font-bold tracking-[-0.02em] text-slate-900 dark:text-white leading-none">峰的练习系统</span>\r
-                  <span class="px-1.5 py-0.5 rounded-md text-[10.5px] font-mono font-semibold bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 border border-indigo-500/20 leading-none">v1.9.31</span>\r
+                  <span class="px-1.5 py-0.5 rounded-md text-[10.5px] font-mono font-semibold bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 border border-indigo-500/20 leading-none">v2.0.4</span>\r
                 </div>\r
                 <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1 leading-none hidden xl:block">\r
                   {{ activeExamTrack === 'security' ? '密码安全 · 攻防演练 · 等保合规' : '知识精讲 · 华为实操 · 仿真模考' }}\r
@@ -1336,13 +1336,13 @@ Please report this to https://github.com/markedjs/marked.`,r){const n="<p>An err
               <button type="button" @click="isKbMobileDrawerOpen = true"\r
                 class="lg:hidden btn-secondary h-8 px-3 rounded-xl text-[12.5px] font-medium inline-flex items-center gap-1.5 cursor-pointer">\r
                 <lucide-icon name="book-open" class="w-3.5 h-3.5 text-indigo-500"></lucide-icon>\r
-                <span>目录 ({{ knowledgeArticles.length }})</span>\r
+                <span>目录 ({{ filteredKnowledgeArticles.length }})</span>\r
               </button>\r
               <button type="button" @click="toggleKbSidebar"\r
                 :class="isKbSidebarOpen ? 'bg-indigo-500/10 border-indigo-500/30 text-indigo-700 dark:text-indigo-300 font-semibold' : 'btn-secondary'"\r
                 class="hidden lg:inline-flex items-center gap-1.5 h-8 px-3 rounded-xl border text-[12.5px] font-medium transition cursor-pointer">\r
                 <lucide-icon name="book-open" class="w-3.5 h-3.5 text-indigo-500"></lucide-icon>\r
-                <span>{{ isKbSidebarOpen ? '收起目录' : '目录 (' + (knowledgeArticles.length || 40) + ')' }}</span>\r
+                <span>{{ isKbSidebarOpen ? '收起目录' : '目录 (' + (filteredKnowledgeArticles.length || knowledgeArticles.length || 40) + ')' }}</span>\r
               </button>\r
 \r
               <button type="button" @click="isKbReciteMode = !isKbReciteMode"\r
@@ -3116,7 +3116,7 @@ Please report this to https://github.com/markedjs/marked.`,r){const n="<p>An err
                 { k: 'cheatsheet', l: '12 大 display 排错 & 高频坑点对照' }\r
               ]" :key="st.k"\r
                 type="button" @click="huaweiCliSubTab = st.k"\r
-                :class="huaweiCliSubTab === st.k ? 'bg-indigo-600 text-white font-bold shadow-md' : 'bg-white/10 text-slate-200 hover:bg-white/20'"\r
+                :class="huaweiCliSubTab === st.k ? 'bg-indigo-600 text-white font-bold shadow-md' : 'bg-slate-800/75 text-slate-100 border border-white/15 hover:bg-slate-700/85'"\r
                 class="px-3.5 py-1.5 rounded-xl transition cursor-pointer">\r
                 {{ st.l }}\r
               </button>\r
@@ -3334,7 +3334,7 @@ Please report this to https://github.com/markedjs/marked.`,r){const n="<p>An err
 \r
           <!-- 手机端悬浮「案例题单」抽屉按钮 (单手一键滑出，选完即收) -->\r
           <button v-show="!isMobileKeyboardOpen" @click="isCaseMobileDrawerOpen = true"\r
-            class="lg:hidden fixed left-4 bottom-[calc(4.8rem+env(safe-area-inset-bottom,0px))] z-30 flex items-center gap-1.5 px-3.5 py-2.5 rounded-full bg-amber-600/95 text-white font-bold text-xs shadow-xl backdrop-blur-md border border-white/20 active:scale-95 transition cursor-pointer">\r
+            class="lg:hidden fixed right-4 bottom-[calc(4.6rem+env(safe-area-inset-bottom,0px))] z-30 flex items-center gap-1.5 px-3 py-2 rounded-full bg-amber-600/90 text-white font-bold text-xs shadow-lg backdrop-blur-md border border-white/20 active:scale-95 transition cursor-pointer">\r
             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>\r
             <span>案例题单 ({{ cases.length }})</span>\r
           </button>\r
@@ -5414,7 +5414,7 @@ Please report this to https://github.com/markedjs/marked.`,r){const n="<p>An err
               </div>\r
             </div>\r
 \r
-            <div v-if="filteredEnglishTerms.length === 0" class="exam-paper-card p-8 text-center text-sm text-slate-500 dark:text-zinc-400">\r
+            <div v-if="filteredEnglishTerms.length === 0 && (englishTerms.length > 0 || (englishSearchQuery && englishSearchQuery.trim()))" class="exam-paper-card p-8 text-center text-sm text-slate-500 dark:text-zinc-400">\r
               未匹配到相关术语，可尝试更换关键词搜索。\r
             </div>\r
           </div>\r
@@ -8348,4 +8348,4 @@ Please report this to https://github.com/markedjs/marked.`,r){const n="<p>An err
         </div>\r
       </div>\r
     </template>\r
-  `,ae=window;ae.Vue=_t;ae.marked=A;ae.katex=Et;ae.Chart=Ue;ae.confetti=kr;wr({immediate:!0});const lt=Mt(),J=Cr(lt);Tr(()=>{J.refreshPending()});async function Ir(){var n;await q(()=>import("./data-presets-BPs98vsS.js"),[]),await q(()=>import("./quiz-case-utils-BeIysfSR.js"),[]),await q(()=>import("./markdown-utils-9cbDzEtG.js"),[]),await q(()=>import("./kv-sync-BT8vSnAD.js"),[]),await q(()=>import("./exam-engine-DbXzbEuU.js"),[]),await q(()=>import("./vrp-engine-xayTeumt.js"),[]),await q(()=>import("./lucide-icons-Dzfaquc_.js"),[]),await q(()=>import("./components-BsXaT8WV.js"),[]),await q(()=>import("./app-vEvqSat9.js"),[]);const r=document.getElementById("app");r&&(r.innerHTML=Rr);const e=(n=window.__RK_MOUNT_APP__)==null?void 0:n.call(window,s=>{s.use(lt),s.use(ce)});e&&yr(e);const t=async()=>{await Ar(a=>{var p;(p=e==null?void 0:e.showToast)==null||p.call(e,`已自动将 ${a} 条离线刷题记录同步至云端`,"success")})>0&&(J.lastSyncedAt=Date.now()),await J.refreshPending()};window.addEventListener("online",()=>{J.isOnline=!0,t()}),window.addEventListener("offline",()=>{J.isOnline=!1}),J.refreshPending(),navigator.onLine&&t()}Ir();
+  `,ae=window;ae.Vue=_t;ae.marked=A;ae.katex=Et;ae.Chart=Ue;ae.confetti=kr;wr({immediate:!0});const lt=Mt(),J=Cr(lt);Tr(()=>{J.refreshPending()});async function Ir(){var n;await q(()=>import("./data-presets-BPs98vsS.js"),[]),await q(()=>import("./quiz-case-utils-BeIysfSR.js"),[]),await q(()=>import("./markdown-utils-9cbDzEtG.js"),[]),await q(()=>import("./kv-sync-BT8vSnAD.js"),[]),await q(()=>import("./exam-engine-DbXzbEuU.js"),[]),await q(()=>import("./vrp-engine-xayTeumt.js"),[]),await q(()=>import("./lucide-icons-Dzfaquc_.js"),[]),await q(()=>import("./components-BsXaT8WV.js"),[]),await q(()=>import("./app-DtDcnVqd.js"),[]);const r=document.getElementById("app");r&&(r.innerHTML=Rr);const e=(n=window.__RK_MOUNT_APP__)==null?void 0:n.call(window,s=>{s.use(lt),s.use(ce)});e&&yr(e);const t=async()=>{await Ar(a=>{var p;(p=e==null?void 0:e.showToast)==null||p.call(e,`已自动将 ${a} 条离线刷题记录同步至云端`,"success")})>0&&(J.lastSyncedAt=Date.now()),await J.refreshPending()};window.addEventListener("online",()=>{J.isOnline=!0,t()}),window.addEventListener("offline",()=>{J.isOnline=!1}),J.refreshPending(),navigator.onLine&&t()}Ir();
