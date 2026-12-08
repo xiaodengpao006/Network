@@ -34,20 +34,20 @@ const routes: RouteRecordRaw[] = [
       {
         path: 'exam',
         name: 'exam',
-        component: () => import('@/views/PlaceholderView.vue'),
-        meta: { title: '全真模考', phase: 'Phase 3', desc: '全真套卷计时机考、自动交卷与成绩趋势分析' },
+        component: () => import('@/views/ExamView.vue'),
+        meta: { title: '全真模考' },
       },
       {
         path: 'cases',
         name: 'cases',
-        component: () => import('@/views/PlaceholderView.vue'),
-        meta: { title: '下午案例', phase: 'Phase 3', desc: '软考网工下午案例真题机考与 AI 简答判分' },
+        component: () => import('@/views/CasesView.vue'),
+        meta: { title: '下午案例' },
       },
       {
         path: 'vrp',
         name: 'vrp',
-        component: () => import('@/views/PlaceholderView.vue'),
-        meta: { title: 'VRP 实操', phase: 'Phase 3', desc: '华为 AR/S 系列路由器与交换机 CLI 交互仿真台' },
+        component: () => import('@/views/VrpLabView.vue'),
+        meta: { title: 'VRP 实操' },
       },
       {
         path: 'kb',

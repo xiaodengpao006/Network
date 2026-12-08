@@ -139,3 +139,116 @@ export interface AppVersionInfo {
   subject: string;
   status: string;
 }
+
+export interface ExamGenerateResp {
+  paper_id: string;
+  subject?: string;
+  duration_minutes?: number;
+  questions: Question[];
+  resumed?: boolean;
+  answers?: Record<string, string>;
+  flagged_map?: Record<string, boolean>;
+  current_index?: number;
+  remaining_seconds?: number;
+  elapsed_seconds?: number;
+}
+
+export interface ExamReviewItem {
+  index: number;
+  question: Question;
+  user_answer: string;
+  is_correct: boolean;
+  is_answered: boolean;
+}
+
+export interface ExamResultResp {
+  record_id: number;
+  score: number;
+  total: number;
+  is_pass: boolean;
+  correct_count: number;
+  wrong_count: number;
+  unanswered_count: number;
+  duration_seconds: number;
+  domain_stats: DomainStat[];
+  wrong_questions: Question[];
+  review_items: ExamReviewItem[];
+}
+
+export interface CaseBlank {
+  index: number;
+  prompt: string;
+  answers: string[];
+  explanation: string;
+  score: number;
+}
+
+export interface AfternoonSubQuestion {
+  sub_index: number;
+  title: string;
+  type: 'fill' | 'choice' | 'essay' | string;
+  question: string;
+  blanks: CaseBlank[];
+  explanation: string;
+}
+
+export interface AfternoonCase {
+  id: string;
+  year: string;
+  paper_number: number;
+  category: string;
+  title: string;
+  background: string;
+  topology_text: string;
+  questions: AfternoonSubQuestion[];
+  total_score: number;
+}
+
+export interface BlankScoreDetail {
+  blank_key: string;
+  blank_index: number;
+  user_answer: string;
+  standard_ans: string[];
+  is_correct: boolean;
+  score: number;
+  max_score: number;
+  explanation: string;
+}
+
+export interface CaseSubmitResp {
+  case_id: string;
+  total_score: number;
+  earned_score: number;
+  pass_rate: number;
+  blank_details: BlankScoreDetail[];
+  overall_analysis: string;
+}
+
+export interface CaseCheckSubQResp {
+  case_id: string;
+  sub_index: number;
+  earned_score: number;
+  total_score: number;
+  blank_details: BlankScoreDetail[];
+}
+
+export interface LabCheckpoint {
+  id: string;
+  title: string;
+  command_hint: string;
+  target_key: string;
+}
+
+export interface LabScenario {
+  id: string;
+  title: string;
+  category: string;
+  difficulty: number;
+  exam_points: string;
+  description: string;
+  topology_text: string;
+  device_name: string;
+  checkpoints: LabCheckpoint[];
+  reference_solution: string[];
+  exam_analysis: string;
+}
