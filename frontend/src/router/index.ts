@@ -67,6 +67,24 @@ const routes: RouteRecordRaw[] = [
         component: () => import('@/views/ToolsView.vue'),
         meta: { title: '网络工具' },
       },
+      {
+        path: 'leaderboard',
+        name: 'leaderboard',
+        component: () => import('@/views/LeaderboardView.vue'),
+        meta: { title: '战力排行' },
+      },
+      {
+        path: 'settings',
+        name: 'settings',
+        component: () => import('@/views/SettingsView.vue'),
+        meta: { title: '护眼与档案' },
+      },
+      {
+        path: 'admin',
+        name: 'admin',
+        component: () => import('@/views/AdminView.vue'),
+        meta: { title: '管理后台' },
+      },
     ],
   },
   {

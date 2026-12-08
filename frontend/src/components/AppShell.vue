@@ -10,9 +10,12 @@ import {
   LayoutDashboard,
   LogOut,
   Moon,
+  Settings,
+  ShieldCheck,
   Sigma,
   Sun,
   Terminal,
+  Trophy,
   Wifi,
   WifiOff,
   Wrench,
@@ -35,6 +38,8 @@ const navItems = [
   { to: '/kb', label: '考点精讲', icon: BookOpen },
   { to: '/formulas', label: '必考公式', icon: Sigma },
   { to: '/tools', label: '网络工具', icon: Wrench },
+  { to: '/leaderboard', label: '战力排行', icon: Trophy },
+  { to: '/settings', label: '护眼与档案', icon: Settings },
 ];
 
 const mobileNavItems = [
@@ -87,6 +92,19 @@ function handleLogout() {
         >
           <component :is="item.icon" class="w-4 h-4 shrink-0" />
           <span class="truncate">{{ item.label }}</span>
+        </RouterLink>
+        <RouterLink
+          v-if="auth.profile?.is_admin"
+          to="/admin"
+          class="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors"
+          :class="
+            route.path === '/admin'
+              ? 'bg-indigo-600 text-white shadow-sm shadow-indigo-500/30'
+              : 'text-amber-600 dark:text-amber-400 hover:bg-amber-500/10'
+          "
+        >
+          <ShieldCheck class="w-4 h-4 shrink-0" />
+          <span class="truncate">管理后台</span>
         </RouterLink>
       </nav>
 

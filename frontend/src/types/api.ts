@@ -306,3 +306,40 @@ export interface NumberBaseResult {
   explanation: string;
   breakdown_8421: BitWeightItem[];
 }
+
+export interface LeaderboardUser {
+  rank: number;
+  user_id: number;
+  username: string;
+  total_answered: number;
+  correct_count: number;
+  accuracy: number;
+  best_exam_score: number;
+  streak_days: number;
+  power_score: number;
+  is_current_user: boolean;
+}
+
+export interface LeaderboardResp {
+  total_users: number;
+  my_rank: number;
+  rankings: LeaderboardUser[];
+}
+
+export interface UserMemory {
+  id: number;
+  category: string;
+  domain: string;
+  summary: string;
+  source_ref?: string;
+  weight?: number;
+  updated_at?: string;
+}
+
+export interface AISettingsResp {
+  base_url: string;
+  model: string;
+  provider: string;
+  has_key: boolean;
+  masked_key: string;
+}
