@@ -252,3 +252,54 @@ export interface LabScenario {
   reference_solution: string[];
   exam_analysis: string;
 }
+
+export interface KnowledgeArticle {
+  id: string;
+  title: string;
+  category: string;
+  difficulty: string;
+  description: string;
+  key_formula: string;
+  content: string;
+  related_domain: string;
+  related_lab_id?: string;
+  variant_type?: string;
+}
+
+export interface EnglishTerm {
+  term?: string;
+  word?: string;
+  abbr?: string;
+  chinese?: string;
+  meaning?: string;
+  category?: string;
+  example?: string;
+  note?: string;
+}
+
+export interface SubnetCalcResult {
+  ip: string;
+  prefix: number;
+  mask: string;
+  block_size: number;
+  network_address: string;
+  broadcast_address: string;
+  first_usable_host: string;
+  last_usable_host: string;
+  total_hosts: number;
+  usable_hosts: number;
+  step_by_step_tips: string[];
+}
+
+export interface BitWeightItem {
+  bit_value: number;
+  is_set: boolean;
+}
+
+export interface NumberBaseResult {
+  decimal: number;
+  binary: string;
+  hex: string;
+  explanation: string;
+  breakdown_8421: BitWeightItem[];
+}
