@@ -866,7 +866,7 @@ html:not(.rk-allow-resize) .rk-hero-resize-handle {
 .kb-prose > h2,
 .kb-prose > h3,
 .kb-prose > h4 {
-  max-width: 72ch;
+  max-width: 100%;
 }
 .dark .kb-prose,
 .kb-prose.prose-invert { color: #CBD5E1; }
