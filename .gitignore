@@ -1,6 +1,7 @@
 # Compiled binaries
 *.exe
 *-linux-amd64*
+*-linux-arm64*
 *-darwin-*
 rk-quiz
 quiz

@@ -45,13 +45,13 @@ try {
   $bt = Get-Date -Format "yyyy-MM-dd HH:mm"
   $ldflags = "-s -w -X 'rk-quiz/internal/version.GitCommit=$sha' -X 'rk-quiz/internal/version.BuildTime=$bt'"
 
-  Write-Host "==> Building Windows & Linux binaries ($sha, $bt)..." -ForegroundColor Cyan
+  Write-Host "==> Building Windows & Linux (arm64) binaries ($sha, $bt)..." -ForegroundColor Cyan
   go build -trimpath -ldflags="$ldflags" -o quiz.exe .
   if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
   $env:GOOS = "linux"
-  $env:GOARCH = "amd64"
-  go build -trimpath -ldflags="$ldflags" -o quiz-linux-amd64 .
+  $env:GOARCH = "arm64"
+  go build -trimpath -ldflags="$ldflags" -o quiz-linux-arm64 .
   $buildExit = $LASTEXITCODE
   Remove-Item Env:GOOS, Env:GOARCH -ErrorAction SilentlyContinue
   if ($buildExit -ne 0) { exit $buildExit }

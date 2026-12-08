@@ -24,6 +24,6 @@ SHA="$(git rev-parse --short HEAD 2>/dev/null || echo dev)"
 BT="$(date '+%Y-%m-%d %H:%M')"
 LDFLAGS="-s -w -X 'rk-quiz/internal/version.GitCommit=${SHA}' -X 'rk-quiz/internal/version.BuildTime=${BT}'"
 
-echo "==> Building Linux binary (${SHA}, ${BT})..."
-GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="$LDFLAGS" -o quiz-linux-amd64 .
-echo "==> Done: quiz-linux-amd64"
+echo "==> Building Linux (arm64) binary (${SHA}, ${BT})..."
+GOOS=linux GOARCH=arm64 go build -trimpath -ldflags="$LDFLAGS" -o quiz-linux-arm64 .
+echo "==> Done: quiz-linux-arm64"
