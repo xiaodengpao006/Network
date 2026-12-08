@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>峰的练习系统 v2.0 · 网络工程师备考平台</title>
+  <meta name="theme-color" content="#07090e" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="软考网工" />
+  <link rel="apple-touch-icon" href="/static/icons/icon-192.png" />
+  <link rel="icon" type="image/svg+xml" href="/static/icons/icon.svg" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/static/icons/icon-192.png" />
+  <link rel="icon" type="image/png" sizes="512x512" href="/static/icons/icon-512.png" />
+  <style>[v-cloak]{display:none!important}</style>
+  <!-- 护眼主题与光学防蓝光/亮度过滤无闪烁预加载 -->
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('rk_theme');
+        document.documentElement.classList.remove('dark', 'sepia', 'rk-sepia', 'green', 'rk-green');
+        var themeMeta = document.querySelector('meta[name="theme-color"]');
+        if (saved === 'dark') {
+          document.documentElement.classList.add('dark');
+          document.documentElement.setAttribute('data-theme', 'dark');
+          if (themeMeta) themeMeta.setAttribute('content', '#131720');
+        } else {
+          document.documentElement.setAttribute('data-theme', 'light');
+          if (themeMeta) themeMeta.setAttribute('content', '#F5F7FC');
+        }
+        var ew = Math.max(0, Math.min(50, parseInt(localStorage.getItem('rk_eye_warmth') || '0', 10) || 0));
+        var eb = Math.max(65, Math.min(100, parseInt(localStorage.getItem('rk_eye_brightness') || '100', 10) || 100));
+        document.documentElement.style.setProperty('--rk-warm-alpha', (ew * 0.005).toFixed(3));
+        document.documentElement.style.setProperty('--rk-dim-alpha', ((100 - eb) * 0.008).toFixed(3));
+        var fsz = localStorage.getItem('rk_kb_font') || 'base';
+        if (fsz !== 'sm' && fsz !== 'lg') fsz = 'base';
+        document.documentElement.classList.add('rk-scale-' + fsz);
+        var rm = localStorage.getItem('rk_reduce_motion');
+        if (rm === 'true' || (rm === null && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) {
+          document.documentElement.classList.add('rk-reduce-motion');
+        }
+        if (localStorage.getItem('rk_allow_resize') !== 'false') {
+          document.documentElement.classList.add('rk-allow-resize');
+        }
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body class="antialiased min-h-screen relative flex flex-col overflow-x-hidden selection:bg-indigo-500/20 selection:text-indigo-700 dark:selection:text-indigo-300">
+  <div class="aurora-bg" aria-hidden="true"></div>
+  <div id="app" v-cloak class="relative z-10 flex flex-col flex-1 text-slate-900 dark:text-slate-100"></div>
+
+  <div id="app-boot-skeleton" class="boot-skel-wrap" aria-hidden="true">
+    <div class="boot-skel-bar"></div>
+    <div class="boot-skel-hero"></div>
+    <div class="boot-skel-grid">
+      <div class="boot-skel-card"></div>
+      <div class="boot-skel-card"></div>
+      <div class="boot-skel-card"></div>
+      <div class="boot-skel-card"></div>
+    </div>
+  </div>
+
+  <div id="rk-eyecare-warmth" aria-hidden="true"></div>
+  <div id="rk-eyecare-dim" aria-hidden="true"></div>
+
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
