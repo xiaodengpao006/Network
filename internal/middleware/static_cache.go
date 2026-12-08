@@ -326,6 +326,49 @@ func (c *StaticAssetCache) ServeStaticTree() gin.HandlerFunc {
 	}
 }
 
+// ServePrefixedTree 处理指定前缀目录（如 /assets/*filepath、/icons/*filepath）的静态资源服务
+func (c *StaticAssetCache) ServePrefixedTree(prefix, cacheControl string) gin.HandlerFunc {
+	cleanPrefix := strings.Trim(prefix, "/")
+	return func(ctx *gin.Context) {
+		fp := ctx.Param("filepath")
+		relPath := strings.TrimPrefix(fp, "/")
+		if relPath == "" {
+			ctx.String(http.StatusNotFound, "404 not found")
+			return
+		}
+		fullRel := relPath
+		if cleanPrefix != "" {
+			fullRel = cleanPrefix + "/" + relPath
+		}
+		asset, ok := c.getOrLoad(fullRel)
+		if !ok {
+			ctx.String(http.StatusNotFound, "404 not found")
+			return
+		}
+		writeAssetResponse(ctx, asset.raw, asset.gzipped, asset.etag, asset.contentType, cacheControl)
+	}
+}
+
+// ServeExactFile 若请求路径在 dist 根目录存在对应文件（如 /workbox-*.js、/registerSW.js），直接返回该文件
+func (c *StaticAssetCache) ServeExactFile(ctx *gin.Context, relPath string) bool {
+	clean := strings.TrimPrefix(relPath, "/")
+	if clean == "" || strings.Contains(clean, "/") {
+		return false
+	}
+	asset, ok := c.getOrLoad(clean)
+	if !ok {
+		return false
+	}
+	cacheControl := "public, max-age=3600"
+	if strings.HasPrefix(clean, "workbox-") {
+		cacheControl = "public, max-age=31536000, immutable"
+	} else if clean == "sw.js" || clean == "registerSW.js" {
+		cacheControl = "no-cache, must-revalidate"
+	}
+	writeAssetResponse(ctx, asset.raw, asset.gzipped, asset.etag, asset.contentType, cacheControl)
+	return true
+}
+
 // ServeNoRouteSPA 直接从缓存提供 index.html 给 NoRoute 回退逻辑调用
 func (c *StaticAssetCache) ServeNoRouteSPA(ctx *gin.Context) bool {
 	asset, ok := c.getOrLoad("index.html")

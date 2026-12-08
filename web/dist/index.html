@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>峰的练习系统 v2.0 · 网络工程师备考平台</title>
+  <meta name="theme-color" content="#131720" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="软考网工" />
+  <link rel="icon" type="image/svg+xml" href="/icons/icon.svg" />
+  <link rel="apple-touch-icon" href="/icons/icon-192.png" />
+  <!-- 无闪烁护眼主题与光学滤镜预加载 -->
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('rk_theme');
+        var root = document.documentElement;
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (saved === 'dark') {
+          root.classList.add('dark');
+          root.setAttribute('data-theme', 'dark');
+          if (meta) meta.setAttribute('content', '#131720');
+        } else {
+          root.classList.remove('dark');
+          root.setAttribute('data-theme', 'light');
+          if (meta) meta.setAttribute('content', '#F5F7FC');
+        }
+        var ew = Math.max(0, Math.min(50, parseInt(localStorage.getItem('rk_eye_warmth') || '0', 10) || 0));
+        var eb = Math.max(65, Math.min(100, parseInt(localStorage.getItem('rk_eye_brightness') || '100', 10) || 100));
+        root.style.setProperty('--rk-warm-alpha', (ew * 0.005).toFixed(3));
+        root.style.setProperty('--rk-dim-alpha', ((100 - eb) * 0.008).toFixed(3));
+        var fsz = localStorage.getItem('rk_kb_font') || 'base';
+        if (fsz !== 'sm' && fsz !== 'lg') fsz = 'base';
+        root.classList.add('rk-scale-' + fsz);
+      } catch (e) {}
+    })();
+  </script>
+  <script type="module" crossorigin src="/assets/index-B0d-24A0.js"></script>
+  <link rel="modulepreload" crossorigin href="/assets/vue-DIT3u3GZ.js">
+  <link rel="modulepreload" crossorigin href="/assets/dexie-83_UouG7.js">
+  <link rel="stylesheet" crossorigin href="/assets/index-Zpw-oqtX.css">
+<link rel="manifest" href="/manifest.webmanifest"></head>
+<body class="antialiased min-h-screen relative flex flex-col overflow-x-hidden selection:bg-indigo-500/20 selection:text-indigo-700 dark:selection:text-indigo-300">
+  <div id="app"></div>
+</body>
+</html>
