@@ -1,0 +1,59 @@
+/* =====================================================================
+   v2.0.8 电脑 + 手机双端防冲突与触控护眼加固层
+   ===================================================================== */
+
+/* 1. 消除移动端 300ms 点击延迟，防止快速连点触发页面缩放 */
+button,
+a,
+[role="button"],
+label,
+input,
+select,
+textarea {
+  touch-action: manipulation;
+}
+
+/* 2. iOS Safari 防自动放大：手机端所有文本输入类控件保证 >= 16px，绝不打断阅读视角 */
+@media (max-width: 767px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
+
+  /* 防止任何宽元素撑出横向滚动条 */
+  html,
+  body {
+    overflow-x: clip;
+  }
+
+  /* 手机端减小大卡片内边距，留出更多有效阅读宽度 */
+  .glass-card,
+  .rc-card,
+  .exam-paper-card {
+    max-width: 100%;
+  }
+
+  /* 手机端可点击图标/分页按钮至少满足舒适触控面积 */
+  .mobile-touch-target {
+    min-height: 40px;
+    min-width: 40px;
+  }
+}
+
+/* 3. 纯触控屏禁用桌面悬浮位移/粘滞 hover，防止手机点击后按钮卡在 hover 态 */
+@media (hover: none) and (pointer: coarse) {
+  .hover\:-translate-y-0\.5:hover,
+  .hover\:-translate-y-1:hover,
+  .hover\:scale-\[1\.01\]:hover,
+  .hover\:scale-105:hover {
+    transform: none !important;
+  }
+}
+
+/* 4. 移动端动态视口高度与底部安全区稳态适配 */
+@supports (height: 100dvh) {
+  .min-h-screen {
+    min-height: 100dvh;
+  }
+}

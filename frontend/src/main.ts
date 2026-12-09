@@ -10,16 +10,23 @@ import 'katex/dist/katex.min.css';
 import '@/styles/original.css';
 import '@/styles/tailwind.css';
 import '@/styles/light-overrides.css';
+import '@/styles/responsive-hardening.css';
 
 import { router, bindTabHistorySync } from '@/router';
 import { useOfflineStore } from '@/stores/offline';
+import { useDeviceStore } from '@/stores/device';
 import { flushOfflineAnswerQueue, installOfflineFetchBridge } from '@/offline/bridge';
 import appTemplate from './legacy/app-template.html?raw';
 
 declare global {
   interface Window {
+    __RK_DEVICE__?: ReturnType<typeof useDeviceStore>;
     __RK_MOUNT_APP__?: (onBeforeMount?: (app: Vue.App) => void) => {
       currentTab?: string;
+      isLoggedIn?: boolean;
+      examState?: { isStarted?: boolean };
+      paperExamState?: { isStarted?: boolean };
+      loadDashboard?: () => void;
       showToast?: (msg: string, type?: string) => void;
     };
   }
@@ -36,9 +43,12 @@ g.confetti = confetti;
 // 2. 注册 vite-plugin-pwa (Workbox) 离线 Service Worker
 registerSW({ immediate: true });
 
-// 3. 装配 Pinia + Dexie 离线桥接器
+// 3. 装配 Pinia（离线同步 + 响应式设备感知引擎）+ Dexie 离线桥接器
 const pinia = createPinia();
 const offlineStore = useOfflineStore(pinia);
+const deviceStore = useDeviceStore(pinia);
+deviceStore.initListeners();
+window.__RK_DEVICE__ = deviceStore;
 
 installOfflineFetchBridge(() => {
   void offlineStore.refreshPending();
@@ -64,6 +74,8 @@ async function bootstrap() {
   const vm = window.__RK_MOUNT_APP__?.((app) => {
     app.use(pinia);
     app.use(router);
+    // 注入全局响应式 $device，支持全站任意页面做「复杂 UI 组件级动态切换」
+    app.config.globalProperties.$device = deviceStore;
   });
 
   if (vm) {
@@ -87,6 +99,22 @@ async function bootstrap() {
   });
   window.addEventListener('offline', () => {
     offlineStore.isOnline = false;
+  });
+
+  // 6. 跨端防冲突：电脑/手机切回前台时静默同步最新云端学习进度（15秒节流，模考中不打扰）
+  let lastForegroundSync = Date.now();
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible') return;
+    if (!navigator.onLine || !vm?.isLoggedIn) return;
+    if (vm.examState?.isStarted || vm.paperExamState?.isStarted) return;
+    const now = Date.now();
+    if (now - lastForegroundSync < 15000) return;
+    lastForegroundSync = now;
+    void syncNow().then(() => {
+      if (vm.currentTab === 'dashboard' && typeof vm.loadDashboard === 'function') {
+        vm.loadDashboard();
+      }
+    });
   });
 
   void offlineStore.refreshPending();

@@ -130,7 +130,7 @@
 
         <!-- 极简底部版权 -->
         <footer class="mt-8 text-center text-xs text-slate-600 font-mono">
-          <span>峰的练习系统 v2.0.7 · 专注软考网络工程师 & 信息安全工程师备考</span>
+          <span>峰的练习系统 v2.0.8 · 专注软考网络工程师 & 信息安全工程师备考</span>
         </footer>
       </div>
     </div>
@@ -157,7 +157,7 @@
               <div class="min-w-0 hidden sm:block">
                 <div class="flex items-center gap-2">
                   <span class="text-[14.5px] font-bold tracking-[-0.02em] text-slate-900 dark:text-white leading-none">峰的练习系统</span>
-                  <span class="px-1.5 py-0.5 rounded-md text-[10.5px] font-mono font-semibold bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 border border-indigo-500/20 leading-none">v2.0.7</span>
+                  <span class="px-1.5 py-0.5 rounded-md text-[10.5px] font-mono font-semibold bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 border border-indigo-500/20 leading-none">v2.0.8</span>
                 </div>
                 <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1 leading-none hidden xl:block">
                   {{ activeExamTrack === 'security' ? '密码安全 · 攻防演练 · 等保合规' : '知识精讲 · 华为实操 · 仿真模考' }}
@@ -2739,11 +2739,27 @@
           </div>
         </div>
 
-        <!-- 1.6 华为 VRP 实操靶场（左任务清单卡片 + 拖拽分割线 + 右 L3 黑曜石磨砂终端，支持自由拉伸尺寸） -->
+        <!-- 1.6 华为 VRP 实操靶场（PC 左右双栏拖拽 + 手机端组件级动态分屏切换） -->
         <div v-if="currentTab === 'lab'" class="space-y-4">
+          <!-- 手机/平板窄屏专属：复杂 UI 组件级动态切换栏（单手在任务目标与终端间一键切换） -->
+          <div v-if="$device.isMobile" class="glass-card p-1.5 grid grid-cols-2 gap-1.5 text-xs font-semibold">
+            <button type="button" @click="labMobilePane = 'tasks'"
+              :class="labMobilePane === 'tasks' ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-600 dark:text-slate-300'"
+              class="mobile-touch-target py-2 px-3 rounded-xl transition flex items-center justify-center gap-1.5 cursor-pointer">
+              <lucide-icon name="clipboard-check" class="w-4 h-4"></lucide-icon>
+              <span>任务清单 ({{ completedCheckpointCount }}/{{ (activeLab.checkpoints || []).length }})</span>
+            </button>
+            <button type="button" @click="labMobilePane = 'terminal'"
+              :class="labMobilePane === 'terminal' ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-600 dark:text-slate-300'"
+              class="mobile-touch-target py-2 px-3 rounded-xl transition flex items-center justify-center gap-1.5 cursor-pointer">
+              <lucide-icon name="terminal" class="w-4 h-4"></lucide-icon>
+              <span>VRP 终端 ({{ labScore }}%)</span>
+            </button>
+          </div>
+
           <div class="flex flex-col lg:flex-row gap-4 lg:gap-2 items-stretch">
             <!-- 左侧：任务清单 / 拓扑图 / 参考配置毛玻璃卡片 -->
-            <div v-show="!isLabTerminalFullscreen" :style="{ '--lab-left-w': labLeftWidth + 'px' }" class="lg-split-lab-left glass-card p-5 sm:p-6 flex flex-col justify-between gap-5">
+            <div v-show="$device.isMobile ? labMobilePane === 'tasks' : !isLabTerminalFullscreen" :style="{ '--lab-left-w': labLeftWidth + 'px' }" class="lg-split-lab-left glass-card p-5 sm:p-6 flex flex-col justify-between gap-5">
               <div class="space-y-4 min-w-0">
                 <!-- 顶部关卡胶囊（可一键切换全部 17 关） + 实时进度 -->
                 <div class="flex items-center justify-between gap-2 flex-wrap">
@@ -2894,7 +2910,7 @@
             </div>
 
             <!-- 右侧：L3 黑曜石磨砂华为 VRP 命令行仿真终端（支持自由缩放宽高） -->
-            <div v-resizable="'lab-terminal'" class="flex-1 w-full min-w-0 obsidian-surface vrp-terminal-box flex flex-col min-h-[540px] text-slate-200">
+            <div v-show="!$device.isMobile || labMobilePane === 'terminal'" v-resizable="'lab-terminal'" class="flex-1 w-full min-w-0 obsidian-surface vrp-terminal-box flex flex-col min-h-[540px] text-slate-200">
               <!-- 终端顶栏 -->
               <div class="relative z-10 obsidian-terminal-bar px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-[12px] font-mono">
                 <div class="flex items-center gap-2.5 min-w-0">

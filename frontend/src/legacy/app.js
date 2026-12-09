@@ -11,6 +11,20 @@ const app = createApp({
     const isAdmin = ref(!!localStorage.getItem('rk_token') && localStorage.getItem('rk_is_admin') === '1');
     const isLoggedIn = computed(() => !!token.value);
     const currentTab = ref('dashboard');
+    const labMobilePane = ref('tasks'); // 手机端 VRP 复杂页面组件级动态切换：'tasks' | 'terminal'
+    function deviceKVKey(baseKey) {
+      if (typeof window !== 'undefined' && window.__RK_DEVICE__ && typeof window.__RK_DEVICE__.deviceKVKey === 'function') {
+        return window.__RK_DEVICE__.deviceKVKey(baseKey);
+      }
+      const bucket = (typeof window !== 'undefined' && window.innerWidth < 768) ? 'mobile' : 'desktop';
+      return baseKey + ':' + bucket;
+    }
+    function isDesktopBucket() {
+      if (typeof window !== 'undefined' && window.__RK_DEVICE__) {
+        return window.__RK_DEVICE__.deviceBucket === 'desktop';
+      }
+      return typeof window === 'undefined' || window.innerWidth >= 768;
+    }
     const isMobileKeyboardOpen = ref(false);
 
     // 按当前登录用户隔离本地持久化草稿与断点键，防止同浏览器多账号串号
@@ -217,7 +231,7 @@ const app = createApp({
     function pushUiPrefsToCloud() {
       const snap = collectUiPrefs();
       writeScopedJson('rk_ui_prefs_v1', snap);
-      pushUserKVState('ui_prefs', snap, 500);
+      pushUserKVState(deviceKVKey('ui_prefs'), snap, 500);
     }
 
     function hydrateUserScopedStateAfterLogin() {
@@ -423,9 +437,10 @@ const app = createApp({
             }
           } catch (_) {}
         }
-        if (remote.panel_sizes) {
+        const rawPanelSizes = remote[deviceKVKey('panel_sizes')] || (isDesktopBucket() ? remote.panel_sizes : null);
+        if (rawPanelSizes) {
           try {
-            const rPanels = JSON.parse(remote.panel_sizes);
+            const rPanels = JSON.parse(rawPanelSizes);
             if (rPanels && typeof rPanels === 'object' && !Array.isArray(rPanels)) {
               const lPanels = readScopedJson('rk_panel_sizes_v1', {});
               const merged = { ...(lPanels && typeof lPanels === 'object' ? lPanels : {}), ...rPanels };
@@ -434,9 +449,10 @@ const app = createApp({
             }
           } catch (_) {}
         }
-        if (remote.split_widths) {
+        const rawSplitWidths = remote[deviceKVKey('split_widths')] || (isDesktopBucket() ? remote.split_widths : null);
+        if (rawSplitWidths) {
           try {
-            const rSplits = JSON.parse(remote.split_widths);
+            const rSplits = JSON.parse(rawSplitWidths);
             if (rSplits && typeof rSplits === 'object') {
               const rTs = Number(rSplits.updatedAt || 0);
               const lSplits = readScopedJson('rk_split_widths_v1', null);
@@ -460,9 +476,10 @@ const app = createApp({
             }
           } catch (_) {}
         }
-        if (remote.hero_layout) {
+        const rawHeroLayout = remote[deviceKVKey('hero_layout')] || (isDesktopBucket() ? remote.hero_layout : null);
+        if (rawHeroLayout) {
           try {
-            const rHero = JSON.parse(remote.hero_layout);
+            const rHero = JSON.parse(rawHeroLayout);
             if (rHero && typeof rHero === 'object') {
               if (typeof rHero.widthRatio === 'number' && rHero.widthRatio >= 0.38 && rHero.widthRatio <= 0.88) {
                 heroWidthRatio.value = rHero.widthRatio;
@@ -478,9 +495,10 @@ const app = createApp({
             }
           } catch (_) {}
         }
-        if (remote.ui_prefs) {
+        const rawUiPrefs = remote[deviceKVKey('ui_prefs')] || (isDesktopBucket() ? remote.ui_prefs : null);
+        if (rawUiPrefs) {
           try {
-            const rPrefs = JSON.parse(remote.ui_prefs);
+            const rPrefs = JSON.parse(rawUiPrefs);
             if (rPrefs && typeof rPrefs === 'object') {
               applyUiPrefsObj(rPrefs);
               writeScopedJson('rk_ui_prefs_v1', rPrefs);
@@ -598,15 +616,15 @@ const app = createApp({
       }
       const localPanelSizes = readScopedJson('rk_panel_sizes_v1', null);
       if (!remote.panel_sizes && localPanelSizes && Object.keys(localPanelSizes).length > 0) {
-        pushUserKVState('panel_sizes', localPanelSizes, 600);
+        pushUserKVState(deviceKVKey('panel_sizes'), localPanelSizes, 600);
       }
       const localSplits = readScopedJson('rk_split_widths_v1', null);
       if (!remote.split_widths && localSplits && Object.keys(localSplits).length > 0) {
-        pushUserKVState('split_widths', localSplits, 650);
+        pushUserKVState(deviceKVKey('split_widths'), localSplits, 650);
       }
       if (!remote.ui_prefs) {
         const localPrefs = readScopedJson('rk_ui_prefs_v1', null);
-        if (localPrefs) pushUserKVState('ui_prefs', localPrefs, 700);
+        if (localPrefs) pushUserKVState(deviceKVKey('ui_prefs'), localPrefs, 700);
       }
     }
 
@@ -769,7 +787,7 @@ const app = createApp({
     }
 
     function pushHeroLayoutCloud() {
-      pushUserKVState('hero_layout', {
+      pushUserKVState(deviceKVKey('hero_layout'), {
         widthRatio: heroWidthRatio.value,
         height: heroHeight.value,
         bottomRatio: bottomSplitRatio.value
@@ -3062,7 +3080,7 @@ const app = createApp({
       };
       writeScopedJson('rk_split_widths_v1', payload);
       setLocalKVTimestamp('split_widths', now);
-      pushUserKVState('split_widths', payload, 500);
+      pushUserKVState(deviceKVKey('split_widths'), payload, 500);
     }
     function resetSplitWidth(which) {
       if (which === 'kbLeft') kbLeftWidth.value = SPLIT_DEFAULT.kbLeft;
@@ -3223,7 +3241,7 @@ const app = createApp({
       };
       writeScopedJson('rk_scratchpad_panel_v1', payload);
       setLocalKVTimestamp('scratchpad_panel', now);
-      pushUserKVState('scratchpad_panel', payload, 500);
+      pushUserKVState(deviceKVKey('scratchpad_panel'), payload, 500);
     }
 
     const scratchpadPanelStyle = computed(() => {
@@ -8983,7 +9001,7 @@ const app = createApp({
       window.addEventListener('resize', resizeScratchCanvas);
       window.addEventListener('rk-panel-sizes-changed', (ev) => {
         if (ev && ev.detail && ev.detail.store) {
-          pushUserKVState('panel_sizes', ev.detail.store, 500);
+          pushUserKVState(deviceKVKey('panel_sizes'), ev.detail.store, 500);
         }
       });
       window.addEventListener('rk-study-focus-changed', (ev) => {
@@ -9226,7 +9244,7 @@ const app = createApp({
       questions, currentIndex, currentQuestion, currentDisplayOptions, currentDisplayCorrectAnswer, cleanExplanation, formatFormulaHtml,
       isReciteMode, showAnswerSheet, userNote, isSavingNote,
       isMobileFilterExpanded, showPracticePrefs, showStickyCaseStem, autoNextOnCorrect, kbFontSize, setKbFontSize, practiceSwipe, kbSwipe,
-      kbLeftWidth, kbRightWidth, caseLeftWidth, labLeftWidth, practiceSheetWidth, startSplitResize, resetSplitWidth,
+      labMobilePane, kbLeftWidth, kbRightWidth, caseLeftWidth, labLeftWidth, practiceSheetWidth, startSplitResize, resetSplitWidth,
       activeExamTrack, switchExamTrack, isTrackStrict, toggleTrackIsolation, visibleLabTools, rsaP, rsaQ, rsaE, rsaM, rsaResult, computeRSA,
       cryptoInput, caesarShift, cryptoResult, runCryptoTool,
       avalancheA, avalancheB, avalancheResult, computeAvalanche,
