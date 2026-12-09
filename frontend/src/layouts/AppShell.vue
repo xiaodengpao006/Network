@@ -28,6 +28,17 @@ import {
   Sparkles,
   Menu,
   X,
+  GitBranch,
+  Command,
+  Printer,
+  Brain,
+  Keyboard,
+  Share2,
+  FileText,
+  Timer,
+  Pause,
+  Play,
+  RotateCcw,
 } from 'lucide-vue-next';
 import { useDeviceStore } from '@/stores/device';
 
@@ -49,6 +60,8 @@ const props = withDefaults(
     eyeWarmth?: number;
     eyeBrightness?: number;
     kbFontSize?: string;
+    isReduceMotion?: boolean;
+    isTrackStrict?: boolean;
   }>(),
   {
     isAdmin: false,
@@ -62,6 +75,8 @@ const props = withDefaults(
     eyeWarmth: 0,
     eyeBrightness: 100,
     kbFontSize: 'base',
+    isReduceMotion: false,
+    isTrackStrict: false,
   }
 );
 
@@ -73,9 +88,19 @@ const emit = defineEmits<{
   (e: 'toggle-scratchpad'): void;
   (e: 'toggle-zen'): void;
   (e: 'set-eyecare', preset: 'off' | 'read' | 'night'): void;
+  (e: 'update-eye-warmth', val: number): void;
+  (e: 'update-eye-brightness', val: number): void;
   (e: 'set-font-size', size: 'sm' | 'base' | 'lg'): void;
+  (e: 'toggle-reduce-motion'): void;
+  (e: 'toggle-track-isolation'): void;
   (e: 'open-password-modal'): void;
   (e: 'open-ai-settings'): void;
+  (e: 'open-ai-memory'): void;
+  (e: 'open-shortcuts'): void;
+  (e: 'open-share'): void;
+  (e: 'export-weekly-report'): void;
+  (e: 'export-markdown'): void;
+  (e: 'trigger-a4-print'): void;
   (e: 'export-archive'): void;
   (e: 'import-archive'): void;
   (e: 'logout'): void;
@@ -84,6 +109,46 @@ const emit = defineEmits<{
 const device = useDeviceStore();
 const showQuickPanel = ref(false);
 const showMobileDrawer = ref(false);
+
+// 内置轻量番茄专注钟（侧边栏常驻，25分钟倒计时）
+const pomoTotalSec = 25 * 60;
+const pomoLeftSec = ref(pomoTotalSec);
+const pomoRunning = ref(false);
+let pomoTimerId: number | null = null;
+
+const pomoFormatted = computed(() => {
+  const m = Math.floor(pomoLeftSec.value / 60);
+  const s = pomoLeftSec.value % 60;
+  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+});
+
+function togglePomodoro() {
+  if (pomoRunning.value) {
+    if (pomoTimerId !== null) window.clearInterval(pomoTimerId);
+    pomoTimerId = null;
+    pomoRunning.value = false;
+    return;
+  }
+  if (pomoLeftSec.value <= 0) pomoLeftSec.value = pomoTotalSec;
+  pomoRunning.value = true;
+  pomoTimerId = window.setInterval(() => {
+    if (pomoLeftSec.value > 1) {
+      pomoLeftSec.value -= 1;
+    } else {
+      pomoLeftSec.value = 0;
+      if (pomoTimerId !== null) window.clearInterval(pomoTimerId);
+      pomoTimerId = null;
+      pomoRunning.value = false;
+    }
+  }, 1000);
+}
+
+function resetPomodoro() {
+  if (pomoTimerId !== null) window.clearInterval(pomoTimerId);
+  pomoTimerId = null;
+  pomoRunning.value = false;
+  pomoLeftSec.value = pomoTotalSec;
+}
 
 const totalAlertCount = computed(() => (props.wrongCount || 0) + (props.dueCount || 0));
 const formattedAlertCount = computed(() =>
@@ -94,7 +159,7 @@ const isPracticeGroupActive = computed(() =>
   ['practice', 'case', 'exam', 'review'].includes(props.currentTab)
 );
 const isLabGroupActive = computed(() =>
-  ['lab', 'calc', 'visual-lab', 'english', 'sec-lab', 'sec-crypto'].includes(props.currentTab)
+  ['lab', 'huawei-cli', 'calc', 'visual-lab', 'english', 'sec-lab', 'sec-crypto'].includes(props.currentTab)
 );
 const isKnowledgeGroupActive = computed(() =>
   ['knowledge', 'leaderboard', 'manage'].includes(props.currentTab)
@@ -118,19 +183,23 @@ const coreNavItems = computed(() => [
   { id: 'case', label: '下午案例', icon: FileCode2 },
 ]);
 
-const labNavItems = computed(() => [
-  {
-    id: props.activeExamTrack === 'security' ? 'sec-lab' : 'lab',
-    label: props.activeExamTrack === 'security' ? '信安实操靶场' : '华为 CLI 靶场',
-    icon: Terminal,
-  },
-  {
-    id: props.activeExamTrack === 'security' ? 'sec-crypto' : 'calc',
-    label: props.activeExamTrack === 'security' ? '密码算法实验室' : '子网与进制计算',
-    icon: Calculator,
-  },
-  { id: 'english', label: '软考专业英语', icon: Languages },
-]);
+const labNavItems = computed(() => {
+  if (props.activeExamTrack === 'security') {
+    return [
+      { id: 'sec-lab', label: '信安实操靶场', icon: Terminal },
+      { id: 'sec-crypto', label: '密码算法实验室', icon: Calculator },
+      { id: 'visual-lab', label: '协议可视化实验室', icon: GitBranch },
+      { id: 'english', label: '软考专业英语', icon: Languages },
+    ];
+  }
+  return [
+    { id: 'lab', label: '华为 CLI 靶场', icon: Terminal },
+    { id: 'huawei-cli', label: 'VRP 命令速查', icon: Command },
+    { id: 'calc', label: '子网与进制计算', icon: Calculator },
+    { id: 'visual-lab', label: '协议可视化实验室', icon: GitBranch },
+    { id: 'english', label: '软考专业英语', icon: Languages },
+  ];
+});
 
 const extraNavItems = computed(() => {
   const items = [
@@ -162,6 +231,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   document.removeEventListener('click', handleDocumentClick);
+  if (pomoTimerId !== null) window.clearInterval(pomoTimerId);
 });
 </script>
 
@@ -318,6 +388,34 @@ onBeforeUnmount(() => {
 
       <!-- 侧边栏底部工具与用户区 -->
       <div class="p-3 border-t border-slate-200/70 dark:border-white/[0.07] space-y-2 relative shell-popover-anchor">
+        <!-- 轻量番茄专注钟 -->
+        <div class="flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-100/80 dark:bg-slate-900/60 border border-slate-200/60 dark:border-white/[0.06] text-xs">
+          <span class="inline-flex items-center gap-1.5 font-mono font-bold tabular-nums"
+            :class="pomoRunning ? 'text-rose-600 dark:text-rose-400' : 'text-slate-600 dark:text-slate-300'">
+            <Timer class="w-3.5 h-3.5 shrink-0" />
+            <span>{{ pomoFormatted }}</span>
+          </span>
+          <div class="flex items-center gap-1">
+            <button
+              type="button"
+              @click="togglePomodoro"
+              :title="pomoRunning ? '暂停专注钟' : '开始 25 分钟番茄专注'"
+              class="p-1 rounded-lg hover:bg-slate-200/80 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition cursor-pointer"
+            >
+              <Pause v-if="pomoRunning" class="w-3 h-3" />
+              <Play v-else class="w-3 h-3" />
+            </button>
+            <button
+              type="button"
+              @click="resetPomodoro"
+              title="重置专注钟"
+              class="p-1 rounded-lg hover:bg-slate-200/80 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 transition cursor-pointer"
+            >
+              <RotateCcw class="w-3 h-3" />
+            </button>
+          </div>
+        </div>
+
         <div class="flex items-center gap-1.5">
           <button
             type="button"
@@ -364,7 +462,7 @@ onBeforeUnmount(() => {
         <!-- 桌面侧边栏弹出面板（护眼 / 字号 / 账号操作） -->
         <div
           v-if="showQuickPanel"
-          class="shell-popover absolute left-3 right-3 bottom-full mb-2 rounded-2xl p-3 shadow-2xl space-y-3 z-50 text-xs"
+          class="shell-popover absolute left-3 right-3 bottom-full mb-2 rounded-2xl p-3 shadow-2xl space-y-3 z-50 text-xs max-h-[75dvh] overflow-y-auto"
         >
           <div>
             <div class="font-semibold text-slate-500 dark:text-slate-400 mb-1.5">防蓝光护眼预设</div>
@@ -405,6 +503,31 @@ onBeforeUnmount(() => {
               >
                 极柔
               </button>
+            </div>
+            <!-- 光学色温 & 亮度细调滑块 -->
+            <div class="mt-2 space-y-1.5 text-[11px] text-slate-500 dark:text-slate-400">
+              <label class="flex items-center justify-between gap-2">
+                <span>暖色滤蓝 {{ eyeWarmth }}%</span>
+                <input
+                  type="range"
+                  min="0"
+                  max="50"
+                  :value="eyeWarmth"
+                  @input="emit('update-eye-warmth', Number(($event.target as HTMLInputElement).value))"
+                  class="w-24 accent-amber-500 cursor-pointer"
+                />
+              </label>
+              <label class="flex items-center justify-between gap-2">
+                <span>屏幕亮度 {{ eyeBrightness }}%</span>
+                <input
+                  type="range"
+                  min="65"
+                  max="100"
+                  :value="eyeBrightness"
+                  @input="emit('update-eye-brightness', Number(($event.target as HTMLInputElement).value))"
+                  class="w-24 accent-indigo-500 cursor-pointer"
+                />
+              </label>
             </div>
           </div>
 
@@ -448,6 +571,24 @@ onBeforeUnmount(() => {
                 护眼大字
               </button>
             </div>
+            <div class="grid grid-cols-2 gap-1 mt-1.5">
+              <button
+                type="button"
+                @click="emit('toggle-reduce-motion')"
+                class="py-1 rounded-lg text-[11px] transition cursor-pointer"
+                :class="isReduceMotion ? 'bg-indigo-600 text-white font-semibold' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'"
+              >
+                减弱动画{{ isReduceMotion ? '·开' : '' }}
+              </button>
+              <button
+                type="button"
+                @click="emit('toggle-track-isolation')"
+                class="py-1 rounded-lg text-[11px] transition cursor-pointer"
+                :class="isTrackStrict ? 'bg-indigo-600 text-white font-semibold' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'"
+              >
+                分轨隔离{{ isTrackStrict ? '·开' : '' }}
+              </button>
+            </div>
           </div>
 
           <div class="pt-2 border-t border-slate-200/70 dark:border-white/[0.08] space-y-1">
@@ -461,11 +602,43 @@ onBeforeUnmount(() => {
             </button>
             <button
               type="button"
+              @click="emit('open-ai-memory'); showQuickPanel = false"
+              class="w-full px-2 py-1.5 rounded-lg flex items-center gap-2 text-slate-700 dark:text-slate-200 hover:bg-indigo-500/10 cursor-pointer"
+            >
+              <Brain class="w-3.5 h-3.5" />
+              <span>AI 学习记忆</span>
+            </button>
+            <button
+              type="button"
+              @click="emit('export-weekly-report'); showQuickPanel = false"
+              class="w-full px-2 py-1.5 rounded-lg flex items-center gap-2 text-slate-700 dark:text-slate-200 hover:bg-indigo-500/10 cursor-pointer"
+            >
+              <FileText class="w-3.5 h-3.5" />
+              <span>生成学习周报</span>
+            </button>
+            <button
+              type="button"
+              @click="emit('trigger-a4-print'); showQuickPanel = false"
+              class="w-full px-2 py-1.5 rounded-lg flex items-center gap-2 text-slate-700 dark:text-slate-200 hover:bg-indigo-500/10 cursor-pointer"
+            >
+              <Printer class="w-3.5 h-3.5" />
+              <span>A4 错题小抄打印</span>
+            </button>
+            <button
+              type="button"
+              @click="emit('export-markdown'); showQuickPanel = false"
+              class="w-full px-2 py-1.5 rounded-lg flex items-center gap-2 text-slate-700 dark:text-slate-200 hover:bg-indigo-500/10 cursor-pointer"
+            >
+              <Download class="w-3.5 h-3.5" />
+              <span>导出 Markdown 笔记</span>
+            </button>
+            <button
+              type="button"
               @click="emit('export-archive'); showQuickPanel = false"
               class="w-full px-2 py-1.5 rounded-lg flex items-center gap-2 text-slate-700 dark:text-slate-200 hover:bg-indigo-500/10 cursor-pointer"
             >
               <Download class="w-3.5 h-3.5" />
-              <span>导出学习档案</span>
+              <span>导出学习档案 (JSON)</span>
             </button>
             <button
               type="button"
@@ -474,6 +647,22 @@ onBeforeUnmount(() => {
             >
               <Upload class="w-3.5 h-3.5" />
               <span>导入恢复档案</span>
+            </button>
+            <button
+              type="button"
+              @click="emit('open-shortcuts'); showQuickPanel = false"
+              class="w-full px-2 py-1.5 rounded-lg flex items-center gap-2 text-slate-700 dark:text-slate-200 hover:bg-indigo-500/10 cursor-pointer"
+            >
+              <Keyboard class="w-3.5 h-3.5" />
+              <span>键盘快捷键指南</span>
+            </button>
+            <button
+              type="button"
+              @click="emit('open-share'); showQuickPanel = false"
+              class="w-full px-2 py-1.5 rounded-lg flex items-center gap-2 text-slate-700 dark:text-slate-200 hover:bg-indigo-500/10 cursor-pointer"
+            >
+              <Share2 class="w-3.5 h-3.5" />
+              <span>分享备考链接</span>
             </button>
             <button
               v-if="isAdmin"
@@ -506,7 +695,10 @@ onBeforeUnmount(() => {
     </aside>
 
     <!-- ==================== 主内容工作区 ==================== -->
-    <div class="flex-1 min-w-0 md:pl-60 flex flex-col min-h-[100dvh]">
+    <div
+      class="flex-1 min-w-0 flex flex-col min-h-[100dvh]"
+      :class="isZenMode ? '' : 'md:pl-60'"
+    >
       <!-- 手机端精简吸顶顶栏 (< md) -->
       <header
         v-show="!isZenMode"

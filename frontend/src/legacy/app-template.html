@@ -12,8 +12,8 @@
 
       <!-- 知识库与实验室专属：点词发音 & 生词本快捷悬浮条（支持一键缩成迷你胶囊与暂闭，不遮挡正文与表格） -->
       <div v-if="['knowledge', 'calc', 'visual-lab', 'sec-crypto', 'sec-lab'].includes(currentTab) && isClickSpeakEnabled && lastSpokenInfo && knowledgeSubTab !== 'flashcards' && !isZenMode"
-        class="hidden md:flex fixed bottom-5 left-4 z-30 no-print items-center gap-1.5 rounded-2xl glass-overlay text-xs text-slate-700 dark:text-slate-200 transition-all duration-200"
-        :class="isSpeakBarCollapsed ? 'px-2.5 py-1.5 shadow-md' : 'px-2.5 py-1.5 max-w-[min(560px,calc(100vw-2rem))]'">
+        class="hidden md:flex fixed bottom-5 left-4 md:left-[256px] z-30 no-print items-center gap-1.5 rounded-2xl glass-overlay text-xs text-slate-700 dark:text-slate-200 transition-all duration-200"
+        :class="isSpeakBarCollapsed ? 'px-2.5 py-1.5 shadow-md' : 'px-2.5 py-1.5 max-w-[min(560px,calc(100vw-2rem))] md:max-w-[min(560px,calc(100vw-18rem))]'">
         <!-- 收起态：迷你胶囊 -->
         <template v-if="isSpeakBarCollapsed">
           <button type="button" @click="toggleSpeakBarCollapsed"
@@ -932,7 +932,9 @@
       </div>
 
       <!-- 全局顶部居中毛玻璃 Toast 提示容器 (Aurora Bento) -->
-      <div class="fixed top-[72px] left-1/2 -translate-x-1/2 z-[120] flex flex-col items-center gap-2 pointer-events-none w-[calc(100vw-2rem)] max-w-md">
+      <div
+        class="fixed top-[68px] md:top-5 left-1/2 -translate-x-1/2 z-[120] flex flex-col items-center gap-2 pointer-events-none w-[calc(100vw-2rem)] max-w-md"
+        :class="isZenMode ? '' : 'md:ml-[120px]'">
         <div v-for="t in toasts" :key="t.id" @click="dismissToast(t.id)"
           class="pointer-events-auto px-4 py-2.5 rounded-2xl glass-overlay flex items-center justify-between gap-3 text-[13px] font-medium text-slate-800 dark:text-slate-100 cursor-pointer transition-all modal-pop">
           <div class="flex items-center gap-2.5 min-w-0">

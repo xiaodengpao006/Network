@@ -365,7 +365,7 @@ function subQuestionTotalScore(subQ: any): number {
                   <button
                     type="button"
                     @click="vm.toggleCaseTimer?.()"
-                    class="px-2 py-0.5 rounded-lg bg-slate-800 dark:bg-indigo-600 text-white text-[11px] font-sans font-semibold cursor-pointer"
+                    class="px-2 py-0.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-sans font-semibold cursor-pointer transition"
                   >
                     {{ vm.isCaseTimerRunning ? '暂停' : '计时' }}
                   </button>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue';
+import { ref, computed, watch, nextTick } from 'vue';
 import {
   Sparkles,
   Square,
@@ -59,7 +59,18 @@ const renderedHtml = computed(() => {
 const turnCount = computed(() => Math.floor((props.historyCount || 0) / 2));
 
 const isMobileDrawer = computed(() => device.isPhone && props.open);
+const containerRef = ref<HTMLElement | null>(null);
 const bodyRef = ref<HTMLElement | null>(null);
+
+watch(
+  () => props.open,
+  async (val) => {
+    if (val && !device.isPhone) {
+      await nextTick();
+      containerRef.value?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  }
+);
 
 watch(
   () => props.result,
@@ -86,6 +97,7 @@ function closeDrawer() {
   <Teleport to="body" :disabled="!isMobileDrawer">
     <div
       v-if="open"
+      ref="containerRef"
       :class="
         isMobileDrawer
           ? 'ai-drawer-backdrop fixed inset-0 z-[85] flex items-end justify-center md:static md:inset-auto md:z-auto md:block'

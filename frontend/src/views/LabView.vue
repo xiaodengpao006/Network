@@ -471,16 +471,16 @@ onBeforeUnmount(() => {
                 <span class="text-white font-semibold ml-1">{{ line.text }}</span>
               </template>
               <template v-else-if="line.type === 'info'">
-                <div class="text-slate-400">{{ line.text }}</div>
+                <div class="text-slate-400 break-words">{{ line.text }}</div>
               </template>
               <template v-else-if="line.type === 'success'">
-                <div class="text-[#34D399] font-semibold">{{ line.text }}</div>
+                <div class="text-[#34D399] font-semibold break-words">{{ line.text }}</div>
               </template>
               <template v-else-if="line.type === 'error'">
-                <div class="text-[#F87171]">{{ line.text }}</div>
+                <div class="text-[#F87171] break-words">{{ line.text }}</div>
               </template>
               <template v-else-if="line.type === 'output'">
-                <div class="text-sky-200/90 whitespace-pre overflow-x-auto">{{ line.text }}</div>
+                <div class="text-sky-200/90 whitespace-pre-wrap break-all sm:whitespace-pre overflow-x-auto">{{ line.text }}</div>
               </template>
             </div>
           </div>

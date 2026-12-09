@@ -36,6 +36,24 @@ func (h *AIHandler) ExplainQuestion(c *gin.Context) {
 		c.JSON(http.StatusNotFound, gin.H{"error": "题目未找到"})
 		return
 	}
+	// 若前端开启了选项乱序，同步前端当前展示的答案字母与选项顺序，避免 AI 解析与屏幕选项字母不一致
+	if da := strings.TrimSpace(req.DisplayAnswer); da != "" {
+		qCopy := *q
+		origAns := strings.TrimSpace(qCopy.Answer)
+		qCopy.Answer = da
+		if len(req.DisplayOptions) > 0 {
+			qCopy.Options = req.DisplayOptions
+		}
+		if origAns != "" && origAns != da && qCopy.Explanation != "" {
+			qCopy.Explanation = strings.ReplaceAll(qCopy.Explanation, "正确答案选 "+origAns, "正确答案选 "+da)
+			qCopy.Explanation = strings.ReplaceAll(qCopy.Explanation, "正确答案选"+origAns, "正确答案选 "+da)
+			qCopy.Explanation = strings.ReplaceAll(qCopy.Explanation, "正确答案为 "+origAns, "正确答案为 "+da)
+			qCopy.Explanation = strings.ReplaceAll(qCopy.Explanation, "正确答案为"+origAns, "正确答案为 "+da)
+			qCopy.Explanation = strings.ReplaceAll(qCopy.Explanation, "故选 "+origAns, "故选 "+da)
+			qCopy.Explanation = strings.ReplaceAll(qCopy.Explanation, "故选"+origAns, "故选 "+da)
+		}
+		q = &qCopy
+	}
 
 	userID := middleware.GetCurrentUserID(c)
 	baseURL := h.settingRepo.GetSetting(c.Request.Context(), "ai_base_url", h.cfg.AIBaseURL)
@@ -114,6 +132,24 @@ func (h *AIHandler) ExplainQuestionStream(c *gin.Context) {
 	if err != nil || q == nil {
 		c.JSON(http.StatusNotFound, gin.H{"error": "题目未找到"})
 		return
+	}
+	// 若前端开启了选项乱序，同步前端当前展示的答案字母与选项顺序，避免 AI 解析与屏幕选项字母不一致
+	if da := strings.TrimSpace(req.DisplayAnswer); da != "" {
+		qCopy := *q
+		origAns := strings.TrimSpace(qCopy.Answer)
+		qCopy.Answer = da
+		if len(req.DisplayOptions) > 0 {
+			qCopy.Options = req.DisplayOptions
+		}
+		if origAns != "" && origAns != da && qCopy.Explanation != "" {
+			qCopy.Explanation = strings.ReplaceAll(qCopy.Explanation, "正确答案选 "+origAns, "正确答案选 "+da)
+			qCopy.Explanation = strings.ReplaceAll(qCopy.Explanation, "正确答案选"+origAns, "正确答案选 "+da)
+			qCopy.Explanation = strings.ReplaceAll(qCopy.Explanation, "正确答案为 "+origAns, "正确答案为 "+da)
+			qCopy.Explanation = strings.ReplaceAll(qCopy.Explanation, "正确答案为"+origAns, "正确答案为 "+da)
+			qCopy.Explanation = strings.ReplaceAll(qCopy.Explanation, "故选 "+origAns, "故选 "+da)
+			qCopy.Explanation = strings.ReplaceAll(qCopy.Explanation, "故选"+origAns, "故选 "+da)
+		}
+		q = &qCopy
 	}
 
 	userID := middleware.GetCurrentUserID(c)

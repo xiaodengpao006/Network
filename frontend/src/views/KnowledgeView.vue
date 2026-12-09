@@ -166,7 +166,7 @@ onBeforeUnmount(() => {
       <!-- 单行毛玻璃顶栏 -->
       <div class="relative z-20 glass-card !rounded-2xl p-3 sm:p-4 flex flex-wrap items-center justify-between gap-3">
         <!-- 左侧分段胶囊切换 -->
-        <div class="inline-flex flex-wrap items-center p-1 rounded-xl bg-slate-200/65 dark:bg-slate-800/80 border border-slate-300/40 dark:border-white/[0.06]">
+        <div class="flex items-center overflow-x-auto max-w-full p-1 rounded-xl bg-slate-200/65 dark:bg-slate-800/80 border border-slate-300/40 dark:border-white/[0.06] gap-0.5">
           <button
             type="button"
             @click="vm.openKnowledgeSubTab?.('articles')"
@@ -175,7 +175,7 @@ onBeforeUnmount(() => {
                 ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 font-semibold shadow-sm'
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white font-medium'
             "
-            class="px-3 sm:px-3.5 py-1.5 rounded-lg text-[12.5px] sm:text-[13px] transition-all cursor-pointer whitespace-nowrap"
+            class="px-2.5 sm:px-3.5 py-1.5 rounded-lg text-[12px] sm:text-[13px] transition-all cursor-pointer whitespace-nowrap shrink-0"
           >
             考点精讲
           </button>
@@ -187,10 +187,10 @@ onBeforeUnmount(() => {
                 ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 font-semibold shadow-sm'
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white font-medium'
             "
-            class="px-3 sm:px-3.5 py-1.5 rounded-lg text-[12.5px] sm:text-[13px] transition-all cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap"
+            class="px-2.5 sm:px-3.5 py-1.5 rounded-lg text-[12px] sm:text-[13px] transition-all cursor-pointer inline-flex items-center gap-1 whitespace-nowrap shrink-0"
           >
             <span>高频闪卡</span>
-            <span class="px-1.5 py-0.5 rounded-full text-[11px] font-mono bg-amber-500/15 text-amber-600 dark:text-amber-300 tabular-nums">
+            <span class="px-1.5 py-0.5 rounded-full text-[10.5px] font-mono bg-amber-500/15 text-amber-600 dark:text-amber-300 tabular-nums">
               {{ vm.flashcardMasteredCount || 0 }}/{{ examFlashcards.length }}
             </span>
           </button>
@@ -202,7 +202,7 @@ onBeforeUnmount(() => {
                 ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 font-semibold shadow-sm'
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white font-medium'
             "
-            class="px-3 sm:px-3.5 py-1.5 rounded-lg text-[12.5px] sm:text-[13px] transition-all cursor-pointer whitespace-nowrap"
+            class="px-2.5 sm:px-3.5 py-1.5 rounded-lg text-[12px] sm:text-[13px] transition-all cursor-pointer whitespace-nowrap shrink-0"
           >
             速背锦囊
           </button>
@@ -214,7 +214,7 @@ onBeforeUnmount(() => {
                 ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 font-semibold shadow-sm'
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white font-medium'
             "
-            class="px-3 sm:px-3.5 py-1.5 rounded-lg text-[12.5px] sm:text-[13px] transition-all cursor-pointer whitespace-nowrap"
+            class="px-2.5 sm:px-3.5 py-1.5 rounded-lg text-[12px] sm:text-[13px] transition-all cursor-pointer whitespace-nowrap shrink-0"
           >
             必考公式
           </button>

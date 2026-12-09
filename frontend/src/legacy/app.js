@@ -7288,7 +7288,9 @@ const app = createApp({
             question_id: currentQuestion.value.id,
             prompt_type: type,
             custom_prompt: type === 'custom' ? trimmedPrompt : customPrompt,
-            history: historyPayload
+            history: historyPayload,
+            display_answer: currentDisplayCorrectAnswer.value || currentQuestion.value.answer || '',
+            display_options: Array.isArray(currentDisplayOptions.value) && currentDisplayOptions.value.length > 0 ? currentDisplayOptions.value : (Array.isArray(currentQuestion.value.options) ? currentQuestion.value.options : [])
           },
           ctrl.signal,
           (chunk) => { aiResult.value += chunk; }
@@ -8847,6 +8849,7 @@ const app = createApp({
 
     watch(currentTab, (newTab) => {
       if (newTab !== 'visual-lab') stopVisualAutoPlay();
+      if (toasts.value.length > 0) toasts.value = [];
       nextTick(() => loadScratchpadBtnPos());
       if (typeof window !== 'undefined') {
         window.scrollTo({ top: 0, behavior: 'auto' });
@@ -9025,11 +9028,18 @@ const app = createApp({
         }
       });
       // 安卓软键盘弹起监听：结合 visualViewport 高度差与移动端焦点状态，输入时自动收起底部悬浮栏
-      let baseViewportHeight = window.innerHeight;
+      let baseViewportHeight = (window.visualViewport && window.visualViewport.height) || window.innerHeight;
+      let lastViewportWidth = window.innerWidth;
       const updateMobileKeyboardState = () => {
         if (window.innerWidth >= 768) {
+          baseViewportHeight = (window.visualViewport && window.visualViewport.height) || window.innerHeight;
+          lastViewportWidth = window.innerWidth;
           isMobileKeyboardOpen.value = false;
           return;
+        }
+        if (Math.abs(window.innerWidth - lastViewportWidth) > 40) {
+          baseViewportHeight = (window.visualViewport && window.visualViewport.height) || window.innerHeight;
+          lastViewportWidth = window.innerWidth;
         }
         const activeEl = document.activeElement;
         const isInputFocused = !!(activeEl && (
@@ -9043,16 +9053,21 @@ const app = createApp({
       if (window.visualViewport) {
         window.visualViewport.addEventListener('resize', () => {
           if (window.innerWidth >= 768) {
-            baseViewportHeight = window.innerHeight;
+            baseViewportHeight = window.visualViewport.height || window.innerHeight;
+            lastViewportWidth = window.innerWidth;
             isMobileKeyboardOpen.value = false;
             return;
           }
-          if (!isMobileKeyboardOpen.value && window.visualViewport.height > baseViewportHeight) {
+          if (Math.abs(window.innerWidth - lastViewportWidth) > 40) {
+            baseViewportHeight = window.visualViewport.height || window.innerHeight;
+            lastViewportWidth = window.innerWidth;
+          } else if (!isMobileKeyboardOpen.value && window.visualViewport.height > baseViewportHeight) {
             baseViewportHeight = window.visualViewport.height;
           }
           updateMobileKeyboardState();
         });
       }
+      window.addEventListener('resize', updateMobileKeyboardState);
       document.addEventListener('focusin', updateMobileKeyboardState, true);
       document.addEventListener('focusout', () => setTimeout(updateMobileKeyboardState, 120), true);
 

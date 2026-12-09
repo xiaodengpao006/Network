@@ -244,10 +244,12 @@ type AIChatMessage struct {
 }
 
 type AIExplainReq struct {
-	QuestionID   int64           `json:"question_id" binding:"required"`
-	PromptType   string          `json:"prompt_type"` // "explain", "variant", "grammar", "custom", "wrong_reason"
-	CustomPrompt string          `json:"custom_prompt"`
-	History      []AIChatMessage `json:"history,omitempty"`
+	QuestionID     int64           `json:"question_id" binding:"required"`
+	PromptType     string          `json:"prompt_type"` // "explain", "variant", "grammar", "custom", "wrong_reason"
+	CustomPrompt   string          `json:"custom_prompt"`
+	History        []AIChatMessage `json:"history,omitempty"`
+	DisplayAnswer  string          `json:"display_answer,omitempty"`  // 前端乱序后的展示答案字母（如 "D"）
+	DisplayOptions []string        `json:"display_options,omitempty"` // 前端乱序后的展示选项列表
 }
 
 type AICaseExplainReq struct {

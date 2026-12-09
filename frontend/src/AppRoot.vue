@@ -37,6 +37,9 @@ const themeMode = ref('dark');
 const eyeWarmth = ref(0);
 const eyeBrightness = ref(100);
 const kbFontSize = ref('base');
+const isReduceMotion = ref(false);
+const isTrackStrict = ref(false);
+const appVersion = ref('v2.0.8');
 const countdownDays = ref<number | null>(null);
 
 let stopWatcher: (() => void) | null = null;
@@ -61,6 +64,9 @@ function attachLegacyVm(vm: any) {
     eyeWarmth.value = Number(target.eyeWarmth || 0);
     eyeBrightness.value = Number(target.eyeBrightness ?? 100);
     kbFontSize.value = target.kbFontSize || 'base';
+    isReduceMotion.value = !!target.isReduceMotion;
+    isTrackStrict.value = !!target.isTrackStrict;
+    if (target.appVersion) appVersion.value = String(target.appVersion);
     countdownDays.value =
       target.loginCountdownDays === null || target.loginCountdownDays === undefined
         ? null
@@ -106,8 +112,24 @@ function handleSetEyeCare(preset: 'off' | 'read' | 'night') {
   legacyVm.value?.setEyeCarePreset?.(preset);
 }
 
+function handleUpdateEyeWarmth(val: number) {
+  legacyVm.value?.updateEyeWarmth?.(val);
+}
+
+function handleUpdateEyeBrightness(val: number) {
+  legacyVm.value?.updateEyeBrightness?.(val);
+}
+
 function handleSetFontSize(size: 'sm' | 'base' | 'lg') {
   legacyVm.value?.setKbFontSize?.(size);
+}
+
+function handleToggleReduceMotion() {
+  legacyVm.value?.toggleReduceMotion?.();
+}
+
+function handleToggleTrackIsolation() {
+  legacyVm.value?.toggleTrackIsolation?.();
 }
 
 function handleOpenPasswordModal() {
@@ -118,6 +140,34 @@ function handleOpenPasswordModal() {
 
 function handleOpenAISettings() {
   legacyVm.value?.openAISettingsModal?.();
+}
+
+function handleOpenAIMemory() {
+  legacyVm.value?.openAIMemoryModal?.();
+}
+
+function handleOpenShortcuts() {
+  if (legacyVm.value) {
+    legacyVm.value.showShortcutsModal = true;
+  }
+}
+
+function handleOpenShare() {
+  if (legacyVm.value) {
+    legacyVm.value.showShareModal = true;
+  }
+}
+
+function handleExportWeeklyReport() {
+  legacyVm.value?.exportStudyWeeklyReport?.();
+}
+
+function handleExportMarkdown() {
+  legacyVm.value?.exportPersonalStudyArchive?.('md');
+}
+
+function handleTriggerA4Print() {
+  legacyVm.value?.triggerA4Print?.('wrong');
 }
 
 function handleExportArchive() {
@@ -171,9 +221,12 @@ defineExpose({
     :wrong-count="wrongCount"
     :due-count="dueCount"
     :theme-mode="themeMode"
+    :app-version="appVersion"
     :eye-warmth="eyeWarmth"
     :eye-brightness="eyeBrightness"
     :kb-font-size="kbFontSize"
+    :is-reduce-motion="isReduceMotion"
+    :is-track-strict="isTrackStrict"
     @navigate="handleNavigate"
     @switch-track="handleSwitchTrack"
     @toggle-theme="handleToggleTheme"
@@ -181,9 +234,19 @@ defineExpose({
     @toggle-scratchpad="handleToggleScratchpad"
     @toggle-zen="handleToggleZen"
     @set-eyecare="handleSetEyeCare"
+    @update-eye-warmth="handleUpdateEyeWarmth"
+    @update-eye-brightness="handleUpdateEyeBrightness"
     @set-font-size="handleSetFontSize"
+    @toggle-reduce-motion="handleToggleReduceMotion"
+    @toggle-track-isolation="handleToggleTrackIsolation"
     @open-password-modal="handleOpenPasswordModal"
     @open-ai-settings="handleOpenAISettings"
+    @open-ai-memory="handleOpenAIMemory"
+    @open-shortcuts="handleOpenShortcuts"
+    @open-share="handleOpenShare"
+    @export-weekly-report="handleExportWeeklyReport"
+    @export-markdown="handleExportMarkdown"
+    @trigger-a4-print="handleTriggerA4Print"
     @export-archive="handleExportArchive"
     @import-archive="handleImportArchive"
     @logout="handleLogout"

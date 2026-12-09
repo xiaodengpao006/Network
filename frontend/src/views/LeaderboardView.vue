@@ -22,19 +22,19 @@ const rankings = computed<any[]>(() => leaderboardData.value.rankings || []);
             <Trophy class="w-5 h-5 text-amber-400 shrink-0" />
             <h2 class="text-base sm:text-lg font-bold">学员练习榜单</h2>
           </div>
-          <p class="text-xs text-slate-300/90 mt-1 leading-relaxed">
+          <p class="text-xs text-slate-600 dark:text-slate-300/90 mt-1 leading-relaxed">
             各用户答题记录与错题数据独立隔离；榜单综合统计做对题数、模考最高分与连续学习天数。
           </p>
         </div>
 
         <div class="relative z-10 flex items-center gap-2.5 sm:gap-3 flex-wrap tabular-nums">
           <div class="countdown-box px-3.5 py-2 rounded-xl text-center">
-            <div class="text-[11px] text-slate-300/80 font-medium">注册学员</div>
-            <div class="text-base font-bold text-white font-mono">{{ leaderboardData.total_users || 0 }} 人</div>
+            <div class="text-[11px] text-slate-500 dark:text-slate-300/80 font-medium">注册学员</div>
+            <div class="text-base font-bold text-slate-900 dark:text-white font-mono">{{ leaderboardData.total_users || 0 }} 人</div>
           </div>
           <div class="countdown-box px-3.5 py-2 rounded-xl text-center">
-            <div class="text-[11px] text-slate-300/80 font-medium">我的排名</div>
-            <div class="text-base font-bold text-amber-300 font-mono">
+            <div class="text-[11px] text-slate-500 dark:text-slate-300/80 font-medium">我的排名</div>
+            <div class="text-base font-bold text-amber-600 dark:text-amber-300 font-mono">
               第 {{ leaderboardData.my_rank || '-' }} 名
             </div>
           </div>

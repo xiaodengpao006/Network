@@ -18,21 +18,21 @@ export default defineComponent({
 
 <template>
   <div class="calc-view w-full px-3 sm:px-6 pt-4 sm:pt-5">
-    <div class="max-w-[1440px] mx-auto space-y-6 pb-20 md:pb-8">
+    <div class="max-w-[1440px] mx-auto space-y-6 pb-28 md:pb-24">
           <!-- 演练场紧凑标题栏 -->
-          <div class="bg-slate-900 rounded-xl px-4 py-3 text-white border border-slate-800 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-2.5">
+          <div class="bg-white dark:bg-slate-900 rounded-xl px-4 py-3 text-slate-900 dark:text-white border border-slate-200/80 dark:border-slate-800 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-2.5">
             <div class="flex items-center gap-2.5 flex-wrap">
-              <span class="px-2 py-0.5 rounded bg-slate-800 text-slate-300 font-semibold text-[11px] border border-slate-700">专项演练</span>
-              <h2 class="text-[15px] font-bold tracking-tight text-white">进制换算与子网划分演练</h2>
+              <span class="px-2 py-0.5 rounded bg-indigo-50 dark:bg-slate-800 text-indigo-700 dark:text-slate-300 font-semibold text-[11px] border border-indigo-200/70 dark:border-slate-700">专项演练</span>
+              <h2 class="text-[15px] font-bold tracking-tight text-slate-900 dark:text-white">进制换算与子网划分演练</h2>
             </div>
             <div class="flex items-center gap-2 shrink-0 flex-wrap">
               <button @click="genCalcQuiz" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-xs font-bold transition cursor-pointer">
                 <lucide-icon name="target" class="w-3.5 h-3.5 inline-block align-[-2px] mr-0.5"></lucide-icon> 随机出 1 道计算题自测
               </button>
-              <button @click="jumpToKnowledgeArticle('radix-conversion')" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-xs font-semibold transition border border-slate-700">
+              <button @click="jumpToKnowledgeArticle('radix-conversion')" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-lg text-xs font-semibold transition border border-slate-200 dark:border-slate-700 cursor-pointer">
                 8421 换算要点
               </button>
-              <button @click="jumpToKnowledgeArticle('subnet-mask-quick')" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-xs font-semibold transition border border-slate-700">
+              <button @click="jumpToKnowledgeArticle('subnet-mask-quick')" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-lg text-xs font-semibold transition border border-slate-200 dark:border-slate-700 cursor-pointer">
                 子网速算参考
               </button>
             </div>
@@ -156,7 +156,7 @@ export default defineComponent({
                   </div>
 
                   <!-- 步骤解析 -->
-                  <div v-if="calcSubnetResult.step_by_step_tips || calcSubnetResult.step_by_step" class="p-3.5 bg-slate-900 text-slate-200 rounded-xl font-mono text-sm leading-relaxed border border-slate-800">
+                  <div v-if="calcSubnetResult.step_by_step_tips || calcSubnetResult.step_by_step" class="p-3.5 bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-200 rounded-xl font-mono text-sm leading-relaxed border border-slate-200/80 dark:border-slate-800">
                     <template v-if="calcSubnetResult.step_by_step_tips">
                       <div v-for="(tip, tIdx) in calcSubnetResult.step_by_step_tips" :key="tIdx" class="mb-1.5 last:mb-0">{{ tip }}</div>
                     </template>

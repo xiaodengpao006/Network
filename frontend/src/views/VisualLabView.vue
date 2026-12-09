@@ -24,21 +24,21 @@ export default defineComponent({
         kbFontSize === 'sm' ? 'vl-font-sm' : kbFontSize === 'lg' ? 'vl-font-lg' : 'vl-font-base',
       ]"
     >
-          <div class="rc-hero px-5 py-3.5 text-white flex flex-col gap-2.5">
+          <div class="rc-hero px-5 py-3.5 text-slate-900 dark:text-white flex flex-col gap-2.5">
             <div class="flex flex-col md:flex-row md:items-center justify-between gap-2.5">
               <div class="flex items-center gap-2.5 flex-wrap">
-                <span class="px-2 py-0.5 rounded-full bg-purple-500/20 border border-purple-400/30 text-[11px] font-bold text-purple-200"><lucide-icon name="film" class="w-3.5 h-3.5 inline-block align-[-2px] mr-0.5"></lucide-icon> 27 大模型</span>
-                <h2 class="text-[15.5px] font-bold">网络协议动态可视化与知识流程图实验室</h2>
+                <span class="px-2 py-0.5 rounded-full bg-purple-500/15 dark:bg-purple-500/20 border border-purple-400/40 dark:border-purple-400/30 text-[11px] font-bold text-purple-700 dark:text-purple-200"><lucide-icon name="film" class="w-3.5 h-3.5 inline-block align-[-2px] mr-0.5"></lucide-icon> 27 大模型</span>
+                <h2 class="text-[15.5px] font-bold text-slate-900 dark:text-white">网络协议动态可视化与知识流程图实验室</h2>
               </div>
               <div class="flex items-center gap-2 flex-wrap shrink-0">
-                <div class="flex items-center gap-1 bg-white/10 rounded-xl p-0.5 text-xs font-bold">
-                  <button @click="setKbFontSize('sm')" :class="kbFontSize === 'sm' ? 'bg-white text-slate-900' : 'text-slate-200'" class="px-2 py-1 rounded-lg cursor-pointer transition">A-</button>
-                  <button @click="setKbFontSize('base')" :class="kbFontSize === 'base' ? 'bg-white text-slate-900' : 'text-slate-200'" class="px-2 py-1 rounded-lg cursor-pointer transition">A</button>
-                  <button @click="setKbFontSize('lg')" :class="kbFontSize === 'lg' ? 'bg-white text-slate-900' : 'text-slate-200'" class="px-2 py-1 rounded-lg cursor-pointer transition">A+</button>
+                <div class="flex items-center gap-1 bg-slate-200/80 dark:bg-white/10 rounded-xl p-0.5 text-xs font-bold">
+                  <button @click="setKbFontSize('sm')" :class="kbFontSize === 'sm' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 dark:text-slate-200'" class="px-2 py-1 rounded-lg cursor-pointer transition">A-</button>
+                  <button @click="setKbFontSize('base')" :class="kbFontSize === 'base' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 dark:text-slate-200'" class="px-2 py-1 rounded-lg cursor-pointer transition">A</button>
+                  <button @click="setKbFontSize('lg')" :class="kbFontSize === 'lg' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 dark:text-slate-200'" class="px-2 py-1 rounded-lg cursor-pointer transition">A+</button>
                 </div>
-                <span v-if="visualQuizStreak > 0" class="px-2.5 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-xs font-bold"><lucide-icon name="flame" class="w-3.5 h-3.5 inline-block align-[-2px] mr-0.5"></lucide-icon> 挑战连胜 {{ visualQuizStreak }}</span>
+                <span v-if="visualQuizStreak > 0" class="px-2.5 py-1.5 rounded-xl bg-emerald-500/15 dark:bg-emerald-500/20 border border-emerald-500/35 text-emerald-700 dark:text-emerald-300 text-xs font-bold"><lucide-icon name="flame" class="w-3.5 h-3.5 inline-block align-[-2px] mr-0.5"></lucide-icon> 挑战连胜 {{ visualQuizStreak }}</span>
                 <button @click="toggleVisualAutoPlay"
-                  :class="visualAutoTimer ? 'bg-amber-500 text-slate-950 font-bold' : 'bg-white/15 text-white hover:bg-white/25'"
+                  :class="visualAutoTimer ? 'bg-amber-500 text-slate-950 font-bold' : 'bg-slate-200/80 dark:bg-white/15 text-slate-800 dark:text-white hover:bg-slate-300/80 dark:hover:bg-white/25'"
                   class="px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer inline-flex items-center gap-1.5">
                   <lucide-icon :name="visualAutoTimer ? 'pause' : 'play'" class="w-3.5 h-3.5"></lucide-icon>
                   <span>{{ visualAutoTimer ? '暂停自动演示' : '自动演示当前实验' }}</span>
@@ -57,7 +57,7 @@ export default defineComponent({
                   {k:'app', l:'应用与安全'}
                 ]" :key="grp.k"
                   @click="visualLabGroup = grp.k"
-                  :class="visualLabGroup === grp.k ? 'bg-indigo-500 text-white font-bold' : 'bg-white/10 text-slate-300 hover:bg-white/20'"
+                  :class="visualLabGroup === grp.k ? 'bg-indigo-600 text-white font-bold shadow-xs' : 'bg-slate-200/75 dark:bg-white/10 text-slate-700 dark:text-slate-300 hover:bg-slate-300/75 dark:hover:bg-white/20'"
                   class="px-2.5 py-1 rounded-lg transition cursor-pointer">
                   {{ grp.l }}
                 </button>
@@ -65,7 +65,7 @@ export default defineComponent({
               <div class="flex items-center gap-1.5 flex-wrap text-xs">
                 <button v-for="vt in filteredVisualLabModels" :key="vt.k"
                   @click="switchVisualLabTab(vt.k)"
-                  :class="visualLabTab === vt.k ? 'bg-indigo-600 text-white font-bold shadow-md' : 'bg-white/10 text-slate-200 hover:bg-white/20'"
+                  :class="visualLabTab === vt.k ? 'bg-indigo-600 text-white font-bold shadow-md' : 'bg-slate-200/75 dark:bg-white/10 text-slate-700 dark:text-slate-200 hover:bg-slate-300/75 dark:hover:bg-white/20'"
                   class="px-3 py-1.5 rounded-xl transition cursor-pointer">
                   {{ vt.l }}
                 </button>
