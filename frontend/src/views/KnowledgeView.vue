@@ -1152,8 +1152,10 @@ onBeforeUnmount(() => {
   border-right: 1px solid rgba(15, 23, 42, 0.1);
   backdrop-filter: blur(20px);
 }
+</style>
 
-:global(html.dark) .kb-mobile-drawer {
+<style>
+html.dark .kb-mobile-drawer {
   background: rgba(15, 23, 42, 0.96);
   border-right-color: rgba(255, 255, 255, 0.1);
 }

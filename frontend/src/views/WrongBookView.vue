@@ -535,8 +535,10 @@ function goExam() {
   background: rgba(248, 250, 252, 0.9);
   border-color: rgba(226, 232, 240, 0.85);
 }
+</style>
 
-:global(html.dark) .wrong-reveal-box {
+<style>
+html.dark .wrong-reveal-box {
   background: rgba(24, 24, 27, 0.72);
   border-color: rgba(255, 255, 255, 0.1);
 }

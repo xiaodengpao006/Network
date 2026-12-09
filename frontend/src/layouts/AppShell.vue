@@ -739,19 +739,14 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .shell-sidebar {
-  background: rgba(255, 255, 255, 0.88);
+  background: rgba(255, 255, 255, 0.9);
   border-right: 1px solid rgba(15, 23, 42, 0.08);
   backdrop-filter: blur(18px);
 }
 
-:global(html.dark) .shell-sidebar {
-  background: rgba(11, 16, 29, 0.9);
-  border-right-color: rgba(255, 255, 255, 0.07);
-}
-
 .shell-mobile-header,
 .shell-bottom-nav {
-  background: rgba(255, 255, 255, 0.88);
+  background: rgba(255, 255, 255, 0.9);
   backdrop-filter: blur(18px);
 }
 
@@ -763,12 +758,6 @@ onBeforeUnmount(() => {
   border-top: 1px solid rgba(15, 23, 42, 0.08);
 }
 
-:global(html.dark) .shell-mobile-header,
-:global(html.dark) .shell-bottom-nav {
-  background: rgba(11, 16, 29, 0.92);
-  border-color: rgba(255, 255, 255, 0.08);
-}
-
 .shell-popover,
 .shell-drawer {
   background: rgba(255, 255, 255, 0.96);
@@ -776,21 +765,10 @@ onBeforeUnmount(() => {
   backdrop-filter: blur(20px);
 }
 
-:global(html.dark) .shell-popover,
-:global(html.dark) .shell-drawer {
-  background: rgba(15, 23, 42, 0.96);
-  border-color: rgba(255, 255, 255, 0.1);
-}
-
 .shell-nav-active {
   background: rgba(79, 70, 229, 0.12);
   color: #4f46e5;
   font-weight: 700;
-}
-
-:global(html.dark) .shell-nav-active {
-  background: rgba(99, 102, 241, 0.2);
-  color: #a5b4fc;
 }
 
 .shell-nav-idle {
@@ -801,13 +779,37 @@ onBeforeUnmount(() => {
   background: rgba(148, 163, 184, 0.12);
   color: #0f172a;
 }
+</style>
 
-:global(html.dark) .shell-nav-idle {
+<style>
+html.dark .shell-sidebar {
+  background: rgba(11, 16, 29, 0.94);
+  border-right-color: rgba(255, 255, 255, 0.08);
+}
+
+html.dark .shell-mobile-header,
+html.dark .shell-bottom-nav {
+  background: rgba(11, 16, 29, 0.94);
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+html.dark .shell-popover,
+html.dark .shell-drawer {
+  background: rgba(15, 23, 42, 0.97);
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+html.dark .shell-nav-active {
+  background: rgba(99, 102, 241, 0.22);
+  color: #a5b4fc;
+}
+
+html.dark .shell-nav-idle {
   color: #94a3b8;
 }
 
-:global(html.dark) .shell-nav-idle:hover {
-  background: rgba(255, 255, 255, 0.06);
+html.dark .shell-nav-idle:hover {
+  background: rgba(255, 255, 255, 0.07);
   color: #f1f5f9;
 }
 </style>

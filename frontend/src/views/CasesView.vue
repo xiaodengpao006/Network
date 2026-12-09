@@ -851,12 +851,6 @@ function subQuestionTotalScore(subQ: any): number {
   color: #334155;
 }
 
-:global(html.dark) .case-select {
-  background: rgba(255, 255, 255, 0.05);
-  border-color: rgba(255, 255, 255, 0.12);
-  color: #e4e4e7;
-}
-
 .case-select:focus {
   outline: none;
   box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.35);
@@ -867,8 +861,16 @@ function subQuestionTotalScore(subQ: any): number {
   border-right: 1px solid rgba(15, 23, 42, 0.1);
   backdrop-filter: blur(20px);
 }
+</style>
 
-:global(html.dark) .case-mobile-drawer {
+<style>
+html.dark .case-select {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.12);
+  color: #e4e4e7;
+}
+
+html.dark .case-mobile-drawer {
   background: rgba(15, 23, 42, 0.96);
   border-right-color: rgba(255, 255, 255, 0.1);
 }

@@ -946,12 +946,6 @@ function safeRenderMarkdown(md: string): string {
   color: #1e293b;
 }
 
-:global(html.dark) .quiz-select {
-  background: rgba(15, 23, 42, 0.78);
-  border-color: rgba(255, 255, 255, 0.12);
-  color: #f1f5f9;
-}
-
 .quiz-select:focus {
   outline: none;
   box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.45);
@@ -963,9 +957,17 @@ function safeRenderMarkdown(md: string): string {
   box-shadow: 0 10px 28px -8px rgba(15, 23, 42, 0.18);
   backdrop-filter: blur(18px);
 }
+</style>
 
-:global(html.dark) .quiz-mobile-bar {
-  background: rgba(15, 23, 42, 0.92);
+<style>
+html.dark .quiz-select {
+  background: rgba(15, 23, 42, 0.78);
+  border-color: rgba(255, 255, 255, 0.12);
+  color: #f1f5f9;
+}
+
+html.dark .quiz-mobile-bar {
+  background: rgba(15, 23, 42, 0.94);
   border-color: rgba(255, 255, 255, 0.1);
   box-shadow: 0 12px 32px -8px rgba(2, 6, 23, 0.72);
 }

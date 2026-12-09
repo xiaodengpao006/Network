@@ -235,26 +235,28 @@ function closeDrawer() {
   box-shadow: 0 12px 32px -12px rgba(15, 23, 42, 0.14);
 }
 
-:global(html.dark) .ai-inline-card,
-:global(html.dark) .ai-drawer-sheet {
-  background: rgba(15, 23, 42, 0.94);
-  border-color: rgba(129, 140, 248, 0.25);
-  box-shadow: 0 18px 42px -12px rgba(2, 6, 23, 0.72);
-}
-
 .ai-input {
   background: rgba(248, 250, 252, 0.95);
   border: 1px solid rgba(148, 163, 184, 0.35);
   transition: border-color 0.18s ease, box-shadow 0.18s ease;
 }
 
-:global(html.dark) .ai-input {
-  background: rgba(2, 6, 23, 0.72);
-  border-color: rgba(255, 255, 255, 0.12);
-}
-
 .ai-input:focus {
   border-color: rgba(99, 102, 241, 0.75);
   box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+}
+</style>
+
+<style>
+html.dark .ai-inline-card,
+html.dark .ai-drawer-sheet {
+  background: rgba(15, 23, 42, 0.95);
+  border-color: rgba(129, 140, 248, 0.25);
+  box-shadow: 0 18px 42px -12px rgba(2, 6, 23, 0.72);
+}
+
+html.dark .ai-input {
+  background: rgba(2, 6, 23, 0.72);
+  border-color: rgba(255, 255, 255, 0.12);
 }
 </style>
