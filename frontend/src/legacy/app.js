@@ -5230,6 +5230,21 @@ const app = createApp({
       }
     }
 
+    async function completeExternalAuth(res) {
+      if (!res || !res.token) return;
+      token.value = res.token;
+      currentUsername.value = res.username || '';
+      localStorage.setItem('rk_token', res.token);
+      localStorage.setItem('rk_username', currentUsername.value);
+      isAdmin.value = false; // 以 /profile 返回的 is_admin 为准
+      localStorage.removeItem('rk_is_admin');
+      loginForm.password = '';
+      regConfirmPassword.value = '';
+      isDefaultPassword.value = !!res.is_default_password;
+      showPasswordModal.value = !!res.is_default_password;
+      await initAppData();
+    }
+
     // 统一清理会话态：登出、api() 与 streamAIRequest 遇 401 时共用，避免上一个用户的状态残留
     function resetSessionState() {
       userNavigatedTab = false;
@@ -9206,7 +9221,7 @@ const app = createApp({
       showShortcutsModal,
       isCmdOpen, cmdQuery, cmdSelectedIndex, cmdInputRef, filteredCommands, openCmdPalette, closeCmdPalette, executeCmd,
       printCheatSheetItems, triggerA4Print,
-      token, currentUsername, isAdmin, isLoggedIn, currentTab, isMobileKeyboardOpen, authMode, loginForm, isLoggingIn, loginError, isDefaultPassword, handleAuthSubmit, handleLogin: handleAuthSubmit, handleLogout,
+      token, currentUsername, isAdmin, isLoggedIn, currentTab, isMobileKeyboardOpen, authMode, loginForm, isLoggingIn, loginError, isDefaultPassword, handleAuthSubmit, handleLogin: handleAuthSubmit, completeExternalAuth, handleLogout,
       showPassword, regConfirmPassword, showConfirmPassword, isCapsLockOn, checkCapsLock, fillDefaultAdmin,
       showShareModal, copySuccess, shareURL, copyShareURL,
       // 排行榜与知识库
@@ -9331,4 +9346,4 @@ const app = createApp({
 window.RKQuiz.registerComponents(app);
 
 window.__RK_APP__ = app;
-window.__RK_MOUNT_APP__ = function(onBeforeMount) { if (typeof onBeforeMount === 'function') onBeforeMount(app); return app.mount('#app'); };
+window.__RK_MOUNT_APP__ = function(onBeforeMount, targetSelector) { if (typeof onBeforeMount === 'function') onBeforeMount(app); return app.mount(targetSelector || '#app'); };

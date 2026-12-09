@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/base64"
 	"fmt"
+	"io/fs"
 	"mime"
 	"net/url"
 	"os"
@@ -658,12 +659,13 @@ func resolveLocalImagePath(localPath string, extraUploadDirs ...string) string {
 			cleanPath,
 			strings.TrimPrefix(cleanPath, "static/"),
 		}
+		distFS := web.DistFS()
 		for _, ec := range embedCandidates {
-			data, err = web.StaticFS.ReadFile(ec)
+			data, err = fs.ReadFile(distFS, ec)
 			if err == nil {
 				break
 			}
-			data, err = web.StaticFS.ReadFile("static/" + ec)
+			data, err = fs.ReadFile(distFS, "static/"+ec)
 			if err == nil {
 				break
 			}

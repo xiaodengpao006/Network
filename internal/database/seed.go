@@ -15,6 +15,9 @@ import (
 //go:embed papers/real_exam.json
 var embeddedRealExamJSON []byte
 
+//go:embed papers/afternoon_cases.json
+var EmbeddedAfternoonCasesJSON []byte
+
 // 题库增补：papers/extra_*.json，每个文件是一个 SeedItem 数组，按文件名顺序加载
 //
 //go:embed papers/extra_*.json

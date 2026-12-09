@@ -47,6 +47,10 @@ try {
     Pop-Location
   }
 
+  Write-Host "==> Running Frontend Safety Verification..." -ForegroundColor Cyan
+  node scripts/verify_frontend.js
+  if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
   Write-Host "==> Running Go Vet & Full Test Suite..." -ForegroundColor Cyan
   $env:CGO_ENABLED = "0"
   go vet ./...

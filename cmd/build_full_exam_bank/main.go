@@ -1175,13 +1175,13 @@ func main() {
 	// 追加下午案例实战大题与上午知识产权杂项送分题
 	questions = append(questions, getAfternoonAndMiscQuestions()...)
 
-	// 1. 写入到 data/exam_papers/ruankao_network_engineer_real_exam.json
+	// 1. 写入到唯一数据源 internal/database/papers/real_exam.json
 	outBytes, err := json.MarshalIndent(questions, "", "  ")
 	if err != nil {
 		log.Fatalf("Marshal error: %v", err)
 	}
 
-	jsonPath := "data/exam_papers/ruankao_network_engineer_real_exam.json"
+	jsonPath := "internal/database/papers/real_exam.json"
 	if err := os.WriteFile(jsonPath, outBytes, 0644); err != nil {
 		log.Fatalf("Write file error: %v", err)
 	}

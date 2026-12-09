@@ -13,6 +13,7 @@ import '@/styles/light-overrides.css';
 import '@/styles/responsive-hardening.css';
 
 import { router, bindTabHistorySync } from '@/router';
+import AppRoot from '@/AppRoot.vue';
 import { useOfflineStore } from '@/stores/offline';
 import { useDeviceStore } from '@/stores/device';
 import { flushOfflineAnswerQueue, installOfflineFetchBridge } from '@/offline/bridge';
@@ -21,7 +22,10 @@ import appTemplate from './legacy/app-template.html?raw';
 declare global {
   interface Window {
     __RK_DEVICE__?: ReturnType<typeof useDeviceStore>;
-    __RK_MOUNT_APP__?: (onBeforeMount?: (app: Vue.App) => void) => {
+    __RK_MOUNT_APP__?: (
+      onBeforeMount?: (app: Vue.App) => void,
+      targetSelector?: string
+    ) => {
       currentTab?: string;
       isLoggedIn?: boolean;
       examState?: { isStarted?: boolean };
@@ -66,9 +70,20 @@ async function bootstrap() {
   await import('./legacy/components.js');
   await import('./legacy/app.js');
 
-  const mountEl = document.getElementById('app');
-  if (mountEl) {
-    mountEl.innerHTML = appTemplate;
+  // 4.5 挂载双端统一外壳 AppRoot (LoginView + AppShell)
+  const rootApp = Vue.createApp(AppRoot);
+  rootApp.use(pinia);
+  rootApp.use(router);
+  rootApp.config.globalProperties.$device = deviceStore;
+  (window as any).RKQuiz?.registerComponents?.(rootApp);
+  const rootVm = rootApp.mount('#app') as unknown as {
+    attachLegacyVm?: (vm: unknown) => void;
+  };
+  await Vue.nextTick();
+
+  const legacyHost = document.getElementById('legacy-app-host');
+  if (legacyHost) {
+    legacyHost.innerHTML = appTemplate;
   }
 
   const vm = window.__RK_MOUNT_APP__?.((app) => {
@@ -76,9 +91,10 @@ async function bootstrap() {
     app.use(router);
     // 注入全局响应式 $device，支持全站任意页面做「复杂 UI 组件级动态切换」
     app.config.globalProperties.$device = deviceStore;
-  });
+  }, '#legacy-app-host');
 
   if (vm) {
+    rootVm.attachLegacyVm?.(vm);
     bindTabHistorySync(vm);
   }
 

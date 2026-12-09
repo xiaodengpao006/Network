@@ -1,10 +1,25 @@
 import { fileURLToPath, URL } from 'node:url';
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import vue from '@vitejs/plugin-vue';
 import { VitePWA } from 'vite-plugin-pwa';
 
+/** 仅保留现代浏览器通用的 .woff2 字体，剔除冗余 .woff / .ttf 以大幅缩减 dist 体积 */
+function katexWoff2OnlyPlugin(): Plugin {
+  return {
+    name: 'katex-woff2-only',
+    enforce: 'pre',
+    transform(code, id) {
+      if (id.replace(/\\/g, '/').endsWith('katex/dist/katex.min.css')) {
+        return code.replace(/,url\([^)]+\.(?:woff|ttf)\)\s*format\("[^"]+"\)/g, '');
+      }
+      return null;
+    },
+  };
+}
+
 export default defineConfig({
   plugins: [
+    katexWoff2OnlyPlugin(),
     vue(),
     VitePWA({
       registerType: 'autoUpdate',
@@ -26,7 +41,10 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,woff2,woff}'],
+        skipWaiting: true,
+        clientsClaim: true,
+        cleanupOutdatedCaches: true,
+        globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api\//, /^\/uploads\//],

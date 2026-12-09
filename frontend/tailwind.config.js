@@ -3,7 +3,6 @@ export default {
   content: [
     './index.html',
     './src/**/*.{vue,ts,tsx,js,jsx,html}',
-    '../web/static/app/*.js',
   ],
   darkMode: 'class',
   corePlugins: {

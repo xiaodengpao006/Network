@@ -40,11 +40,16 @@ func main() {
 	// 打印当前题目统计
 	printStats(db, "当前导入前数据库统计")
 
-	// 遍历 data/exam_papers 目录下的所有 json 文件
-	files, err := filepath.Glob("data/exam_papers/*.json")
+	// 遍历唯一数据源 internal/database/papers 目录下的真题与增补 json 文件
+	var files []string
+	if _, err := os.Stat("internal/database/papers/real_exam.json"); err == nil {
+		files = append(files, "internal/database/papers/real_exam.json")
+	}
+	extraFiles, err := filepath.Glob("internal/database/papers/extra_*.json")
 	if err != nil {
 		log.Fatalf("Glob error: %v", err)
 	}
+	files = append(files, extraFiles...)
 
 	totalImported := 0
 	for _, file := range files {

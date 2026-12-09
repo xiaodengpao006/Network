@@ -128,7 +128,7 @@ func main() {
 		answerCounts["D"], float64(answerCounts["D"])/float64(len(balancedQuestions))*100,
 	)
 
-	// 写回 internal/database/papers/real_exam.json 与 data/exam_papers/ruankao_network_engineer_real_exam.json
+	// 写回唯一数据源 internal/database/papers/real_exam.json
 	outBytes, err := json.MarshalIndent(balancedQuestions, "", "  ")
 	if err != nil {
 		log.Fatalf("Marshal error: %v", err)
@@ -137,8 +137,7 @@ func main() {
 	if err := os.WriteFile("internal/database/papers/real_exam.json", outBytes, 0644); err != nil {
 		log.Fatalf("Write real_exam.json error: %v", err)
 	}
-	_ = os.WriteFile("data/exam_papers/ruankao_network_engineer_real_exam.json", outBytes, 0644)
-	log.Printf("已成功同步写入两个数据文件！")
+	log.Printf("已成功写入唯一数据源 internal/database/papers/real_exam.json！")
 
 	// 更新本地 quiz.db
 	db, err := sql.Open("sqlite", "quiz.db")

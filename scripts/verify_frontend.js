@@ -6,7 +6,8 @@ const path = require('path');
 const { execFileSync } = require('child_process');
 
 const rootDir = path.resolve(__dirname, '..');
-const appDir = path.join(rootDir, 'web', 'static', 'app');
+const legacyDir = path.join(rootDir, 'frontend', 'src', 'legacy');
+const distDir = path.join(rootDir, 'web', 'dist');
 
 let failures = 0;
 function fail(msg) {
@@ -17,26 +18,27 @@ function ok(msg) {
   console.log('[OK]', msg);
 }
 
-// 1. Syntax check all app JS files
-const jsFiles = fs.readdirSync(appDir).filter(f => f.endsWith('.js'));
+// 1. Syntax check all legacy JS modules
+const jsFiles = fs.readdirSync(legacyDir).filter((f) => f.endsWith('.js'));
 for (const f of jsFiles) {
-  const full = path.join(appDir, f);
+  const full = path.join(legacyDir, f);
   try {
     execFileSync(process.execPath, ['--check', full], { stdio: 'pipe' });
   } catch (err) {
     fail(`Syntax error in ${f}: ${err.stderr ? err.stderr.toString() : err.message}`);
   }
 }
-ok(`Syntax check passed for ${jsFiles.length} JS files`);
+ok(`Syntax check passed for ${jsFiles.length} legacy JS modules`);
 
-const appJs = fs.readFileSync(path.join(appDir, 'app.js'), 'utf8');
-const indexHtml = fs.readFileSync(path.join(rootDir, 'web', 'index.html'), 'utf8');
-const swJs = fs.readFileSync(path.join(rootDir, 'web', 'sw.js'), 'utf8');
+const appJs = fs.readFileSync(path.join(legacyDir, 'app.js'), 'utf8');
+const appTemplate = fs.readFileSync(path.join(legacyDir, 'app-template.html'), 'utf8');
+const feIndex = fs.readFileSync(path.join(rootDir, 'frontend', 'index.html'), 'utf8');
+const fePkg = JSON.parse(fs.readFileSync(path.join(rootDir, 'frontend', 'package.json'), 'utf8'));
 const versionGo = fs.readFileSync(path.join(rootDir, 'internal', 'version', 'version.go'), 'utf8');
 
 // 2. Check factory destructuring vs module exports
 function checkFactoryContract(moduleFile, factoryName) {
-  const modSrc = fs.readFileSync(path.join(appDir, moduleFile), 'utf8');
+  const modSrc = fs.readFileSync(path.join(legacyDir, moduleFile), 'utf8');
   const marker = `= window.RKQuiz.${factoryName}(`;
   const mIdx = appJs.indexOf(marker);
   if (mIdx < 0) {
@@ -49,13 +51,13 @@ function checkFactoryContract(moduleFile, factoryName) {
     fail(`Could not parse destructuring block for window.RKQuiz.${factoryName} in app.js`);
     return;
   }
-  const destructured = appJs.slice(declIdx + 7, closeIdx)
+  const destructured = appJs
+    .slice(declIdx + 7, closeIdx)
     .replace(/\/\/.*$/gm, '')
     .split(',')
-    .map(s => s.trim())
+    .map((s) => s.trim())
     .filter(Boolean);
 
-  // Extract the factory's top-level `    return { ...     };` block
   const retIdx = modSrc.lastIndexOf('\n    return {');
   const retEnd = modSrc.indexOf('\n    };', retIdx);
   if (retIdx < 0 || retEnd < 0) {
@@ -95,7 +97,7 @@ if (setupRetIdx < 0 || setupRetEnd < 0) {
   fail('Could not find setup() return { ... } in app.js');
 } else {
   const retBody = appJs.slice(setupRetIdx + 12, setupRetEnd).replace(/\/\/.*$/gm, '');
-  const tokens = retBody.split(/[\s,]+/).map(s => s.trim()).filter(Boolean);
+  const tokens = retBody.split(/[\s,]+/).map((s) => s.trim()).filter(Boolean);
   for (const tok of tokens) {
     if (tok.endsWith(':')) continue;
     const declRe = new RegExp(`\\b(const|let|var|function)\\s+${tok}\\b|[\\{,]\\s*${tok}\\b`);
@@ -107,31 +109,40 @@ if (setupRetIdx < 0 || setupRetEnd < 0) {
 }
 
 // 4. Check for unguarded .split( on potentially undefined template properties
-const unsafeSplits = [
-  /activeLab\.title\.split\(/,
-  /\blab\.title\.split\(/,
-  /\bquizSubnetIP\.split\(/
-];
+const unsafeSplits = [/activeLab\.title\.split\(/, /\blab\.title\.split\(/, /\bquizSubnetIP\.split\(/];
 for (const re of unsafeSplits) {
-  if (re.test(indexHtml)) {
-    fail(`Found unguarded .split() matching ${re} in web/index.html`);
+  if (re.test(appTemplate)) {
+    fail(`Found unguarded .split() matching ${re} in app-template.html`);
   }
 }
 ok('Template .split() null-guards verified');
 
-// 5. Check version consistency across version.go, sw.js, index.html
+// 5. Check version consistency across version.go, frontend/package.json, and frontend/index.html
 const verMatch = versionGo.match(/Version\s*=\s*"([^"]+)"/);
 if (!verMatch) {
   fail('Could not parse Version from internal/version/version.go');
 } else {
   const ver = verMatch[1];
-  if (!swJs.includes(`rk-quiz-v${ver}`)) {
-    fail(`web/sw.js CACHE_NAME does not match version v${ver}`);
+  if (fePkg.version !== ver) {
+    fail(`frontend/package.json version (${fePkg.version}) != version.go (${ver})`);
   }
-  if (!indexHtml.includes(`app.js?v=${ver}`)) {
-    fail(`web/index.html app.js?v=... does not match version v${ver}`);
+  if (!feIndex.includes(`v${ver}`)) {
+    fail(`frontend/index.html title does not match version v${ver}`);
   }
-  ok(`Version v${ver} is synchronized across version.go, sw.js, and index.html`);
+  ok(`Version v${ver} is synchronized across version.go, package.json, and frontend/index.html`);
+}
+
+// 6. Verify web/dist output exists & contains no redundant .ttf / .woff fonts
+const distAssets = path.join(distDir, 'assets');
+if (!fs.existsSync(distAssets) || !fs.existsSync(path.join(distDir, 'sw.js'))) {
+  fail('web/dist/assets or web/dist/sw.js is missing — run frontend build first');
+} else {
+  const legacyFonts = fs.readdirSync(distAssets).filter((f) => /\.(?:ttf|woff)$/i.test(f));
+  if (legacyFonts.length > 0) {
+    fail(`Found ${legacyFonts.length} redundant .woff/.ttf fonts in web/dist/assets: ${legacyFonts.slice(0, 5).join(', ')}`);
+  } else {
+    ok('web/dist/assets contains zero redundant .woff/.ttf fonts (woff2-only)');
+  }
 }
 
 if (failures > 0) {
