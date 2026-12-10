@@ -22,13 +22,13 @@ function selectScenario(idx: number) {
 <template>
   <div class="sec-lab-view w-full px-3 sm:px-6 pt-4 sm:pt-5">
     <div class="max-w-[1360px] mx-auto space-y-4 pb-20 md:pb-8">
-      <div class="rc-hero px-4 sm:px-5 py-3.5 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+      <div class="rc-hero px-4 sm:px-5 py-3.5 text-slate-900 dark:text-white flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
         <div class="flex items-center gap-2.5 flex-wrap">
-          <span class="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-[11px] font-bold text-emerald-200 inline-flex items-center gap-1">
+          <span class="px-2 py-0.5 rounded-full bg-emerald-500/15 dark:bg-emerald-500/20 border border-emerald-500/35 dark:border-emerald-400/30 text-[11px] font-bold text-emerald-700 dark:text-emerald-200 inline-flex items-center gap-1">
             <Shield class="w-3.5 h-3.5" />
             <span>信安靶场 · {{ vm.secLabPassedCount || 0 }}/{{ scenarios.length }} 关</span>
           </span>
-          <h2 class="text-[15.5px] font-bold">安全攻防、防火墙策略与合规命令实验台</h2>
+          <h2 class="text-[15.5px] font-bold text-slate-900 dark:text-white">安全攻防、防火墙策略与合规命令实验台</h2>
         </div>
         <button
           type="button"

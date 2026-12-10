@@ -9,21 +9,21 @@ defineProps<{
 <template>
   <div class="sec-crypto-view w-full px-3 sm:px-6 pt-4 sm:pt-5">
     <div class="max-w-[1360px] mx-auto space-y-6 pb-20 md:pb-8">
-      <div class="rc-hero p-5 sm:p-6 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div class="rc-hero p-5 sm:p-6 text-slate-900 dark:text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-xs font-bold text-emerald-200 inline-flex items-center gap-1">
+          <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/15 dark:bg-emerald-500/20 border border-emerald-500/35 dark:border-emerald-400/30 text-xs font-bold text-emerald-700 dark:text-emerald-200 inline-flex items-center gap-1">
             <Shield class="w-3.5 h-3.5" />
             <span>信息安全专属工具</span>
           </span>
-          <h2 class="text-lg sm:text-xl font-bold mt-2">密码学手算推导与编码哈希演练台</h2>
-          <p class="text-xs text-slate-300 mt-1">
+          <h2 class="text-lg sm:text-xl font-bold mt-2 text-slate-900 dark:text-white">密码学手算推导与编码哈希演练台</h2>
+          <p class="text-xs text-slate-600 dark:text-slate-300 mt-1">
             攻克信安上午必考 RSA 公私钥推导、模幂运算、凯撒移位、Base64/Hex 转换与 SHA-256 摘要校验。
           </p>
         </div>
         <button
           type="button"
           @click="vm.currentTab = 'sec-lab'"
-          class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition shrink-0 cursor-pointer self-start sm:self-auto"
+          class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 !text-white text-xs font-bold transition shrink-0 cursor-pointer self-start sm:self-auto"
         >
           切换安全攻防实验台 →
         </button>

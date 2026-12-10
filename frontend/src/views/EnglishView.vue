@@ -49,22 +49,22 @@ function resetCloze() {
 <template>
   <div class="english-view w-full px-3 sm:px-6 pt-4 sm:pt-5">
     <div class="max-w-[1360px] mx-auto space-y-4 pb-20 md:pb-8">
-      <!-- 顶部深色标题条 -->
-      <div class="bg-slate-900 text-white px-4 py-3 rounded-xl border border-slate-800 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-2.5">
+      <!-- 顶部自适应标题条 -->
+      <div class="bg-white dark:bg-slate-900 text-slate-900 dark:text-white px-4 py-3 rounded-xl border border-slate-200/80 dark:border-slate-800 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-2.5">
         <div class="flex items-center gap-2.5 flex-wrap">
-          <span class="px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 font-semibold text-[11px] border border-indigo-500/40">
+          <span class="px-2 py-0.5 rounded bg-indigo-50 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 font-semibold text-[11px] border border-indigo-200/70 dark:border-indigo-500/40">
             71~75 题突破
           </span>
-          <h2 class="text-[15px] font-bold">网络工程专业英语 · RFC 与真题完形</h2>
+          <h2 class="text-[15px] font-bold text-slate-900 dark:text-white">网络工程专业英语 · RFC 与真题完形</h2>
         </div>
-        <div class="flex items-center gap-1.5 bg-slate-800 p-1 rounded-xl border border-slate-700 shrink-0 self-start md:self-auto">
+        <div class="flex items-center gap-1.5 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl border border-slate-200/80 dark:border-slate-700 shrink-0 self-start md:self-auto">
           <button
             type="button"
             @click="vm.englishSubTab = 'terms'"
             :class="
               vm.englishSubTab === 'terms'
-                ? 'bg-indigo-600 text-white font-bold'
-                : 'text-slate-300 hover:text-white'
+                ? 'bg-indigo-600 text-white font-bold shadow-xs'
+                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
             "
             class="px-3 sm:px-3.5 py-1.5 rounded-lg text-xs transition inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
           >
@@ -76,8 +76,8 @@ function resetCloze() {
             @click="vm.englishSubTab = 'cloze'"
             :class="
               vm.englishSubTab === 'cloze'
-                ? 'bg-indigo-600 text-white font-bold'
-                : 'text-slate-300 hover:text-white'
+                ? 'bg-indigo-600 text-white font-bold shadow-xs'
+                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
             "
             class="px-3 sm:px-3.5 py-1.5 rounded-lg text-xs transition inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
           >

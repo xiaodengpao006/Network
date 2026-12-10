@@ -7290,7 +7290,7 @@ const app = createApp({
             custom_prompt: type === 'custom' ? trimmedPrompt : customPrompt,
             history: historyPayload,
             display_answer: currentDisplayCorrectAnswer.value || currentQuestion.value.answer || '',
-            display_options: Array.isArray(currentDisplayOptions.value) && currentDisplayOptions.value.length > 0 ? currentDisplayOptions.value : (Array.isArray(currentQuestion.value.options) ? currentQuestion.value.options : [])
+            display_options: Array.isArray(currentDisplayOptions.value) && currentDisplayOptions.value.length > 0 ? currentDisplayOptions.value.map(o => typeof o === 'string' ? o : ((o.displayKey || o.key || o.origKey || '') + '. ' + (o.text || ''))) : (Array.isArray(currentQuestion.value.options) ? currentQuestion.value.options.map(String) : [])
           },
           ctrl.signal,
           (chunk) => { aiResult.value += chunk; }
@@ -7306,7 +7306,7 @@ const app = createApp({
           aiResult.value += '\n\n*(已手动停止生成)*';
         } else {
           const q = currentQuestion.value || {};
-          const localExp = q.explanation ? `\n\n---\n\n### 本地离线解析兜底\n- **所属知识域**：${q.domain || '综合考点'}\n- **标准答案**：\`${q.answer || '-'}\`\n- **核心推导**：${q.explanation}` : '';
+          const localExp = q.explanation ? `\n\n---\n\n### 本地离线解析兜底\n- **所属知识域**：${q.domain || '综合考点'}\n- **标准答案**：\`${currentDisplayCorrectAnswer.value || q.answer || '-'}\`\n- **核心推导**：${q.explanation}` : '';
           aiResult.value = `### 在线 AI 接口暂不可用（${e.message}）\n\n您可以在右上角账号菜单 **「AI 模型接口配置」** 检查 API Key 或切换模型。${localExp}`;
         }
       } finally {
