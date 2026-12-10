@@ -572,7 +572,7 @@ export default defineComponent({
                 </div>
                 <div>
                   <label class="block font-bold mb-1">信噪比 (dB)</label>
-                  <input v-model.number="coachSnrDb" type="number" min="0" max="60" step="10" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-zinc-900 font-mono">
+                  <input v-model.number="coachSnrDb" type="number" min="-20" max="60" step="1" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-zinc-900 font-mono">
                 </div>
               </div>
               <div class="lg:col-span-7 p-4 rounded-xl obsidian-surface text-slate-200 font-mono text-xs space-y-2 border border-white/10">

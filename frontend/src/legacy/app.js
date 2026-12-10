@@ -1818,11 +1818,14 @@ const app = createApp({
     });
 
     const shannonStepResult = computed(() => {
-      const db = Number(coachSnrDb.value) || 0;
+      const db = Number(coachSnrDb.value);
+      const safeDb = Number.isFinite(db) ? db : 0;
       const bw = Number(coachBwMhz.value) || 1;
-      const sn = Math.round(Math.pow(10, db / 10));
-      const logVal = +Math.log2(1 + sn).toFixed(2);
-      return { sn, logVal, cap: +(bw * logVal).toFixed(2) };
+      const snRaw = Math.pow(10, safeDb / 10);
+      const sn = snRaw >= 100 || Math.abs(snRaw - Math.round(snRaw)) < 1e-6 ? +snRaw.toFixed(2) : +snRaw.toFixed(3);
+      const logExact = Math.log2(1 + snRaw);
+      const logVal = +logExact.toFixed(2);
+      return { sn, logVal, cap: +(bw * logExact).toFixed(2) };
     });
 
     const minFrameStepResult = computed(() => {
