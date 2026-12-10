@@ -472,7 +472,7 @@ export default defineComponent({
                   当 r = {{ st.r }} 时：左边 2^{{ st.r }} = {{ st.left }}，右边 {{ coachK }} + {{ st.r }} + 1 = {{ st.right }} → {{ st.ok ?'满足！(取此最小 r)':'不够，继续加大 r'}}
                 </div>
                 <div class="pt-2 border-t border-white/10 text-amber-300">
-                  结论：{{ coachK }} 位数据至少需要 <strong>{{ hammingSteps.ans }}</strong> 位海明校验码（可检错 2 位、纠错 1 位）。
+                  结论：{{ coachK }} 位数据至少需要 <strong>{{ hammingSteps.ans }}</strong> 位标准海明校验码（码距 d=3，可纠错 1 位<strong>或</strong>仅检错 2 位；若需同时纠 1 检 2 须再加 1 位全局偶校验位）。
                 </div>
                 <!-- 动态海明码位分布图 -->
                 <div class="pt-2">
@@ -543,10 +543,10 @@ export default defineComponent({
                 </div>
               </div>
               <div class="lg:col-span-7 p-4 rounded-xl obsidian-surface text-slate-200 font-mono text-xs space-y-2 border border-white/10">
-                <div class="text-indigo-300 font-bold">【加权平均访存时间】</div>
+                <div class="text-indigo-300 font-bold">【加权平均访存时间（并行同时访问 Cache 与主存）】</div>
                 <div>第 1 步（命中部分）：{{ coachHit }}% × {{ coachTc }}ns = <strong class="text-sky-300">{{ cacheStepResult.hitPart }} ns</strong></div>
-                <div>第 2 步（未命中去主存）：(1 - {{ coachHit }}%) × {{ coachTm }}ns = <strong class="text-amber-300">{{ cacheStepResult.missPart }} ns</strong></div>
-                <div>第 3 步（相加）：平均访存周期 = <strong class="text-emerald-400">{{ cacheStepResult.total }} ns</strong></div>
+                <div>第 2 步（未命中部分）：(1 - {{ coachHit }}%) × {{ coachTm }}ns = <strong class="text-amber-300">{{ cacheStepResult.missPart }} ns</strong></div>
+                <div>第 3 步（相加）：平均访存周期 = <strong class="text-emerald-400">{{ cacheStepResult.total }} ns</strong> <span class="text-slate-400">（若为串行先查 Cache 未命中再查主存，则 t = t_c + (1-h)t_m = {{ +(Number(coachTc) + cacheStepResult.missPart).toFixed(2) }} ns）</span></div>
                 <!-- 动态 Cache 命中分流图 (SVG) -->
                 <svg viewBox="0 0 420 88" class="w-full h-24 bg-black/40 rounded-lg border border-white/10 mt-2">
                   <rect x="12" y="28" width="56" height="30" rx="6" fill="#4f46e5" />
@@ -712,10 +712,10 @@ export default defineComponent({
                 </div>
                 <div class="flex items-center gap-1.5 flex-wrap text-xs pt-0.5">
                   <button v-for="fg in [
-                    {k:'all', l:'全部 (16)'},
-                    {k:'core', l:'必考核心 (4)'},
+                    {k:'all', l:'全部 (' + formulaList.length + ')'},
+                    {k:'core', l:'必考核心 (6)'},
                     {k:'hw', l:'硬件存储 (6)'},
-                    {k:'net', l:'通信时延 (3)'},
+                    {k:'net', l:'通信时延 (6)'},
                     {k:'sec', l:'信安软工 (3)'}
                   ]" :key="fg.k"
                     @click="formulaGroupFilter = fg.k"

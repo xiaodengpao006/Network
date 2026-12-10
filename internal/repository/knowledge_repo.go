@@ -297,7 +297,7 @@ $$\text{MSS} = \text{MTU} - \text{IP首部(20B)} - \text{TCP首部(20B)} = 1500 
 			Category:    "局域网与城域网",
 			Difficulty:  "核心必背",
 			Description: "软考必考核心：CSMA/CD 先听后发边发边听、64字节最小帧长物理成因、802.1Q 标签格式、STP 根桥选举与快速生成树 RSTP 演进。",
-			KeyFormula:  "最小帧长 L_min = 2 * 单向传播时延 * 速率 = 64字节；802.1Q 占 4 字节 (VID 占 12 bit 支持 4094 个VLAN)；STP 选举小 PID 优先",
+			KeyFormula:  "最小帧长 L_min = 2 * 单向传播时延 * 速率（10Mbps标准以太网为 64 字节）；802.1Q 占 4 字节 (VID 占 12 bit 支持 4094 个VLAN)；STP 选举小 PID 优先",
 			RelatedDomain: "局域网与城域网",
 			Content: `### 一、 📖 先扫盲：陌生单词与黑话词典
 
@@ -1935,7 +1935,7 @@ $$\mathbf{定级} (\text{自己初步定}) \to \mathbf{备案} (\text{10个工�
 			Category:      "信息安全·系统安全",
 			Difficulty:    "信安高频",
 			Description:   "吃透 Linux umask 与 SUID/SGID/Sticky Bit、PAM 认证架构与防爆破加固、Windows SAM/LSASS 安全、Kerberos 完整三阶段交互流程以及内存防溢出三件套。",
-			KeyFormula:    "文件 666-umask / 目录 777-umask；PAM 四模块(auth/account/password/session)；Kerberos：AS(发TGT)→TGS(发ST)→应用服务器（时钟差≤5分钟）。",
+			KeyFormula:    "文件 666 & ~umask / 目录 777 & ~umask（偶数 umask 可简算为减法）；PAM 四模块(auth/account/password/session)；Kerberos：AS(发TGT)→TGS(发ST)→应用服务器（时钟差≤5分钟）。",
 			RelatedDomain: "系统安全",
 			Content: `### 一、 📖 先扫盲：陌生单词与黑话词典
 

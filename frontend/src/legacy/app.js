@@ -1367,10 +1367,21 @@ const app = createApp({
       if (t < 0n) t += BigInt(phi);
       return t;
     }
+    function isPrimeBigInt(num) {
+      if (num < 2n) return false;
+      if (num === 2n || num === 3n) return true;
+      if (num % 2n === 0n || num % 3n === 0n) return false;
+      for (let i = 5n; i * i <= num; i += 6n) {
+        if (num % i === 0n || num % (i + 2n) === 0n) return false;
+      }
+      return true;
+    }
     function computeRSA() {
       const p = BigInt(rsaP.value || 0), q = BigInt(rsaQ.value || 0), e = BigInt(rsaE.value || 0), m = BigInt(rsaM.value || 0);
-      if (p < 2n || q < 2n) { rsaResult.value = { error: 'p 和 q 必须为大于 1 的素数' }; return; }
+      if (!isPrimeBigInt(p) || !isPrimeBigInt(q)) { rsaResult.value = { error: 'p 和 q 必须都是素数（质数），合数会导致 φ(n)≠(p-1)(q-1)' }; return; }
+      if (p === q) { rsaResult.value = { error: 'p 和 q 必须为两个不同的素数（p=q 时 φ(p²)=p(p-1)）' }; return; }
       const n = p * q, phi = (p - 1n) * (q - 1n);
+      if (m < 0n || m >= n) { rsaResult.value = { error: '明文数值 m 必须满足 0 ≤ m < n（当前 n=' + n + '），否则解密取模无法还原原明文' }; return; }
       const d = modInverse(e, phi);
       if (d === null) { rsaResult.value = { error: 'e 与 φ(n)=' + phi + ' 不互素，无法求私钥 d' }; return; }
       const cipher = modPow(m, e, n);
@@ -1446,9 +1457,9 @@ const app = createApp({
         () => {
           const w = [3, 4, 8, 10][Math.floor(Math.random() * 4)];
           const snrPair = [[10, 10], [20, 100], [30, 1000]][Math.floor(Math.random() * 3)];
-          const logVal = Math.round(Math.log2(1 + snrPair[1]));
-          const ans = w * logVal;
-          return { cat: '香农定理', prompt: `信道带宽为 ${w}kHz，信噪比为 ${snrPair[0]}dB，香农极限信道容量约为多少？`, unit: 'kbps', answer: ans, explain: `${snrPair[0]}dB → S/N=${snrPair[1]}；C = W·log₂(1+${snrPair[1]}) ≈ ${w}×${logVal} = ${ans} kbps` };
+          const logExact = Math.log2(1 + snrPair[1]);
+          const ans = +(w * logExact).toFixed(1);
+          return { cat: '香农定理', prompt: `高斯白噪声信道带宽为 ${w}kHz，信噪比为 ${snrPair[0]}dB，香农极限信道容量约为多少（保留 1 位小数）？`, unit: 'kbps', answer: ans, explain: `${snrPair[0]}dB → S/N=${snrPair[1]}；log₂(1+${snrPair[1]}) ≈ ${logExact.toFixed(2)}；C = ${w}×${logExact.toFixed(2)} ≈ ${ans} kbps` };
         },
         () => {
           const k = [3, 4][Math.floor(Math.random() * 2)];
@@ -1461,7 +1472,7 @@ const app = createApp({
           const hPct = [90, 95, 98][Math.floor(Math.random() * 3)];
           const tc = 5, tm = 105;
           const ans = +( (hPct / 100) * tc + (1 - hPct / 100) * tm ).toFixed(2);
-          return { cat: 'Cache 访存', prompt: `Cache 命中率 h=${hPct}%，Cache 周期 ${tc}ns，主存周期 ${tm}ns（未命中才访主存不计并串差异），平均访存时间是多少？`, unit: 'ns', answer: ans, explain: `t = ${hPct / 100}×${tc} + ${(1 - hPct / 100).toFixed(2)}×${tm} = ${ans} ns` };
+          return { cat: 'Cache 访存', prompt: `CPU 并行（同时）访问 Cache 与主存，Cache 命中率 h=${hPct}%，Cache 周期 ${tc}ns，主存周期 ${tm}ns，平均访存时间是多少？`, unit: 'ns', answer: ans, explain: `t = ${hPct / 100}×${tc} + ${(1 - hPct / 100).toFixed(2)}×${tm} = ${ans} ns` };
         },
         () => {
           const prefix = [25, 26, 27, 28, 29][Math.floor(Math.random() * 5)];
@@ -4675,9 +4686,9 @@ const app = createApp({
     }
     const displayedFormulaList = computed(() => {
       const groups = {
-        core: ['f9', 'f6', 'f5', 'f7'],
+        core: ['f9', 'f6', 'f5', 'f7', 'f17', 'f19'],
         hw: ['f1', 'f2', 'f3', 'f4', 'f11', 'f15'],
-        net: ['f8', 'f12', 'f13'],
+        net: ['f8', 'f12', 'f13', 'f18', 'f20', 'f21'],
         sec: ['f10', 'f14', 'f16']
       };
       let list = [...formulaList];

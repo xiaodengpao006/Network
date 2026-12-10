@@ -838,7 +838,7 @@ func SeedQuestionsIfEmpty(db *sql.DB) error {
 			Subject: "软考网络工程师",
 			Domain:  "计算机网络基础",
 			Type:    "single",
-			Title:   "某无噪声理想信道带宽为 4kHz，根据香农定理（Shannon Theorem），若该信道的信噪比为 30dB，则该信道的极限信息传输速率最大约为（ ）。",
+			Title:   "某高斯白噪声信道带宽为 4kHz，根据香农定理（Shannon Theorem），若该信道的信噪比为 30dB，则该信道的极限信息传输速率最大约为（ ）。",
 			Options: []string{
 				"A. 40 kbps",
 				"B. 32 kbps",
@@ -1196,7 +1196,7 @@ func SeedQuestionsIfEmpty(db *sql.DB) error {
 			Subject: "软考网络工程师",
 			Domain:  "计算机硬件基础",
 			Type:    "single",
-			Title:   "对 16 位二进制数据进行海明码校验以实现“纠 1 位错、检 2 位错”，至少需要增加（ ）位校验位。",
+			Title:   "对 16 位二进制数据进行标准海明码校验以实现“自动检测并纠正 1 位错”，至少需要增加（ ）位校验位。",
 			Options: []string{"A. 4", "B. 5", "C. 6", "D. 7"},
 			Answer:  "B",
 			Explanation: "【考点：海明码校验位公式 2^r ≥ k + r + 1】\n当 k=16 时：\n- r=4：2^4=16 < 16+4+1=21（不满足）；\n- r=5：2^5=32 ≥ 16+5+1=22（满足！），故选 B。",

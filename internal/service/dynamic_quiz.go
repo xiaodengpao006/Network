@@ -347,26 +347,20 @@ func (s *DynamicQuizService) generateChannelQuestion() *models.DynamicVariantQue
 		dbVals := []int{10, 20, 30}
 		db := dbVals[rand.Intn(len(dbVals))]
 		snRatio := int(math.Pow(10, float64(db)/10))
-		log2Val := int(math.Round(math.Log2(float64(1 + snRatio))))
-		if db == 30 {
-			log2Val = 10
-		} else if db == 20 {
-			log2Val = 7
-		} else {
-			log2Val = 3
-		}
-		cKbps := (wHz * log2Val) / 1000
+		log2Val := math.Log2(float64(1 + snRatio))
+		cKbps := math.Round(float64(wKHz)*log2Val*10) / 10
+		cBps := math.Round(float64(wHz) * log2Val)
 
-		correct := fmt.Sprintf("%d kbps", cKbps)
-		dist1 := fmt.Sprintf("%d kbps", cKbps*2)
-		dist2 := fmt.Sprintf("%d kbps", (cKbps*3)/4)
-		dist3 := fmt.Sprintf("%d kbps", (wHz*(log2Val+3))/1000) // 确保不与 cKbps 冲突
+		correct := fmt.Sprintf("%.1f kbps", cKbps)
+		dist1 := fmt.Sprintf("%.1f kbps", math.Round(cKbps*2*10)/10)
+		dist2 := fmt.Sprintf("%.1f kbps", math.Round(cKbps*0.75*10)/10)
+		dist3 := fmt.Sprintf("%.1f kbps", math.Round(float64(wKHz)*(log2Val+3)*10)/10)
 
 		options, answer := formatAndShuffleOptions(
 			correct,
 			[]string{dist1, dist2, dist3},
-			func() string { return fmt.Sprintf("%d kbps", cKbps/2) },
-			func() string { return fmt.Sprintf("%d kbps", (wHz*db)/1000) },
+			func() string { return fmt.Sprintf("%.1f kbps", math.Round(cKbps*0.5*10)/10) },
+			func() string { return fmt.Sprintf("%.1f kbps", float64(wKHz*db)) },
 		)
 
 		explanation := fmt.Sprintf(`【① 题干抓已知数与前置提醒】：
@@ -382,10 +376,10 @@ func (s *DynamicQuizService) generateChannelQuestion() *models.DynamicVariantQue
 
 【④ 手把手分步代入演算】：
 1. 分贝还原：lg(S/N) = %d / 10 = %d ⇒ S/N = 10^%d = %d；
-2. 求对数项：log2(1 + %d) ≈ %d；
-3. 代入香农公式 C = W × log2(1 + S/N) = %d × %d = %d bps = %d kbps。
+2. 求对数项：log2(1 + %d) ≈ %.2f；
+3. 代入香农公式 C = W × log2(1 + S/N) = %d × %.2f ≈ %.0f bps ≈ %.1f kbps。
 
-【正确结论】：正确答案为 %s。`, wKHz, db, wKHz, wHz, db, db, db/10, db/10, snRatio, snRatio, log2Val, wHz, log2Val, wHz*log2Val, cKbps, answer)
+【正确结论】：正确答案为 %s。`, wKHz, db, wKHz, wHz, db, db, db/10, db/10, snRatio, snRatio, log2Val, wHz, log2Val, cBps, cKbps, answer)
 
 		return &models.DynamicVariantQuestion{
 			Type:        "channel",
@@ -398,7 +392,7 @@ func (s *DynamicQuizService) generateChannelQuestion() *models.DynamicVariantQue
 			DistractorReasons: buildDistractorReasons(options, answer, map[string]string{
 				dist1: "你多乘了一次系数 2！有噪声的【香农公式】前面没有 2（只有无噪奈奎斯特才有 2W）。",
 				dist2: "对数项 log2(1 + S/N) 算偏了，请先将分贝 dB 还原成 10^(dB/10) 再求 log2。",
-				dist3: "log2(1 + S/N) 取值偏大，记住 30dB→10、20dB→7、10dB→3。",
+				dist3: "log2(1 + S/N) 取值偏大，记住 10dB→log2(11)≈3.46、20dB→log2(101)≈6.66、30dB→log2(1001)≈9.97。",
 			}),
 		}
 	}
@@ -591,7 +585,7 @@ func (s *DynamicQuizService) generateCacheQuestion() *models.DynamicVariantQuest
 - ⚠️ 陷阱：系统效率 e 问的是“实际平均速度比理想 Cache 速度慢了多少”，公式是 e = tc / ta（tc 在分子、ta 在分母），千万别除反了！
 
 【③ 为什么用这个公式（人话原理）】：
-- 100 次访存里，有 %d 次直接从飞快的桌面小书架（Cache）拿到，耗时 tc；剩下 %d 次没命中才去慢吞吞的主存拿，耗时 tm，按比例加权平均就是等效耗时 ta。
+- 采用“同时（并行）访问 Cache 与主存”方式：100 次访存里，有 %d 次在 Cache 命中耗时 tc；剩下 %d 次未命中直接在主存完成耗时 tm，按比例加权平均就是等效耗时 ta（注：若题目强调“串行先查 Cache 未命中再查主存”，则未命中耗时为 tc + tm，公式变为 ta = tc + (1-h)×tm）。
 
 【④ 手把手分步代入演算】：
 1. 等效平均访问时间 ta = h × tc + (1 - h) × tm
@@ -602,7 +596,7 @@ func (s *DynamicQuizService) generateCacheQuestion() *models.DynamicVariantQuest
 
 	return &models.DynamicVariantQuestion{
 		Type:        "cache",
-		Title:       fmt.Sprintf("【动态考点变式】某计算机系统的存储器层次结构中，Cache 的读写周期为 %dns，主存储器的读写周期为 %dns。若 Cache 的平均命中率为 %d%%，则该 Cache-主存系统的等效平均访问时间和系统访问效率分别为（ ）。", tcNs, tmNs, hitRatePercent),
+		Title:       fmt.Sprintf("【动态考点变式】某计算机系统的存储器层次结构中，CPU 并行（同时）访问 Cache 与主存，Cache 的读写周期为 %dns，主存储器的读写周期为 %dns。若 Cache 的平均命中率为 %d%%，则该 Cache-主存系统的等效平均访问时间和系统访问效率分别为（ ）。", tcNs, tmNs, hitRatePercent),
 		Options:     options,
 		Answer:      answer,
 		Explanation: explanation,
@@ -643,9 +637,9 @@ func (s *DynamicQuizService) generateRaidQuestion() *models.DynamicVariantQuesti
 	default: // RAID 10
 		nDisks = (rand.Intn(3) + 2) * 2 // 4, 6, 8 偶数块盘
 		usableCap = (nDisks / 2) * diskCap
-		faultTol = 1 // 每对镜像允许坏 1 块
-		formula = "RAID 10 可用容量 = (N / 2) * 单盘容量 (50%利用率)；每组镜像允许损坏 1 块盘"
-		desc = "采用先镜像再条带化（RAID 1+0），磁盘空间利用率为 50%，每个镜像对中允许损坏 1 块盘（最大容错 N/2 块，同组不能全坏）。"
+		faultTol = nDisks / 2 // 每对镜像最多允许坏 1 块，最多可同时坏 N/2 块（同组不能全坏）
+		formula = "RAID 10 可用容量 = (N / 2) * 单盘容量 (50%利用率)；最多允许同时损坏 N / 2 块盘（前提：不同镜像对各坏 1 块，最坏同组坏 2 块即失效）"
+		desc = "采用先镜像再条带化（RAID 1+0），磁盘空间利用率为 50%，共有 N/2 组镜像对，每组允许坏 1 块，因此最多允许同时损坏 N/2 块盘（但同一镜像对内不能同时坏 2 块）。"
 	}
 
 	correct := fmt.Sprintf("%dTB，%d 块", usableCap, faultTol)
