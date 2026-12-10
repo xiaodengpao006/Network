@@ -455,52 +455,52 @@ func (s *DynamicQuizService) generateChecksumQuestion() *models.DynamicVariantQu
 	isHamming := rand.Intn(2) == 0
 
 	if isHamming {
-		// 海明码 2^k >= n + k + 1
-		nBits := []int{8, 16, 24, 32, 64}[rand.Intn(5)]
-		k := 1
-		for math.Pow(2, float64(k)) < float64(nBits+k+1) {
-			k++
+		// 海明码 2^r >= k + r + 1（第6版教程统一符号：k=数据位，r=校验位）
+		kBits := []int{8, 16, 24, 32, 64}[rand.Intn(5)]
+		r := 1
+		for math.Pow(2, float64(r)) < float64(kBits+r+1) {
+			r++
 		}
 
-		correct := fmt.Sprintf("%d 位", k)
-		dist1 := fmt.Sprintf("%d 位", k-1)
-		dist2 := fmt.Sprintf("%d 位", k+1)
-		dist3 := fmt.Sprintf("%d 位", k+2)
+		correct := fmt.Sprintf("%d 位", r)
+		dist1 := fmt.Sprintf("%d 位", r-1)
+		dist2 := fmt.Sprintf("%d 位", r+1)
+		dist3 := fmt.Sprintf("%d 位", r+2)
 
 		options, answer := formatAndShuffleOptions(
 			correct,
 			[]string{dist1, dist2, dist3},
-			func() string { return fmt.Sprintf("%d 位", k+3) },
+			func() string { return fmt.Sprintf("%d 位", r+3) },
 		)
 
 		explanation := fmt.Sprintf(`【① 题干抓已知数与前置提醒】：
-- 有效数据位长度 n = %d 位，要求自动检测并纠正 1 位错，求校验位长度 k。
+- 有效数据位长度 k = %d 位，要求自动检测并纠正 1 位错，求校验位长度 r。
 
 【② 单位换算与隐含陷阱预警】：
-- ⚠️ 常见错法：很多人忘了不等式右边除了 n 和 k 还要“+ 1”，少加这 1 个状态就可能选小 1 位！
+- ⚠️ 常见错法：很多人忘了不等式右边除了 k 和 r 还要“+ 1”，少加这 1 个状态就可能选小 1 位！
 
 【③ 为什么用这个公式（人话原理）】：
-- k 位校验码最多表示 2^k 种状态。数据位（%d 个）和校验位（k 个）任何 1 位都可能出错，外加 1 种“全部正确、没有出错”的状态，所以至少需要 n + k + 1 种状态来一一指认。
+- r 位校验码最多表示 2^r 种状态。数据位（%d 个）和校验位（r 个）任何 1 位都可能出错，外加 1 种“全部正确、没有出错”的状态，所以至少需要 k + r + 1 种状态来一一指认。
 
 【④ 手把手分步代入演算（从小到大试数）】：
-1. 试算 k = %d：2^%d = %d，右边 = %d + %d + 1 = %d（%d < %d，不够，淘汰）；
-2. 试算 k = %d：2^%d = %d，右边 = %d + %d + 1 = %d（%d ≥ %d，刚好满足！）。
+1. 试算 r = %d：2^%d = %d，右边 = %d + %d + 1 = %d（%d < %d，不够，淘汰）；
+2. 试算 r = %d：2^%d = %d，右边 = %d + %d + 1 = %d（%d ≥ %d，刚好满足！）。
 故至少需要 %d 位校验位。
 
-【正确结论】：正确答案为 %s。`, nBits, nBits, k-1, k-1, int(math.Pow(2, float64(k-1))), nBits, k-1, nBits+k, int(math.Pow(2, float64(k-1))), nBits+k, k, k, int(math.Pow(2, float64(k))), nBits, k, nBits+k+1, int(math.Pow(2, float64(k))), nBits+k+1, k, answer)
+【正确结论】：正确答案为 %s。`, kBits, kBits, r-1, r-1, int(math.Pow(2, float64(r-1))), kBits, r-1, kBits+r, int(math.Pow(2, float64(r-1))), kBits+r, r, r, int(math.Pow(2, float64(r))), kBits, r, kBits+r+1, int(math.Pow(2, float64(r))), kBits+r+1, r, answer)
 
 		return &models.DynamicVariantQuestion{
 			Type:        "checksum",
-			Title:       fmt.Sprintf("【动态考点变式】若某通信系统需要使用海明校验码传输 %d 位有效数据，为实现 1 位错码的自动检测与纠错，则至少需要添加（ ）位海明校验位。", nBits),
+			Title:       fmt.Sprintf("【动态考点变式】若某通信系统需要使用海明校验码传输 %d 位有效数据，为实现 1 位错码的自动检测与纠错，则至少需要添加（ ）位海明校验位。", kBits),
 			Options:     options,
 			Answer:      answer,
 			Explanation: explanation,
 			Difficulty:  3,
-			FormulaUsed: "海明校验位不等式: 2^k >= n + k + 1",
+			FormulaUsed: "海明校验位不等式（第6版标准符号）: 2^r >= k + r + 1（k 为数据位，r 为校验位）",
 			DistractorReasons: buildDistractorReasons(options, answer, map[string]string{
-				dist1: fmt.Sprintf("你少算了 1 位！k=%d 时 2^%d = %d，小于 %d + %d + 1 = %d（可能漏掉了“+1”全对状态）。", k-1, k-1, int(math.Pow(2, float64(k-1))), nBits, k-1, nBits+k),
-				dist2: fmt.Sprintf("k=%d 虽然能满足不等式，但题目问的是“至少需要”多少位，%d 位就够了！", k+1, k),
-				dist3: fmt.Sprintf("校验位过多！只需要满足 2^k ≥ n + k + 1 的最小整数 k=%d 即可。", k),
+				dist1: fmt.Sprintf("你少算了 1 位！r=%d 时 2^%d = %d，小于 %d + %d + 1 = %d（可能漏掉了“+1”全对状态）。", r-1, r-1, int(math.Pow(2, float64(r-1))), kBits, r-1, kBits+r),
+				dist2: fmt.Sprintf("r=%d 虽然能满足不等式，但题目问的是“至少需要”多少位，%d 位就够了！", r+1, r),
+				dist3: fmt.Sprintf("校验位过多！只需要满足 2^r ≥ k + r + 1 的最小整数 r=%d 即可。", r),
 			}),
 		}
 	}

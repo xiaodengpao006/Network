@@ -418,8 +418,8 @@
   const netCheatTips = [
     // 路由与交换 (1~8)
     { id: 1, category: '路由交换', title: 'BGP 选路 13 条黄金法则顺口溜', content: 'Preferred-Value (越大越优) > Local_Pref (默认100, 越大越优) > 路由生成(本地network>引入) > AS_Path (越短越优) > Origin (IGP>EGP>Incomplete) > MED (越小越优) > EBGP优于IBGP。' },
-    { id: 2, category: '路由交换', title: 'OSPF 7 类核心 LSA 分工与作用域', content: '1类Router(本区域直连链路), 2类Network(DR发布本网段), 3类Summary(ABR跨区域通告), 4类ASBR-Summary(通告ASBR位置), 5类ASE(ASBR引入外部), 7类NSSA(NSSA区域外部转5类)。' },
-    { id: 3, category: '路由交换', title: 'OSPF 邻居状态机七阶段', content: 'Down -> Init (收到Hello) -> 2-Way (双向互通/选DR/BDR) -> ExStart (协商主从DBD序号) -> Exchange (交换DBD) -> Loading (LSR/LSU同步) -> Full (完全同步收敛)。' },
+    { id: 2, category: '路由交换', title: 'OSPF 核心 LSA（1~5 类与 7 类）分工与作用域', content: '1类Router(本区域直连链路), 2类Network(DR发布本网段), 3类Summary(ABR跨区域通告), 4类ASBR-Summary(通告ASBR位置), 5类ASE(ASBR引入外部), 7类NSSA(NSSA区域外部转5类)；注：6类为MOSPF组播LSA，华为设备不支持且软考不考。' },
+    { id: 3, category: '路由交换', title: 'OSPF 邻居状态机（广播网 7 状态 / 含 NBMA 共 8 状态）', content: 'Down -> [Attempt(仅NBMA)] -> Init (收到Hello) -> 2-Way (双向互通/选DR/BDR) -> ExStart (协商主从DBD序号) -> Exchange (交换DBD) -> Loading (LSR/LSU同步) -> Full (完全同步收敛)。' },
     { id: 4, category: '路由交换', title: '802.1Q 帧封装与 VLAN ID 规格', content: '在源MAC与Type间插入4字节Tag(TPID 0x8100占2字节, PRI占3位, CFI占1位, VID占12位，支持4096个VLAN，可用1~4094)。' },
     { id: 5, category: '路由交换', title: 'STP 生成树端口收敛状态与计时', content: '根桥比优先级(默认32768, 越小越优)+MAC；端口经历 Blocking (20s老化) -> Listening (15s转发延时) -> Learning (15s学MAC) -> Forwarding (正常转发)，收敛需30~50s。' },
     { id: 6, category: '路由交换', title: 'RSTP 快速生成树端口角色与边缘端口', content: '端口角色：根端口、指定端口、Alternate(根备份)、Backup(指定备份)；端口状态精简为 Discarding、Learning、Forwarding；Edge Port(边缘端口直连主机无需延时直通转发)。' },
@@ -443,7 +443,7 @@
     { id: 20, category: '物理通信', title: 'E1 与 T1 数字载波多路复用参数', content: 'E1标准(欧洲/中国)：32时隙(TS0帧同步, TS16传信令)，每个时隙8位采样8000次/s=64kbps，总速率 2.048 Mbps；T1标准(北美/日本)：24时隙，总速率 1.544 Mbps。' },
 
     // 网络安全与协议 (21~26)
-    { id: 21, category: '网络安全', title: '对称加密 vs 非对称加密体系特征', content: '对称加密(加解密同一密钥，计算极速，适合大量数据传输：DES 64位, 3DES 168位, AES 128/192/256位, RC4)；非对称加密(公私钥配对，运算慢适合密钥分发：RSA, ECC, DSA, 国密SM2)。' },
+    { id: 21, category: '网络安全', title: '对称加密 vs 非对称加密体系特征', content: '对称加密(加解密同一密钥，计算极速，适合大量数据传输：DES 分组64位/有效密钥56位, 3DES 112/168位, AES 128/192/256位, 国密SM4 128位)；非对称加密(公私钥配对，运算慢适合密钥分发：RSA, ECC, DSA, 国密SM2)。' },
     { id: 22, category: '网络安全', title: '数字签名与防抵赖机制解密', content: '数字签名实现身份认证与防抵赖(发送方用【自己的私钥】签名，接收方用【发送方的公钥】验证)；数据加密实现机密性(用【接收方的公钥】加密，【接收方的私钥】解密)。' },
     { id: 23, category: '网络安全', title: 'IPsec 核心协议 AH vs ESP 报文封装', content: 'AH (协议号51, 提供数据源认证和完整性校验, 【不提供数据加密】)；ESP (协议号50, 提供完整性、认证以及【数据加密】)；IKE (UDP 500, 协商密钥与建立SA)；传输模式保护载荷，隧道模式保护整包。' },
     { id: 24, category: '网络安全', title: '华为 ACL 访问控制列表编号与匹配规则', content: '基本 ACL (2000~2999, 仅匹配源 IP)；高级 ACL (3000~3999, 匹配源/目的 IP、协议号及 TCP/UDP 端口号)；二层 ACL (4000~4999, 匹配源/目的 MAC)。匹配顺序默认为 config(配置顺序)。' },
@@ -462,7 +462,7 @@
     { id: 33, category: '系统存储', title: 'RAID 磁盘阵列容错、利用率与坏盘极限', content: 'RAID 0(无容错100%)；RAID 1(镜像50%)；RAID 5(分布式奇偶校验，利用率(N-1)/N，允许坏1块盘)；RAID 6(双重校验，利用率(N-2)/N，允许坏2块盘)；RAID 10(先镜像后条带50%，每组镜像坏1块)。' },
     { id: 34, category: '系统存储', title: '指令流水线周期、执行时间与吞吐率', content: '流水线周期 Δt 为各子过程最大耗时。k段流水线执行n条指令理论耗时：T = (t1 + t2 + ... + tk) + (n-1) × Δt；流水线吞吐率 TP = n / T；最大吞吐率 TP_max = 1 / Δt。' },
     { id: 35, category: '系统存储', title: '海明码校验位公式与检纠错能力', content: '2^r ≥ k + r + 1 (k为数据位长度，r为校验位位数)。海明码码距 d ≥ 2 可检错1位；码距 d ≥ 3 可纠错1位或检错2位。校验位放在 2^(i-1) 的位置(1, 2, 4, 8...)。' },
-    { id: 36, category: '系统存储', title: '综合布线六大子系统划分标准', content: '工作区子系统(终端到信息插座)；配线子系统/水平(楼层配线架到工作区)；干线子系统/垂直(设备间到各楼层管理间)；设备间子系统(放置核心交换机主机)；管理子系统(配线架跳线)；建筑群子系统(楼栋间光缆)。' },
+    { id: 36, category: '系统存储', title: '综合布线七大子系统划分标准（GB 50311-2016 新国标）', content: '工作区子系统(终端到信息插座)；配线/水平子系统(楼层配线架到工作区)；干线/垂直子系统(设备间到各楼层管理间)；设备间子系统(放置核心交换机主机)；进线间子系统(外部光缆入楼入口，第6版新国标新增)；管理子系统(配线架跳线)；建筑群子系统(楼栋间光缆)。' },
 
     // 无线与前沿 (37~39)
     { id: 37, category: '无线前沿', title: 'WLAN 企业无线架构与 CAPWAP 协议', content: 'AC + Fit AP 瘦AP架构；CAPWAP 隧道：控制隧道端口 UDP 5246，数据隧道端口 UDP 5247；组网方式：直连式组网 vs 旁挂式组网；转发模式：直接转发(本地转发) vs 隧道转发(集中转发到AC)。' },

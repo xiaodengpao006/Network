@@ -1204,7 +1204,7 @@ $$\text{Down} \to \text{Init} \to \text{2-Way (选 DR/BDR)} \to \text{ExStart (�
 			Category:    "现代考纲前沿",
 			Difficulty:  "综合法规必考",
 			Description: "软考必考 2-3 分：等保 2.0 定级标准、五大阶段（定级/备案/建设/测评/检查）及核心安全技术计算环境要求。",
-			KeyFormula:  "一自主二指导，三监督四特别，五专控；第三级：每年一次等保测评，地市级以上公安机关备案",
+			KeyFormula:  "一自主二指导，三监督四强制，五专控；第三级：每年一次等保测评，地市级以上公安机关备案",
 			RelatedDomain: "网络安全与防范",
 			Content: `### 一、 📖 先扫盲：陌生单词与黑话词典
 
