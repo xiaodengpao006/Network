@@ -1,5 +1,5 @@
 <script lang="ts">
-import { defineComponent, type PropType } from 'vue';
+import { defineComponent, ref, computed, type PropType } from 'vue';
 import { createLegacyVmBridge } from '@/utils/legacyBridge';
 
 export default defineComponent({
@@ -11,7 +11,245 @@ export default defineComponent({
     },
   },
   setup(props): Record<string, any> {
-    return createLegacyVmBridge(props.vm);
+    const bridge = createLegacyVmBridge(props.vm);
+
+    // 7. IPv4 分片与片偏移教练
+    const coachIpTotal = ref(3820);
+    const coachMtu = ref(1420);
+    const ipFragResult = computed(() => {
+      const total = Math.max(28, Math.min(65535, Math.round(Number(coachIpTotal.value) || 3820)));
+      const mtu = Math.max(68, Math.min(9000, Math.round(Number(coachMtu.value) || 1420)));
+      const rawPayload = total - 20;
+      const rawMaxData = mtu - 20;
+      const maxData = Math.max(8, Math.floor(rawMaxData / 8) * 8);
+      const frags: Array<{ idx: number; startByte: number; dataLen: number; totalLen: number; offset: number; mf: number }> = [];
+      let sent = 0;
+      let idx = 1;
+      while (sent < rawPayload && idx <= 64) {
+        const remain = rawPayload - sent;
+        const dataLen = remain > maxData ? maxData : remain;
+        const isLast = sent + dataLen >= rawPayload;
+        frags.push({
+          idx,
+          startByte: sent,
+          dataLen,
+          totalLen: dataLen + 20,
+          offset: Math.floor(sent / 8),
+          mf: isLast ? 0 : 1,
+        });
+        sent += dataLen;
+        idx++;
+      }
+      return { total, mtu, rawPayload, rawMaxData, maxData, count: frags.length, frags };
+    });
+
+    // 8. 滑动窗口最大尺寸与利用率教练 (GBN / SR)
+    const coachSwndN = ref(3);
+    const coachSwndProto = ref<'gbn' | 'sr'>('gbn');
+    const coachSwndTf = ref(1);
+    const coachSwndTau = ref(4.5);
+    const swndCoachResult = computed(() => {
+      const n = Math.max(1, Math.min(8, Math.round(Number(coachSwndN.value) || 3)));
+      const tf = Math.max(0.1, Number(coachSwndTf.value) || 1);
+      const tau = Math.max(0.1, Number(coachSwndTau.value) || 4.5);
+      const maxW = coachSwndProto.value === 'sr' ? Math.pow(2, n - 1) : Math.pow(2, n) - 1;
+      const cycle = +(tf + 2 * tau).toFixed(2);
+      const sendTime = +(maxW * tf).toFixed(2);
+      const rawUtil = (sendTime / (tf + 2 * tau)) * 100;
+      const capped = rawUtil > 100;
+      const util = +Math.min(100, rawUtil).toFixed(1);
+      const visibleFrames = Math.min(8, maxW);
+      return { n, tf, tau, maxW, cycle, sendTime, rawUtil: +rawUtil.toFixed(1), util, capped, visibleFrames };
+    });
+
+    // 9. RAID 0/1/5/6/10 容量与交互式坏盘模拟教练
+    const coachRaidLevel = ref<'RAID0' | 'RAID1' | 'RAID5' | 'RAID6' | 'RAID10'>('RAID5');
+    const coachRaidN = ref(6);
+    const coachRaidCap = ref(4);
+    const coachRaidFailed = ref<number[]>([]);
+    function setCoachRaidLevel(lvl: 'RAID0' | 'RAID1' | 'RAID5' | 'RAID6' | 'RAID10') {
+      coachRaidLevel.value = lvl;
+      coachRaidFailed.value = [];
+      if (lvl === 'RAID1') coachRaidN.value = 2;
+      else if (lvl === 'RAID5' && coachRaidN.value < 3) coachRaidN.value = 4;
+      else if (lvl === 'RAID6' && coachRaidN.value < 4) coachRaidN.value = 6;
+      else if (lvl === 'RAID10') {
+        const n = Math.max(4, coachRaidN.value);
+        coachRaidN.value = n % 2 === 0 ? n : n + 1;
+      }
+    }
+    function toggleRaidDiskFail(idx: number) {
+      if (coachRaidFailed.value.includes(idx)) {
+        coachRaidFailed.value = coachRaidFailed.value.filter((i) => i !== idx);
+      } else {
+        coachRaidFailed.value = [...coachRaidFailed.value, idx];
+      }
+    }
+    const raidCoachResult = computed(() => {
+      const lvl = coachRaidLevel.value;
+      const cap = Math.max(1, Number(coachRaidCap.value) || 4);
+      let n = Math.max(2, Math.min(12, Math.round(Number(coachRaidN.value) || 4)));
+      if (lvl === 'RAID1') n = 2;
+      else if (lvl === 'RAID5') n = Math.max(3, n);
+      else if (lvl === 'RAID6') n = Math.max(4, n);
+      else if (lvl === 'RAID10') n = Math.max(4, n % 2 === 0 ? n : n + 1);
+
+      let usableDisks = n;
+      let maxFault = 0;
+      let formulaStr = 'N × 单盘容量';
+      if (lvl === 'RAID1') {
+        usableDisks = 1;
+        maxFault = 1;
+        formulaStr = '50% 利用率（1 块数据 + 1 块镜像）';
+      } else if (lvl === 'RAID5') {
+        usableDisks = n - 1;
+        maxFault = 1;
+        formulaStr = '(N - 1) × 单盘容量（1 块等效奇偶校验）';
+      } else if (lvl === 'RAID6') {
+        usableDisks = n - 2;
+        maxFault = 2;
+        formulaStr = '(N - 2) × 单盘容量（2 块等效双重校验）';
+      } else if (lvl === 'RAID10') {
+        usableDisks = n / 2;
+        maxFault = n / 2;
+        formulaStr = '(N / 2) × 单盘容量（每组镜像最多坏 1 块，同组坏 2 块即失效）';
+      }
+
+      const failed = coachRaidFailed.value.filter((i) => i >= 0 && i < n);
+      let alive = true;
+      let statusReason = '全部硬盘在线，读写正常';
+      if (failed.length > 0) {
+        if (lvl === 'RAID0') {
+          alive = false;
+          statusReason = 'RAID 0 无冗余，损坏任意 1 块盘即全部数据丢失！';
+        } else if (lvl === 'RAID10') {
+          let pairLost = false;
+          for (let g = 0; g < n; g += 2) {
+            if (failed.includes(g) && failed.includes(g + 1)) {
+              pairLost = true;
+              break;
+            }
+          }
+          alive = !pairLost;
+          statusReason = alive
+            ? `已坏 ${failed.length} 块盘，但未出现在同一镜像对内 → 阵列降级存活！`
+            : `同一镜像对内的两块盘同时损坏 → 阵列崩溃、数据丢失！`;
+        } else {
+          alive = failed.length <= maxFault;
+          statusReason = alive
+            ? `已坏 ${failed.length} 块盘（≤ 最大容错 ${maxFault} 块）→ 可靠校验重建，数据安全！`
+            : `已坏 ${failed.length} 块盘（超过容错上限 ${maxFault} 块）→ 阵列崩溃、数据丢失！`;
+        }
+      }
+
+      const disks = Array.from({ length: n }, (_, i) => {
+        let role: 'data' | 'parity' | 'mirror' = 'data';
+        if (lvl === 'RAID1' && i === 1) role = 'mirror';
+        else if (lvl === 'RAID5' && i === n - 1) role = 'parity';
+        else if (lvl === 'RAID6' && i >= n - 2) role = 'parity';
+        else if (lvl === 'RAID10' && i % 2 === 1) role = 'mirror';
+        return {
+          idx: i,
+          label: `盘${i + 1}`,
+          group: lvl === 'RAID10' ? `镜组${Math.floor(i / 2) + 1}` : '',
+          role,
+          failed: failed.includes(i),
+        };
+      });
+
+      return {
+        n,
+        cap,
+        usableCap: usableDisks * cap,
+        totalCap: n * cap,
+        utilPct: +((usableDisks / n) * 100).toFixed(1),
+        maxFault,
+        formulaStr,
+        alive,
+        failedCount: failed.length,
+        statusReason,
+        disks,
+      };
+    });
+
+    // 10. 十六进制内存编址与芯片扩展教练
+    const coachMemStart = ref('80000');
+    const coachMemEnd = ref('BFFFF');
+    const coachChipSpec = ref<'32x4' | '32x8' | '64x4' | '64x8' | '128x8'>('32x4');
+    const memAddrCoachResult = computed(() => {
+      const sRaw = String(coachMemStart.value || '80000').replace(/^0x|H$/gi, '').trim();
+      const eRaw = String(coachMemEnd.value || 'BFFFF').replace(/^0x|H$/gi, '').trim();
+      const start = parseInt(sRaw, 16);
+      const end = parseInt(eRaw, 16);
+      const [chipK, chipBits] = coachChipSpec.value.split('x').map(Number);
+      if (isNaN(start) || isNaN(end) || end < start) {
+        return { valid: false, error: '请输入合法的十六进制地址，且结束地址 ≥ 起始地址' };
+      }
+      const totalBytes = end - start + 1;
+      const totalKB = +(totalBytes / 1024).toFixed(2);
+      const diffHex = totalBytes.toString(16).toUpperCase() + 'H';
+      const bitExpand = Math.max(1, Math.ceil(8 / chipBits));
+      const wordExpand = Math.max(1, Math.ceil(totalKB / chipK));
+      const totalChips = bitExpand * wordExpand;
+      return {
+        valid: true,
+        startHex: start.toString(16).toUpperCase() + 'H',
+        endHex: end.toString(16).toUpperCase() + 'H',
+        diffHex,
+        totalBytes,
+        totalKB,
+        chipK,
+        chipBits,
+        bitExpand,
+        wordExpand,
+        totalChips,
+        rowsVis: Math.min(8, wordExpand),
+        colsVis: Math.min(4, bitExpand),
+      };
+    });
+
+    // 11. PERT 三点估算与正态概率教练
+    const coachPertO = ref(4);
+    const coachPertM = ref(7);
+    const coachPertP = ref(16);
+    const pertCoachResult = computed(() => {
+      const o = Math.max(0, Number(coachPertO.value) || 0);
+      const m = Math.max(o, Number(coachPertM.value) || o);
+      const p = Math.max(m, Number(coachPertP.value) || m);
+      const te = +((o + 4 * m + p) / 6).toFixed(2);
+      const sigma = +((p - o) / 6).toFixed(2);
+      const lo1 = +(te - sigma).toFixed(2);
+      const hi1 = +(te + sigma).toFixed(2);
+      const lo2 = +(te - 2 * sigma).toFixed(2);
+      const hi2 = +(te + 2 * sigma).toFixed(2);
+      return { o, m, p, te, sigma, lo1, hi1, lo2, hi2 };
+    });
+
+    return Object.assign(bridge, {
+      coachIpTotal,
+      coachMtu,
+      ipFragResult,
+      coachSwndN,
+      coachSwndProto,
+      coachSwndTf,
+      coachSwndTau,
+      swndCoachResult,
+      coachRaidLevel,
+      coachRaidN,
+      coachRaidCap,
+      coachRaidFailed,
+      setCoachRaidLevel,
+      toggleRaidDiskFail,
+      raidCoachResult,
+      coachMemStart,
+      coachMemEnd,
+      coachChipSpec,
+      memAddrCoachResult,
+      coachPertO,
+      coachPertM,
+      coachPertP,
+      pertCoachResult,
+    });
   },
 });
 </script>
@@ -448,10 +686,22 @@ export default defineComponent({
                 <p class="text-xs text-slate-400 mt-0.5">改一改题目数字，立刻看懂第 1 步先算啥、第 2 步为啥这么代</p>
               </div>
               <div class="flex items-center gap-1.5 flex-wrap text-xs">
-                <button v-for="t in [{k:'hamming',l:'海明码校验'},{k:'pipeline',l:'CPU流水线'},{k:'cache',l:'Cache命中率'},{k:'shannon',l:'香农/dB换算'},{k:'minframe',l:'最小帧长/时延'},{k:'reliability',l:'可靠性串并联'}]" :key="t.k"
+                <button v-for="t in [
+                  {k:'hamming',l:'海明码校验'},
+                  {k:'pipeline',l:'CPU流水线'},
+                  {k:'cache',l:'Cache命中率'},
+                  {k:'shannon',l:'香农/dB换算'},
+                  {k:'minframe',l:'最小帧长/时延'},
+                  {k:'reliability',l:'可靠性串并联'},
+                  {k:'ipfrag',l:'IPv4分片偏移'},
+                  {k:'swnd',l:'滑动窗口利用率'},
+                  {k:'raid',l:'RAID容量容错'},
+                  {k:'memaddr',l:'内存编址芯片'},
+                  {k:'pert',l:'PERT三点估算'}
+                ]" :key="t.k"
                   @click="mathCoachTab = t.k"
                   :class="mathCoachTab === t.k ? 'bg-indigo-600 text-white font-bold shadow-xs' : 'bg-slate-100 dark:bg-white/[0.06] text-slate-600 dark:text-zinc-300'"
-                  class="px-3 py-1.5 rounded-lg transition cursor-pointer">
+                  class="px-2.5 py-1.5 rounded-lg transition cursor-pointer">
                   {{ t.l }}
                 </button>
               </div>
@@ -656,6 +906,251 @@ export default defineComponent({
                   <text x="143" y="66" text-anchor="middle" fill="#fff" font-size="10">R2={{ coachRel2 }}</text>
                   <rect x="255" y="29" width="90" height="24" rx="5" fill="#065f46" stroke="#34d399" />
                   <text x="300" y="45" text-anchor="middle" fill="#fff" font-size="10">串联 R3={{ coachRel3 }}</text>
+                </svg>
+              </div>
+            </div>
+
+            <!-- 7. IPv4 分片与片偏移分步教练 -->
+            <div v-if="mathCoachTab === 'ipfrag'" class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+              <div class="lg:col-span-4 space-y-3 text-xs">
+                <div class="grid grid-cols-2 gap-2.5">
+                  <div>
+                    <label class="block font-bold mb-1">IP 总长度 (字节)</label>
+                    <input v-model.number="coachIpTotal" type="number" min="28" max="65535" step="100" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-zinc-900 font-mono">
+                  </div>
+                  <div>
+                    <label class="block font-bold mb-1">链路 MTU (字节)</label>
+                    <input v-model.number="coachMtu" type="number" min="68" max="9000" step="20" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-zinc-900 font-mono">
+                  </div>
+                </div>
+                <div class="flex flex-wrap gap-1.5">
+                  <button v-for="pr in [{t:3820,m:1420,l:'3820B / MTU 1420'},{t:4000,m:1500,l:'4000B / MTU 1500'},{t:3000,m:1400,l:'3000B / MTU 1400(坑)'}]" :key="pr.l"
+                    type="button" @click="coachIpTotal = pr.t; coachMtu = pr.m"
+                    class="px-2 py-1 rounded-lg bg-slate-100 dark:bg-white/[0.06] hover:bg-indigo-500/15 text-slate-700 dark:text-zinc-300 font-mono transition cursor-pointer">
+                    {{ pr.l }}
+                  </button>
+                </div>
+                <div class="p-3 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-700 dark:text-indigo-300 leading-relaxed">
+                  <strong>考场铁律：</strong>片偏移以 <strong>8 字节</strong> 为单位，所以除最后一片外，每片数据载荷必须是 8 的整数倍：⌊(MTU-20)/8⌋×8；每片总长别忘了加回 20B 首部！
+                </div>
+              </div>
+              <div class="lg:col-span-8 p-4 rounded-xl obsidian-surface text-slate-200 font-mono text-xs space-y-2 border border-white/10">
+                <div class="text-indigo-300 font-bold">【IPv4 分片 3 步秒杀（默认无选项 20B 固定首部）】</div>
+                <div>第 1 步（扣首部算纯载荷）：{{ ipFragResult.total }} - 20 = <strong class="text-sky-300">{{ ipFragResult.rawPayload }} B</strong></div>
+                <div>第 2 步（8 字节对齐最大载荷）：⌊({{ ipFragResult.mtu }} - 20) / 8⌋ × 8 = ⌊{{ ipFragResult.rawMaxData }} / 8⌋ × 8 = <strong class="text-amber-300">{{ ipFragResult.maxData }} B</strong></div>
+                <div>第 3 步（切片结果）：共分为 <strong class="text-emerald-400">{{ ipFragResult.count }} 片</strong>（前 {{ Math.max(0, ipFragResult.count - 1) }} 片 MF=1，尾片 MF=0）</div>
+                <!-- 动态数据包切片可视化 -->
+                <div class="pt-2 space-y-1.5">
+                  <div class="text-slate-400">动态分片切块图（橙色=20B首部，蓝色=载荷，绿色高亮=尾片 MF=0）：</div>
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <div v-for="fg in ipFragResult.frags.slice(0, 8)" :key="fg.idx"
+                      :class="fg.mf === 0 ? 'border-emerald-400/60 bg-emerald-500/10' : 'border-indigo-400/40 bg-indigo-500/10'"
+                      class="p-2 rounded-lg border flex flex-col gap-1 transition-all">
+                      <div class="flex items-center justify-between text-[11px]">
+                        <span class="font-bold text-white">第 {{ fg.idx }} 片（总长 {{ fg.totalLen }}B）</span>
+                        <span :class="fg.mf === 0 ? 'bg-emerald-500/25 text-emerald-300 animate-pulse' : 'bg-amber-500/20 text-amber-300'" class="px-1.5 py-0.5 rounded font-bold">MF={{ fg.mf }}</span>
+                      </div>
+                      <div class="flex items-center gap-1 h-5">
+                        <div class="px-1.5 h-full rounded bg-amber-500/30 border border-amber-400/50 text-amber-200 text-[10px] flex items-center shrink-0">20B头</div>
+                        <div class="flex-1 h-full rounded bg-indigo-500/35 border border-indigo-400/50 text-indigo-100 text-[10px] flex items-center justify-center truncate px-1">
+                          载荷 {{ fg.dataLen }}B [{{ fg.startByte }}~{{ fg.startByte + fg.dataLen - 1 }}]
+                        </div>
+                      </div>
+                      <div class="text-[10.5px] text-sky-300">片偏移 = {{ fg.startByte }} ÷ 8 = <strong>{{ fg.offset }}</strong></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 8. 滑动窗口最大尺寸与利用率教练 (GBN / SR) -->
+            <div v-if="mathCoachTab === 'swnd'" class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+              <div class="lg:col-span-5 space-y-3 text-xs">
+                <div class="grid grid-cols-2 gap-2">
+                  <button type="button" @click="coachSwndProto = 'gbn'"
+                    :class="coachSwndProto === 'gbn' ? 'bg-indigo-600 text-white font-bold' : 'bg-slate-100 dark:bg-white/[0.06] text-slate-600 dark:text-zinc-300'"
+                    class="py-2 rounded-xl transition cursor-pointer">后退 N 帧 (GBN)</button>
+                  <button type="button" @click="coachSwndProto = 'sr'"
+                    :class="coachSwndProto === 'sr' ? 'bg-emerald-600 text-white font-bold' : 'bg-slate-100 dark:bg-white/[0.06] text-slate-600 dark:text-zinc-300'"
+                    class="py-2 rounded-xl transition cursor-pointer">选择重传 (SR)</button>
+                </div>
+                <div class="grid grid-cols-3 gap-2">
+                  <div>
+                    <label class="block font-bold mb-1">序号位数 n</label>
+                    <input v-model.number="coachSwndN" type="number" min="1" max="8" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-zinc-900 font-mono">
+                  </div>
+                  <div>
+                    <label class="block font-bold mb-1">发帧 t_f(ms)</label>
+                    <input v-model.number="coachSwndTf" type="number" min="0.1" step="0.5" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-zinc-900 font-mono">
+                  </div>
+                  <div>
+                    <label class="block font-bold mb-1">单程 τ(ms)</label>
+                    <input v-model.number="coachSwndTau" type="number" min="0.1" step="0.5" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-zinc-900 font-mono">
+                  </div>
+                </div>
+              </div>
+              <div class="lg:col-span-7 p-4 rounded-xl obsidian-surface text-slate-200 font-mono text-xs space-y-2 border border-white/10">
+                <div class="text-indigo-300 font-bold">【{{ coachSwndProto === 'gbn' ? 'GBN 最大窗口 2^n - 1' : 'SR 最大窗口 2^(n-1)' }} · 信道利用率推导】</div>
+                <div>第 1 步（最大发送窗口 W）：{{ coachSwndProto === 'gbn' ? `2^${swndCoachResult.n} - 1` : `2^(${swndCoachResult.n}-1)` }} = <strong class="text-amber-300">{{ swndCoachResult.maxW }} 帧</strong></div>
+                <div>第 2 步（往返周期 T）：t_f + 2τ = {{ swndCoachResult.tf }} + 2×{{ swndCoachResult.tau }} = <strong class="text-sky-300">{{ swndCoachResult.cycle }} ms</strong></div>
+                <div>第 3 步（信道利用率 U）：({{ swndCoachResult.maxW }} × {{ swndCoachResult.tf }}) ÷ {{ swndCoachResult.cycle }} = <strong class="text-emerald-400">{{ swndCoachResult.util }}%</strong> <span v-if="swndCoachResult.capped" class="text-amber-300">（原值 {{ swndCoachResult.rawUtil }}% 满载封顶 100%）</span></div>
+                <!-- 动态时间轴发帧与 ACK 动画 (SVG) -->
+                <svg viewBox="0 0 420 88" class="w-full h-24 bg-black/40 rounded-lg border border-white/10 mt-2">
+                  <text x="10" y="16" fill="#94a3b8" font-size="9.5">一个往返周期 (t_f + 2τ = {{ swndCoachResult.cycle }}ms) 内连发 {{ swndCoachResult.maxW }} 帧</text>
+                  <rect x="12" y="26" width="396" height="22" rx="5" fill="#1e293b" stroke="#334155" />
+                  <rect x="12" y="26" :width="Math.max(16, (swndCoachResult.util / 100) * 396)" height="22" rx="5" fill="#4f46e5" opacity="0.85" />
+                  <g v-for="fi in swndCoachResult.visibleFrames" :key="fi">
+                    <rect :x="14 + (fi - 1) * Math.min(44, ((swndCoachResult.util / 100) * 392) / swndCoachResult.visibleFrames)" y="28"
+                      :width="Math.max(10, Math.min(40, ((swndCoachResult.util / 100) * 392) / swndCoachResult.visibleFrames - 3))"
+                      height="18" rx="3" fill="#10b981" opacity="0.9">
+                      <animate attributeName="opacity" values="0.6;1;0.6" dur="1.8s" :begin="(fi * 0.15) + 's'" repeatCount="indefinite" />
+                    </rect>
+                  </g>
+                  <text x="210" y="66" text-anchor="middle" fill="#6ee7b7" font-size="10.5" font-weight="bold">有效发送占比 U = {{ swndCoachResult.util }}%</text>
+                  <line x1="16" y1="78" x2="404" y2="78" stroke="#475569" stroke-width="2" stroke-dasharray="4 3" />
+                  <circle cy="78" r="4" fill="#38bdf8">
+                    <animate attributeName="cx" values="18;402;18" dur="2.6s" repeatCount="indefinite" />
+                  </circle>
+                </svg>
+              </div>
+            </div>
+
+            <!-- 9. RAID 0/1/5/6/10 容量与交互式坏盘模拟教练 -->
+            <div v-if="mathCoachTab === 'raid'" class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+              <div class="lg:col-span-5 space-y-3 text-xs">
+                <div class="flex flex-wrap gap-1.5">
+                  <button v-for="lvl in (['RAID0','RAID1','RAID5','RAID6','RAID10'] as const)" :key="lvl"
+                    type="button" @click="setCoachRaidLevel(lvl)"
+                    :class="coachRaidLevel === lvl ? 'bg-indigo-600 text-white font-bold' : 'bg-slate-100 dark:bg-white/[0.06] text-slate-600 dark:text-zinc-300'"
+                    class="px-2.5 py-1.5 rounded-lg font-mono transition cursor-pointer">{{ lvl }}</button>
+                </div>
+                <div class="grid grid-cols-2 gap-2.5">
+                  <div>
+                    <label class="block font-bold mb-1">硬盘总数 N (块)</label>
+                    <input v-model.number="coachRaidN" type="number" :min="coachRaidLevel === 'RAID6' || coachRaidLevel === 'RAID10' ? 4 : (coachRaidLevel === 'RAID5' ? 3 : 2)" max="12" :step="coachRaidLevel === 'RAID10' ? 2 : 1" :disabled="coachRaidLevel === 'RAID1'" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-zinc-900 font-mono disabled:opacity-50">
+                  </div>
+                  <div>
+                    <label class="block font-bold mb-1">单盘容量 (TB)</label>
+                    <input v-model.number="coachRaidCap" type="number" min="1" max="32" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-zinc-900 font-mono">
+                  </div>
+                </div>
+                <div class="p-3 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-700 dark:text-indigo-300 leading-relaxed">
+                  <strong>点击右侧任意硬盘可模拟故障！</strong>直观体验 RAID 5/6/10 坏盘容错极限（特别试试 RAID 10 同组坏 2 块 vs 跨组坏 2 块的区别）。
+                </div>
+              </div>
+              <div class="lg:col-span-7 p-4 rounded-xl obsidian-surface text-slate-200 font-mono text-xs space-y-2 border border-white/10">
+                <div class="text-indigo-300 font-bold">【{{ coachRaidLevel }} 容量与容错实时推演】</div>
+                <div>公式：{{ raidCoachResult.formulaStr }}</div>
+                <div>有效可用容量：<strong class="text-emerald-400">{{ raidCoachResult.usableCap }} TB</strong> / 总裸容量 {{ raidCoachResult.totalCap }} TB（利用率 <strong class="text-sky-300">{{ raidCoachResult.utilPct }}%</strong>）</div>
+                <div>最大容错坏盘：<strong class="text-amber-300">{{ raidCoachResult.maxFault }} 块</strong></div>
+                <!-- 交互式盘格模拟 -->
+                <div class="pt-1.5 space-y-2">
+                  <div class="flex flex-wrap gap-1.5">
+                    <button v-for="d in raidCoachResult.disks" :key="d.idx" type="button" @click="toggleRaidDiskFail(d.idx)"
+                      :class="d.failed
+                        ? 'bg-rose-500/25 border-rose-400 text-rose-200 animate-pulse'
+                        : (d.role === 'data' ? 'bg-indigo-500/20 border-indigo-400/50 text-indigo-200 hover:bg-indigo-500/30' : 'bg-amber-500/20 border-amber-400/50 text-amber-200 hover:bg-amber-500/30')"
+                      class="px-2.5 py-1.5 rounded-lg border text-center cursor-pointer transition min-w-[62px]">
+                      <div class="font-bold">{{ d.label }}</div>
+                      <div class="text-[10px] opacity-85">{{ d.failed ? '已损坏!' : (d.role === 'data' ? '数据盘' : (d.role === 'parity' ? '校验盘' : '镜像盘')) }}</div>
+                      <div v-if="d.group" class="text-[9.5px] opacity-70">{{ d.group }}</div>
+                    </button>
+                  </div>
+                  <div :class="raidCoachResult.alive ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300' : 'bg-rose-500/20 border-rose-500/50 text-rose-300'"
+                    class="px-3 py-2 rounded-lg border font-sans font-bold">
+                    {{ raidCoachResult.alive ? '✅ ' : '💥 ' }}{{ raidCoachResult.statusReason }}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 10. 十六进制内存编址与芯片扩展教练 -->
+            <div v-if="mathCoachTab === 'memaddr'" class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+              <div class="lg:col-span-5 space-y-3 text-xs">
+                <div class="grid grid-cols-2 gap-2.5">
+                  <div>
+                    <label class="block font-bold mb-1">起始地址 (Hex)</label>
+                    <input v-model="coachMemStart" type="text" placeholder="80000" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-zinc-900 font-mono uppercase">
+                  </div>
+                  <div>
+                    <label class="block font-bold mb-1">结束地址 (Hex)</label>
+                    <input v-model="coachMemEnd" type="text" placeholder="BFFFF" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-zinc-900 font-mono uppercase">
+                  </div>
+                </div>
+                <div>
+                  <label class="block font-bold mb-1">单片存储芯片规格（按字节 8bit 编址）</label>
+                  <div class="flex flex-wrap gap-1.5">
+                    <button v-for="sp in (['32x4','32x8','64x4','64x8','128x8'] as const)" :key="sp"
+                      type="button" @click="coachChipSpec = sp"
+                      :class="coachChipSpec === sp ? 'bg-indigo-600 text-white font-bold' : 'bg-slate-100 dark:bg-white/[0.06] text-slate-600 dark:text-zinc-300'"
+                      class="px-2.5 py-1.5 rounded-lg font-mono transition cursor-pointer">{{ sp.replace('x', 'K×') }}bit</button>
+                  </div>
+                </div>
+              </div>
+              <div class="lg:col-span-7 p-4 rounded-xl obsidian-surface text-slate-200 font-mono text-xs space-y-2 border border-white/10">
+                <template v-if="memAddrCoachResult.valid">
+                  <div class="text-indigo-300 font-bold">【十六进制编址 + 字/位扩展芯片拼装】</div>
+                  <div>第 1 步（求总字节数，千万别漏 +1）：{{ memAddrCoachResult.endHex }} - {{ memAddrCoachResult.startHex }} + 1 = {{ memAddrCoachResult.diffHex }} = <strong class="text-sky-300">{{ memAddrCoachResult.totalKB }} KB</strong></div>
+                  <div>第 2 步（位扩展 × 字扩展）：8bit ÷ {{ memAddrCoachResult.chipBits }}bit = <strong class="text-amber-300">{{ memAddrCoachResult.bitExpand }} 片并联</strong>；{{ memAddrCoachResult.totalKB }}K ÷ {{ memAddrCoachResult.chipK }}K = <strong class="text-amber-300">{{ memAddrCoachResult.wordExpand }} 组串联</strong></div>
+                  <div>第 3 步（总芯片数）：{{ memAddrCoachResult.bitExpand }} × {{ memAddrCoachResult.wordExpand }} = <strong class="text-emerald-400">{{ memAddrCoachResult.totalChips }} 片</strong></div>
+                  <!-- 芯片矩阵拼装图 -->
+                  <div class="pt-1.5 space-y-1">
+                    <div class="text-slate-400">芯片扩展矩阵（横向 = 位扩展凑满 8bit，纵向 = 字扩展扩容量）：</div>
+                    <div class="space-y-1">
+                      <div v-for="rIdx in memAddrCoachResult.rowsVis" :key="rIdx" class="flex items-center gap-1.5">
+                        <span class="text-[10px] text-slate-400 w-10 shrink-0">组{{ rIdx }}</span>
+                        <div v-for="cIdx in memAddrCoachResult.colsVis" :key="cIdx"
+                          class="flex-1 py-1 px-2 rounded border border-indigo-400/50 bg-indigo-500/20 text-indigo-200 text-center text-[10.5px]">
+                          {{ memAddrCoachResult.chipK }}K×{{ memAddrCoachResult.chipBits }}b
+                        </div>
+                        <span class="text-[10px] text-emerald-400 shrink-0">→ 8bit</span>
+                      </div>
+                    </div>
+                  </div>
+                </template>
+                <div v-else class="text-rose-400 font-bold">{{ memAddrCoachResult.error }}</div>
+              </div>
+            </div>
+
+            <!-- 11. PERT 三点估算与正态概率教练 -->
+            <div v-if="mathCoachTab === 'pert'" class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+              <div class="lg:col-span-5 grid grid-cols-3 gap-2 text-xs">
+                <div>
+                  <label class="block font-bold mb-1">最乐观 O (天)</label>
+                  <input v-model.number="coachPertO" type="number" min="1" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-zinc-900 font-mono">
+                </div>
+                <div>
+                  <label class="block font-bold mb-1">最可能 M (天)</label>
+                  <input v-model.number="coachPertM" type="number" min="1" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-zinc-900 font-mono">
+                </div>
+                <div>
+                  <label class="block font-bold mb-1">最悲观 P (天)</label>
+                  <input v-model.number="coachPertP" type="number" min="1" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-zinc-900 font-mono">
+                </div>
+              </div>
+              <div class="lg:col-span-7 p-4 rounded-xl obsidian-surface text-slate-200 font-mono text-xs space-y-2 border border-white/10">
+                <div class="text-indigo-300 font-bold">【PERT 三点估算期望工期与正态完工概率】</div>
+                <div>第 1 步（期望工期 T_E）：({{ pertCoachResult.o }} + 4×{{ pertCoachResult.m }} + {{ pertCoachResult.p }}) ÷ 6 = <strong class="text-emerald-400">{{ pertCoachResult.te }} 天</strong></div>
+                <div>第 2 步（标准差 σ）：({{ pertCoachResult.p }} - {{ pertCoachResult.o }}) ÷ 6 = <strong class="text-amber-300">{{ pertCoachResult.sigma }} 天</strong></div>
+                <div>第 3 步（概率区间）：±1σ [{{ pertCoachResult.lo1 }} ~ {{ pertCoachResult.hi1 }}天] = <strong class="text-sky-300">68.26%</strong>；在 {{ pertCoachResult.hi1 }} 天内完工概率 = <strong class="text-emerald-400">84.13%</strong></div>
+                <!-- 动态正态分布钟形曲线 (SVG) -->
+                <svg viewBox="0 0 420 96" class="w-full h-24 bg-black/40 rounded-lg border border-white/10 mt-2">
+                  <!-- ±2σ 阴影 -->
+                  <path d="M 70 76 C 110 74, 145 18, 210 18 C 275 18, 310 74, 350 76 Z" fill="#6366f1" opacity="0.22" />
+                  <!-- ±1σ 阴影 -->
+                  <path d="M 140 76 C 158 46, 178 18, 210 18 C 242 18, 262 46, 280 76 Z" fill="#10b981" opacity="0.38">
+                    <animate attributeName="opacity" values="0.28;0.48;0.28" dur="2.6s" repeatCount="indefinite" />
+                  </path>
+                  <!-- 钟形主曲线 -->
+                  <path d="M 20 76 C 95 76, 145 18, 210 18 C 275 18, 325 76, 400 76" fill="none" stroke="#38bdf8" stroke-width="2.2" />
+                  <!-- T_E 中轴线 -->
+                  <line x1="210" y1="14" x2="210" y2="78" stroke="#fbbf24" stroke-width="1.5" stroke-dasharray="3 2" />
+                  <text x="210" y="12" text-anchor="middle" fill="#fbbf24" font-size="9.5" font-weight="bold">T_E={{ pertCoachResult.te }}天 (50%)</text>
+                  <text x="210" y="56" text-anchor="middle" fill="#6ee7b7" font-size="9.5" font-weight="bold">±1σ: 68.26%</text>
+                  <text x="140" y="89" text-anchor="middle" fill="#cbd5e1" font-size="9">{{ pertCoachResult.lo1 }}</text>
+                  <text x="280" y="89" text-anchor="middle" fill="#cbd5e1" font-size="9">{{ pertCoachResult.hi1 }}</text>
+                  <text x="70" y="89" text-anchor="middle" fill="#94a3b8" font-size="8.5">-2σ({{ pertCoachResult.lo2 }})</text>
+                  <text x="350" y="89" text-anchor="middle" fill="#94a3b8" font-size="8.5">+2σ({{ pertCoachResult.hi2 }})</text>
                 </svg>
               </div>
             </div>
