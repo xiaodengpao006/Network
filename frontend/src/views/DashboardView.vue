@@ -215,10 +215,18 @@ onBeforeUnmount(() => {
               </h2>
             </div>
             <p class="text-xs text-slate-500 dark:text-slate-400">
-              每天只需 15 分钟：先看懂 1 个动态原理 → 刷 5 道题 → 动手敲 1 次代码，告别焦虑与死记硬背
+              三步联动闭环：先看懂 1 个动态原理 → 趁热打铁刷 20 道同专题打散题 → 动手敲同专题实操，告别死记硬背
             </p>
           </div>
           <div class="flex items-center gap-2 shrink-0 flex-wrap">
+            <button
+              type="button"
+              @click="vm.switchTodayMicroTopic?.()"
+              title="切换下一组联动专题（1/2/3 步同步联动）"
+              class="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-white/10 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:border-indigo-400 hover:text-indigo-600 dark:hover:text-indigo-300 transition cursor-pointer"
+            >
+              换个专题 ↻
+            </button>
             <button
               type="button"
               @click="vm.showBeginnerRoadmap = !vm.showBeginnerRoadmap"

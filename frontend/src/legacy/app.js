@@ -2540,42 +2540,54 @@ const app = createApp({
     const showBeginnerRoadmap = ref(false);
     const todayDateStr = new Date().toISOString().slice(0, 10);
     const todayMicroFlowDone = ref(localStorage.getItem('rk_micro_flow_' + todayDateStr) === '1');
+    const dailyFlowOffset = ref(parseInt(localStorage.getItem('rk_micro_offset_' + todayDateStr) || '0', 10) || 0);
+    const activeMicroTopicDrill = ref(null);
     const dailyFlowRotation = [
-      { k: 'ospf_fsm', label: 'OSPF 邻居 7 状态机 + 卡死诊断' },
-      { k: 'fw_flow', label: '华为防火墙转发与会话表决策' },
-      { k: 'tls_flow', label: 'HTTPS / TLS 握手与数字签名' },
-      { k: 'vlan', label: 'VLAN 802.1Q 标签封装流转' },
-      { k: 'encap', label: 'OSI / TCP-IP 报文逐层封装' },
-      { k: 'ipv6_slaac', label: 'IPv6 SLAAC 与 M/O 标志位决策' },
-      { k: 'capwap_flow', label: 'WLAN Fit AP 上线 CAPWAP 隧道' }
+      { k: 'ospf_fsm', shortLabel: 'OSPF 路由专题', label: 'OSPF 邻居状态机 + 卡死诊断', domain: '路由与交换技术', keywords: ['ospf', 'lsa', 'dr', 'bdr', '路由', 'area', 'hello'], cliTplIdx: 2, cliLabel: 'OSPF 动态路由与 NSSA 默写' },
+      { k: 'fw_flow', shortLabel: '防火墙与策略专题', label: '华为防火墙转发与会话表决策', domain: '网络安全与防范', keywords: ['防火墙', 'usg', 'acl', 'nat', '会话', '安全策略', 'dmz'], cliTplIdx: 5, cliLabel: '华为 USG6000 防火墙策略默写' },
+      { k: 'tls_flow', shortLabel: 'TLS 与密码安全专题', label: 'HTTPS / TLS 握手与数字签名', domain: '网络安全与防范', keywords: ['tls', 'https', 'ssl', '证书', '签名', '加密', 'ca', 'rsa', 'ipsec', 'ssh'], cliTplIdx: 7, cliLabel: 'SSH 安全加固与 IPsec VPN 默写' },
+      { k: 'vlan', shortLabel: 'VLAN 与二层交换专题', label: 'VLAN 802.1Q 标签封装流转', domain: '局域网与城域网', keywords: ['vlan', '802.1q', 'trunk', 'access', 'stp', '交换', 'pvid'], cliTplIdx: 0, cliLabel: 'VLAN / Access / Trunk 干道默写' },
+      { k: 'encap', shortLabel: 'OSI 与报文封装专题', label: 'OSI / TCP-IP 报文逐层封装', domain: '计算机网络基础', keywords: ['osi', 'tcp', 'udp', '封装', '报文', 'mtu', 'mss', '帧', '分层'], cliTplIdx: 1, cliLabel: '三层 Vlanif 与单臂路由默写' },
+      { k: 'ipv6_slaac', shortLabel: 'IPv6 与邻居发现专题', label: 'IPv6 SLAAC 与 M/O 标志位决策', domain: '计算机网络基础', keywords: ['ipv6', 'slaac', 'ndp', 'icmpv6', '邻居发现', 'fe80', '隧道'], cliTplIdx: 3, cliLabel: 'ACL 与 Easy-IP NAT 出口默写' },
+      { k: 'capwap_flow', shortLabel: 'WLAN 无线与 CAPWAP', label: 'WLAN Fit AP 上线 CAPWAP 隧道', domain: '局域网与城域网', keywords: ['wlan', 'capwap', '802.11', 'wifi', 'ap', '无线', 'ssid'], cliTplIdx: 6, cliLabel: 'WLAN AC + Fit AP 配置默写' }
     ];
     const todayMicroFlowPick = computed(() => {
       const dayNum = Math.floor(Date.now() / 86400000);
-      return dailyFlowRotation[dayNum % dailyFlowRotation.length];
+      const idx = (dayNum + (dailyFlowOffset.value || 0)) % dailyFlowRotation.length;
+      return dailyFlowRotation[(idx + dailyFlowRotation.length) % dailyFlowRotation.length];
     });
-    const todayMicroSteps = computed(() => [
-      {
-        key: 'flow',
-        title: '1. 看懂 1 个原理（3分钟）',
-        desc: todayMicroFlowPick.value.label,
-        done: todayMicroFlowDone.value,
-        cta: '看流程图'
-      },
-      {
-        key: 'quiz',
-        title: '2. 趁热打铁 5 道题（5分钟）',
-        desc: `今日已刷 ${stats.today_answered || 0} / 5 题`,
-        done: (stats.today_answered || 0) >= 5,
-        cta: '去刷 5 题'
-      },
-      {
-        key: 'cli',
-        title: '3. 动手敲 1 次实操/默写（5分钟）',
-        desc: dailyLabDone.value ? '今日实操已达成' : '体验华为 CLI 挖空默写或 VRP 靶场',
-        done: !!(dailyLabDone.value || (dailyFlashcardCount.value || 0) >= 5),
-        cta: '去练手'
-      }
-    ]);
+    function switchTodayMicroTopic() {
+      dailyFlowOffset.value = (dailyFlowOffset.value + 1) % dailyFlowRotation.length;
+      try { localStorage.setItem('rk_micro_offset_' + todayDateStr, String(dailyFlowOffset.value)); } catch (e) {}
+      showToast('已切换今日专题：' + todayMicroFlowPick.value.shortLabel, 'info', 2000);
+    }
+    const todayMicroSteps = computed(() => {
+      const pick = todayMicroFlowPick.value;
+      const answered = stats.today_answered || 0;
+      return [
+        {
+          key: 'flow',
+          title: '1. 看懂 1 个原理（3分钟）',
+          desc: pick.label,
+          done: todayMicroFlowDone.value,
+          cta: '看流程图'
+        },
+        {
+          key: 'quiz',
+          title: '2. 趁热打铁 20 道打散题',
+          desc: `${pick.shortLabel} · 今日已刷 ${answered} / 20 题` + (answered >= 10 && answered < 20 ? '（已达标，冲满星！）' : ''),
+          done: answered >= 20,
+          cta: '去刷 20 题'
+        },
+        {
+          key: 'cli',
+          title: '3. 同专题实操/默写（5分钟）',
+          desc: dailyLabDone.value ? '今日实操已达成' : pick.cliLabel,
+          done: !!(dailyLabDone.value || (dailyFlashcardCount.value || 0) >= 5),
+          cta: '去练手'
+        }
+      ];
+    });
     const todayMicroDoneCount = computed(() => todayMicroSteps.value.filter(s => s.done).length);
 
     function openVisualLabModel(modelKey) {
@@ -2600,14 +2612,117 @@ const app = createApp({
       scrollToTop();
     }
 
-    function startTodayMicroStep(stepKey) {
-      if (stepKey === 'flow') {
-        openVisualLabModel(todayMicroFlowPick.value.k);
-      } else if (stepKey === 'quiz') {
-        currentTab.value = 'practice';
-        scrollToTop();
+    function fisherYatesShuffle(arr) {
+      const copy = Array.isArray(arr) ? arr.slice() : [];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const tmp = copy[i];
+        copy[i] = copy[j];
+        copy[j] = tmp;
+      }
+      return copy;
+    }
+    function applyPracticeOrdering(list, mode = selectedOrder.value) {
+      if (!Array.isArray(list) || list.length <= 1) return Array.isArray(list) ? list : [];
+      if (mode === 'shuffle') {
+        return fisherYatesShuffle(list);
+      }
+      if (mode === 'smart') {
+        const wrong = [];
+        const unseen = [];
+        const mastered = [];
+        for (const q of list) {
+          const st = q && q.user_state;
+          if (st && (st.wrong_count > 0 || st.last_correct === false)) wrong.push(q);
+          else if (!st || !st.attempts) unseen.push(q);
+          else mastered.push(q);
+        }
+        return [...fisherYatesShuffle(wrong), ...fisherYatesShuffle(unseen), ...fisherYatesShuffle(mastered)];
+      }
+      return list;
+    }
+    function reshufflePracticeQuestions() {
+      if (!questions.value || questions.value.length <= 1) {
+        showToast('当前题量不足，无需打散', 'info', 1800);
+        return;
+      }
+      const mode = selectedOrder.value === 'smart' ? 'smart' : 'shuffle';
+      if (selectedOrder.value !== 'shuffle' && selectedOrder.value !== 'smart') {
+        selectedOrder.value = 'shuffle';
+      }
+      questions.value = applyPracticeOrdering(questions.value, mode);
+      currentIndex.value = 0;
+      resetQuestionState();
+      showToast(mode === 'smart' ? `已智能混排 ${questions.value.length} 题（错题与未做题优先）` : `已随机打散当前 ${questions.value.length} 题！`, 'success', 2200);
+    }
+    function exitMicroTopicDrill() {
+      activeMicroTopicDrill.value = null;
+      loadQuestions();
+    }
+    async function startTodayTopicQuiz() {
+      const pick = todayMicroFlowPick.value;
+      const subject = activeExamTrack.value === 'security' ? '信息安全工程师' : '软考网络工程师';
+      selectedSubject.value = subject;
+      practiceMode.value = 'all';
+      if (activeExamTrack.value !== 'security' && pick.domain) {
+        selectedDomain.value = pick.domain;
       } else {
-        openHuaweiCliTemplate(0, true);
+        selectedDomain.value = '';
+      }
+      selectedOrder.value = 'shuffle';
+      currentTab.value = 'practice';
+      scrollToTop();
+      try {
+        const p = new URLSearchParams();
+        p.set('subject', subject);
+        if (selectedDomain.value) p.set('domain', selectedDomain.value);
+        p.set('limit', '500');
+        p.set('page', '1');
+        if (subject === '信息安全工程师') p.set('all', 'true');
+        const res = await api(`/questions?${p.toString()}`);
+        let pool = Array.isArray(res) ? res : [];
+        if (pool.length < 20 && selectedDomain.value) {
+          const pAll = new URLSearchParams({ subject, limit: '300', page: '1' });
+          const allRes = await api(`/questions?${pAll.toString()}`);
+          const seen = new Set(pool.map(q => q.id));
+          for (const q of (Array.isArray(allRes) ? allRes : [])) {
+            if (!seen.has(q.id)) { pool.push(q); seen.add(q.id); }
+          }
+        }
+        const kws = (pick.keywords || []).map(k => String(k).toLowerCase());
+        const matched = [];
+        const rest = [];
+        for (const q of pool) {
+          const hay = ((q.title || '') + ' ' + (q.explanation || '') + ' ' + (q.domain || '')).toLowerCase();
+          if (kws.some(kw => hay.includes(kw))) matched.push(q);
+          else rest.push(q);
+        }
+        const orderedMatched = applyPracticeOrdering(matched, 'smart');
+        const orderedRest = applyPracticeOrdering(rest, 'smart');
+        const picked20 = fisherYatesShuffle([...orderedMatched, ...orderedRest].slice(0, 20));
+        activeMicroTopicDrill.value = {
+          label: pick.shortLabel,
+          domain: selectedDomain.value || '综合专题',
+          total: picked20.length,
+          matched: Math.min(picked20.length, orderedMatched.length)
+        };
+        questions.value = picked20;
+        currentIndex.value = 0;
+        resetQuestionState();
+        showToast(`已为你打散抽取 ${picked20.length} 道「${pick.shortLabel}」相关题（精准命中 ${Math.min(picked20.length, orderedMatched.length)} 题）`, 'success', 3200);
+      } catch (e) {
+        activeMicroTopicDrill.value = null;
+        await loadQuestions();
+      }
+    }
+    function startTodayMicroStep(stepKey) {
+      const pick = todayMicroFlowPick.value;
+      if (stepKey === 'flow') {
+        openVisualLabModel(pick.k);
+      } else if (stepKey === 'quiz') {
+        startTodayTopicQuiz();
+      } else {
+        openHuaweiCliTemplate(typeof pick.cliTplIdx === 'number' ? pick.cliTplIdx : 0, true);
       }
     }
 
@@ -6433,11 +6548,13 @@ const app = createApp({
         return;
       }
 
+      activeMicroTopicDrill.value = null;
+      const isClientRandomOrder = selectedOrder.value === 'shuffle' || selectedOrder.value === 'smart';
       const params = new URLSearchParams();
       if (selectedSubject.value) params.set('subject', selectedSubject.value);
       if (selectedDomain.value) params.set('domain', selectedDomain.value);
       if (selectedDifficulty.value) params.set('difficulty', selectedDifficulty.value);
-      if (selectedOrder.value) params.set('order', selectedOrder.value);
+      if (selectedOrder.value && !isClientRandomOrder) params.set('order', selectedOrder.value);
       if (selectedSubject.value === '信息安全工程师') params.set('all', 'true');
 
       // 渐进式分片加载：首批仅拉取 200 题并同步拉取学习断点，命中首页范围内直接秒渲染；剩余分片后台静默补齐
@@ -6490,6 +6607,15 @@ const app = createApp({
         (targetQuestionId && !firstMatch.found) ||
         (!targetQuestionId && prog && ((prog.last_question_id && !firstMatch.found) || prog.last_index >= list1.length))
       );
+
+      if (isClientRandomOrder) {
+        const fullPool = hasMore ? (await fetchRemaining(2, list1)) : list1;
+        if (!fullPool || mySeq !== loadQuestionsSeq) return;
+        questions.value = applyPracticeOrdering(fullPool, selectedOrder.value);
+        currentIndex.value = 0;
+        resetQuestionState();
+        return;
+      }
 
       if (!needMoreBeforeRender) {
         questions.value = list1;
@@ -9324,7 +9450,7 @@ const app = createApp({
       huaweiCliViews, huaweiCliTemplates, huaweiCliDisplayCmds,
       checkHuaweiCliCloze, resetHuaweiCliCloze, isHuaweiCliBlankCorrect, jumpFromCliToLab,
       highlightHuaweiCli, copyCliText, triggerImportStudyArchive, handleImportStudyArchive,
-      showBeginnerRoadmap, todayMicroFlowDone, todayMicroFlowPick, todayMicroSteps, todayMicroDoneCount,
+      showBeginnerRoadmap, todayMicroFlowDone, todayMicroFlowPick, todayMicroSteps, todayMicroDoneCount, activeMicroTopicDrill, switchTodayMicroTopic, exitMicroTopicDrill, reshufflePracticeQuestions,
       openVisualLabModel, openHuaweiCliTemplate, startTodayMicroStep, startNextTodayMicroStep,
       beginnerRoadmapStages, getQuestionLearningLinks,
       visualQuiz, visualQuizStreak, startVisualQuiz, answerVisualQuiz, secDeployPicks, secDeployResult, checkSecDeploy,
