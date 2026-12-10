@@ -1,5 +1,5 @@
 <script lang="ts">
-import { defineComponent, type PropType } from 'vue';
+import { defineComponent, ref, computed, type PropType } from 'vue';
 import { createLegacyVmBridge } from '@/utils/legacyBridge';
 
 export default defineComponent({
@@ -11,7 +11,61 @@ export default defineComponent({
     },
   },
   setup(props): Record<string, any> {
-    return createLegacyVmBridge(props.vm);
+    const bridge = createLegacyVmBridge(props.vm);
+    const isModelPickerOpen = ref(false);
+    const modelSearchQuery = ref('');
+
+    const allModels = computed<Array<{ k: string; g: string; l: string }>>(() =>
+      Array.isArray(props.vm.visualLabModels) && props.vm.visualLabModels.length > 0
+        ? props.vm.visualLabModels
+        : Array.isArray(props.vm.filteredVisualLabModels)
+          ? props.vm.filteredVisualLabModels
+          : []
+    );
+
+    const activeModelIndex = computed(() => {
+      const idx = allModels.value.findIndex((m) => m.k === props.vm.visualLabTab);
+      return idx >= 0 ? idx : 0;
+    });
+
+    const activeModelLabel = computed(() => {
+      return allModels.value[activeModelIndex.value]?.l || '报文封装';
+    });
+
+    const searchedVisualLabModels = computed(() => {
+      const base: Array<{ k: string; g: string; l: string }> = Array.isArray(props.vm.filteredVisualLabModels)
+        ? props.vm.filteredVisualLabModels
+        : allModels.value;
+      const q = modelSearchQuery.value.trim().toLowerCase();
+      if (!q) return base;
+      return allModels.value.filter(
+        (m) => m.l.toLowerCase().includes(q) || m.k.toLowerCase().includes(q)
+      );
+    });
+
+    function pickVisualLab(key: string) {
+      props.vm.switchVisualLabTab?.(key);
+      isModelPickerOpen.value = false;
+      modelSearchQuery.value = '';
+    }
+
+    function stepVisualLab(delta: number) {
+      const list = allModels.value;
+      if (!list.length) return;
+      const nextIdx = (activeModelIndex.value + delta + list.length) % list.length;
+      props.vm.switchVisualLabTab?.(list[nextIdx].k);
+    }
+
+    return Object.assign(bridge, {
+      isModelPickerOpen,
+      modelSearchQuery,
+      allModels,
+      activeModelIndex,
+      activeModelLabel,
+      searchedVisualLabModels,
+      pickVisualLab,
+      stepVisualLab,
+    });
   },
 });
 </script>
@@ -24,12 +78,42 @@ export default defineComponent({
         kbFontSize === 'sm' ? 'vl-font-sm' : kbFontSize === 'lg' ? 'vl-font-lg' : 'vl-font-base',
       ]"
     >
-          <div class="rc-hero px-5 py-3.5 text-slate-900 dark:text-white flex flex-col gap-2.5">
+          <!-- 极简可折叠顶栏：默认仅占 1 行，点击「切换实验」展开搜索与 27 大模型网格 -->
+          <div class="rc-hero px-4 sm:px-5 py-3 text-slate-900 dark:text-white flex flex-col gap-3">
             <div class="flex flex-col md:flex-row md:items-center justify-between gap-2.5">
-              <div class="flex items-center gap-2.5 flex-wrap">
-                <span class="px-2 py-0.5 rounded-full bg-purple-500/15 dark:bg-purple-500/20 border border-purple-400/40 dark:border-purple-400/30 text-[11px] font-bold text-purple-700 dark:text-purple-200"><lucide-icon name="film" class="w-3.5 h-3.5 inline-block align-[-2px] mr-0.5"></lucide-icon> 27 大模型</span>
-                <h2 class="text-[15.5px] font-bold text-slate-900 dark:text-white">网络协议动态可视化与知识流程图实验室</h2>
+              <!-- 左侧：当前实验胶囊 + 上/下一个 + 展开切换按钮 -->
+              <div class="flex items-center gap-2 flex-wrap min-w-0">
+                <button
+                  type="button"
+                  @click="isModelPickerOpen = !isModelPickerOpen"
+                  class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 !text-white text-xs font-bold transition cursor-pointer inline-flex items-center gap-1.5 shadow-sm shrink-0"
+                  :title="isModelPickerOpen ? '收起实验列表' : '展开全部 27 个可视化实验'"
+                >
+                  <lucide-icon name="film" class="w-3.5 h-3.5 shrink-0"></lucide-icon>
+                  <span class="max-w-[160px] sm:max-w-[220px] truncate">{{ activeModelLabel }}</span>
+                  <span class="px-1.5 py-0.5 rounded-md bg-white/20 text-[10px] font-mono tabular-nums">{{ activeModelIndex + 1 }}/{{ allModels.length || 27 }}</span>
+                  <lucide-icon :name="isModelPickerOpen ? 'chevron-up' : 'chevron-down'" class="w-3.5 h-3.5 shrink-0"></lucide-icon>
+                </button>
+                <div class="inline-flex items-center rounded-xl bg-slate-200/80 dark:bg-white/10 p-0.5 text-xs shrink-0">
+                  <button
+                    type="button"
+                    @click="stepVisualLab(-1)"
+                    title="上一个实验"
+                    class="px-2 py-1 rounded-lg text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-white/15 transition cursor-pointer"
+                  >←</button>
+                  <button
+                    type="button"
+                    @click="stepVisualLab(1)"
+                    title="下一个实验"
+                    class="px-2 py-1 rounded-lg text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-white/15 transition cursor-pointer"
+                  >→</button>
+                </div>
+                <h2 class="hidden lg:block text-[14.5px] font-bold text-slate-800 dark:text-slate-100 truncate">
+                  网络协议动态可视化与知识流程图实验室
+                </h2>
               </div>
+
+              <!-- 右侧：字号 + 连胜 + 自动演示 -->
               <div class="flex items-center gap-2 flex-wrap shrink-0">
                 <div class="flex items-center gap-1 bg-slate-200/80 dark:bg-white/10 rounded-xl p-0.5 text-xs font-bold">
                   <button @click="setKbFontSize('sm')" :class="kbFontSize === 'sm' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 dark:text-slate-200'" class="px-2 py-1 rounded-lg cursor-pointer transition">A-</button>
@@ -39,36 +123,50 @@ export default defineComponent({
                 <span v-if="visualQuizStreak > 0" class="px-2.5 py-1.5 rounded-xl bg-emerald-500/15 dark:bg-emerald-500/20 border border-emerald-500/35 text-emerald-700 dark:text-emerald-300 text-xs font-bold"><lucide-icon name="flame" class="w-3.5 h-3.5 inline-block align-[-2px] mr-0.5"></lucide-icon> 挑战连胜 {{ visualQuizStreak }}</span>
                 <button @click="toggleVisualAutoPlay"
                   :class="visualAutoTimer ? 'bg-amber-500 text-slate-950 font-bold' : 'bg-slate-200/80 dark:bg-white/15 text-slate-800 dark:text-white hover:bg-slate-300/80 dark:hover:bg-white/25'"
-                  class="px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer inline-flex items-center gap-1.5">
+                  class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer inline-flex items-center gap-1.5">
                   <lucide-icon :name="visualAutoTimer ? 'pause' : 'play'" class="w-3.5 h-3.5"></lucide-icon>
-                  <span>{{ visualAutoTimer ? '暂停自动演示' : '自动演示当前实验' }}</span>
+                  <span>{{ visualAutoTimer ? '暂停演示' : '自动演示' }}</span>
                 </button>
               </div>
             </div>
-            <!-- 5 大专题分组筛选，告别 23 个按钮平铺拥挤 -->
-            <div class="space-y-2.5">
-              <div class="flex items-center gap-1.5 flex-wrap text-xs">
-                <button v-for="grp in [
-                  {k:'all', l:'全部模型 (27)'},
-                  {k:'flow', l:'进阶流程图 (10)'},
-                  {k:'base', l:'基础与编码'},
-                  {k:'tcp', l:'TCP 与传输'},
-                  {k:'route', l:'路由与交换'},
-                  {k:'app', l:'应用与安全'}
-                ]" :key="grp.k"
-                  @click="visualLabGroup = grp.k"
-                  :class="visualLabGroup === grp.k ? 'bg-indigo-600 text-white font-bold shadow-xs' : 'bg-slate-200/75 dark:bg-white/10 text-slate-700 dark:text-slate-300 hover:bg-slate-300/75 dark:hover:bg-white/20'"
-                  class="px-2.5 py-1 rounded-lg transition cursor-pointer">
-                  {{ grp.l }}
-                </button>
+
+            <!-- 展开态：关键词搜索 + 6 大专题分组 + 模型网格（选中后自动收起） -->
+            <div v-if="isModelPickerOpen" class="pt-2.5 border-t border-slate-200/80 dark:border-white/10 space-y-2.5 animate-fadeIn">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5 flex-wrap text-xs">
+                  <button v-for="grp in [
+                    {k:'all', l:'全部模型 (27)'},
+                    {k:'flow', l:'进阶流程图 (10)'},
+                    {k:'base', l:'基础与编码'},
+                    {k:'tcp', l:'TCP 与传输'},
+                    {k:'route', l:'路由与交换'},
+                    {k:'app', l:'应用与安全'}
+                  ]" :key="grp.k"
+                    @click="visualLabGroup = grp.k; modelSearchQuery = ''"
+                    :class="visualLabGroup === grp.k && !modelSearchQuery ? 'bg-indigo-600 !text-white font-bold shadow-xs' : 'bg-slate-200/75 dark:bg-white/10 text-slate-700 dark:text-slate-300 hover:bg-slate-300/75 dark:hover:bg-white/20'"
+                    class="px-2.5 py-1 rounded-lg transition cursor-pointer">
+                    {{ grp.l }}
+                  </button>
+                </div>
+                <div class="relative w-full sm:w-52 shrink-0">
+                  <input
+                    v-model="modelSearchQuery"
+                    type="text"
+                    placeholder="搜实验 (如 OSPF / TCP / VLAN)..."
+                    class="w-full px-3 py-1.5 rounded-lg text-xs bg-white/90 dark:bg-slate-900/70 border border-slate-300/80 dark:border-white/15 text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-indigo-500"
+                  />
+                </div>
               </div>
-              <div class="flex items-center gap-1.5 flex-wrap text-xs">
-                <button v-for="vt in filteredVisualLabModels" :key="vt.k"
-                  @click="switchVisualLabTab(vt.k)"
-                  :class="visualLabTab === vt.k ? 'bg-indigo-600 text-white font-bold shadow-md' : 'bg-slate-200/75 dark:bg-white/10 text-slate-700 dark:text-slate-200 hover:bg-slate-300/75 dark:hover:bg-white/20'"
-                  class="px-3 py-1.5 rounded-xl transition cursor-pointer">
+              <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-1.5 text-xs">
+                <button v-for="vt in searchedVisualLabModels" :key="vt.k"
+                  @click="pickVisualLab(vt.k)"
+                  :class="visualLabTab === vt.k ? 'bg-indigo-600 !text-white font-bold shadow-sm' : 'bg-slate-200/70 dark:bg-white/[0.08] text-slate-700 dark:text-slate-200 hover:bg-slate-300/80 dark:hover:bg-white/15'"
+                  class="px-2.5 py-2 rounded-xl transition cursor-pointer text-left truncate">
                   {{ vt.l }}
                 </button>
+              </div>
+              <div v-if="searchedVisualLabModels.length === 0" class="text-xs text-slate-500 dark:text-slate-400 py-2 text-center">
+                未找到匹配的实验模型，请换个关键词试试
               </div>
             </div>
           </div>
